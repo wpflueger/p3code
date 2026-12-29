@@ -2,10 +2,10 @@
 import * as NodeChildProcess from "node:child_process";
 
 export const releasePackageFiles = [
-  "apps/server/package.json",
-  "apps/desktop/package.json",
-  "apps/web/package.json",
-  "packages/contracts/package.json",
+  "desktop/backend/package.json",
+  "desktop/main/package.json",
+  "desktop/renderer/package.json",
+  "desktop/internal/contracts/package.json",
 ] as const;
 
 /**

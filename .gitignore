@@ -8,7 +8,7 @@ apps/*/dist
 apps/*/dist-exe
 infra/*/dist
 .astro
-packages/*/dist
+desktop/internal/*/dist
 .env
 .env.local
 build/
@@ -17,9 +17,9 @@ release/
 release-mock/
 .t3
 .idea/
-apps/web/.playwright
-apps/web/playwright-report
-apps/web/src/components/__screenshots__
+desktop/renderer/.playwright
+desktop/renderer/playwright-report
+desktop/renderer/src/components/__screenshots__
 .vitest-*
 __screenshots__/
 .tanstack
@@ -50,4 +50,8 @@ node_modules/
 # pnpm content-addressable store; never belongs in the repo.
 .pnpm-store/
 
-/packages/ssh/.ssh-launcher-test-*/
+/desktop/internal/ssh/.ssh-launcher-test-*/
+
+desktop/*/dist
+desktop/*/dist-exe
+desktop/*/dist-electron

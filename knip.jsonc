@@ -55,7 +55,7 @@
       // The `t3` npm package's files: copied into the package, never imported.
       "ignore": ["npm-launcher/**"],
     },
-    "apps/server": {
+    "desktop/backend": {
       // Vite+ pack entries and the launcher used by installed background services.
       "entry": [
         "src/bin.ts!",
@@ -87,7 +87,7 @@
         "onnxruntime-node",
       ],
     },
-    "apps/desktop": {
+    "desktop/main": {
       // Electron loads these bundles by filename rather than importing them.
       "entry": [
         "gnome-extension/extension.js!",
@@ -110,7 +110,7 @@
       // electron-builder from this workspace, outside its package scripts.
       "ignoreDependencies": ["playwright-core", "electron-builder"],
     },
-    "apps/web": {
+    "desktop/renderer": {
       // Worktree setup (scripts/setup-worktree.ts) runs this directly, and evidence
       // fixtures run under node.
       "entry": [
@@ -191,34 +191,34 @@
       "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],
       "vitest": { "entry": ["{src,stories}/**/*.{test,story}.ts"] },
     },
-    "packages/*": {
+    "desktop/internal/*": {
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,
     },
-    "packages/shared": {
+    "desktop/internal/shared": {
       "includeEntryExports": true,
       // The HTML render generator bundles these entries by path.
       "entry": [
         "src/htmlRender/{bootstrap,escape,filePreviewScroll,nativeOpenImage,selection}.js!",
       ],
     },
-    "packages/effect-acp": {
+    "desktop/internal/effect-acp": {
       "includeEntryExports": true,
       "entry": ["test/fixtures/*.ts"],
       // Generated upstream protocol definitions are retained as a complete set.
       "ignoreIssues": { "src/_generated/**": ["exports", "types"] },
     },
-    "packages/effect-codex-app-server": {
+    "desktop/internal/effect-codex-app-server": {
       "includeEntryExports": true,
       "entry": ["test/fixtures/*.ts"],
       "ignoreIssues": { "src/_generated/**": ["exports", "types"] },
     },
-    "packages/issue-tracker-linear": {
+    "desktop/internal/issue-tracker-linear": {
       // graphqlgen reads its config; the generated operations export every selection's class.
       "entry": ["graphql.config.ts"],
       "ignoreIssues": { "**/*.graphql.ts": ["exports", "types", "namespaceMembers"] },
     },
-    "packages/source-control-github": {
+    "desktop/internal/source-control-github": {
       // graphqlgen reads its config; the generated operations export every selection's class.
       "entry": ["graphql.config.ts", "scripts/measure-pr-preview.ts"],
       "ignoreIssues": { "**/*.graphql.ts": ["exports", "types", "namespaceMembers"] },

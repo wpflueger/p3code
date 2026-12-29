@@ -4,7 +4,7 @@ const PRERELEASE_LABELS = {
   preview: "Preview (maintainer test build, do not install)",
 };
 
-// The version previews the next patch after the one in apps/desktop/package.json.
+// The version previews the next patch after the one in desktop/main/package.json.
 function prereleaseVersion({ channel, desktopVersion, date, runNumber, sha }) {
   const core = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(desktopVersion);
   if (!core) throw new Error(`Invalid desktop package version '${desktopVersion}'.`);

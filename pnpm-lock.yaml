@@ -446,7 +446,7 @@ overrides:
 
 packageExtensionsChecksum: sha256-/aTpW48kFr3+BpwP90JCGT6W9cSLEJW36slUpshdY/Y=
 
-pnpmfileChecksum: sha256-G0L7+qfid3Wo9BlLIlMyF/+fqBnAnqHKSe0HlWAtlg8=
+pnpmfileChecksum: sha256-Umm7zP5aXabmjvO4nyT09QwWpdnDfJ8p7E18r/dLsgw=
 
 patchedDependencies:
   '@alchemy.run/test@2.0.0-beta.88': 29c0539ea71d9cc372f0b16558640599beb9bc609605feb2a493da268d72713e
@@ -532,7 +532,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  apps/desktop:
+  desktop/main:
     dependencies:
       '@clerk/electron':
         specifier: 0.1.28
@@ -551,19 +551,19 @@ importers:
         version: 1.3.0
       '@t3tools/client-runtime':
         specifier: workspace:*
-        version: link:../../packages/client-runtime
+        version: link:../../desktop/internal/client-runtime
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       '@t3tools/ssh':
         specifier: workspace:*
-        version: link:../../packages/ssh
+        version: link:../../desktop/internal/ssh
       '@t3tools/tailscale':
         specifier: workspace:*
-        version: link:../../packages/tailscale
+        version: link:../../desktop/internal/tailscale
       dbus-next:
         specifier: 0.10.2
         version: 0.10.2(patch_hash=106e4eb30a91772bdbd43527c94c8b69e4a6fd487119a572f9c9b7c68a0fe86a)
@@ -642,7 +642,7 @@ importers:
         version: 5.3.0
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       astro:
         specifier: ^7.3.5
         version: 7.3.5(@types/node@24.12.4)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.973.2)(ws@8.22.0(patch_hash=c1ddad6de7506c770c85729ff92c6953ec01d0cfb5a25b4b64dc6272f154663f)))(@volar/typescript@2.4.28(typescript@6.0.3))(aws4fetch@1.0.20)(jiti@2.7.0)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
@@ -730,10 +730,10 @@ importers:
         version: 7.21.0(patch_hash=990d575444c4af2ce8218b3b7a8280fe244c03abbdb32b822a2e862f791dbf42)(626dae38ca77a8624d592a6ed5ecee89)
       '@t3tools/client-runtime':
         specifier: workspace:*
-        version: link:../../packages/client-runtime
+        version: link:../../desktop/internal/client-runtime
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/mobile-highlights-native':
         specifier: file:./modules/t3-highlights
         version: file:apps/mobile/modules/t3-highlights(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))
@@ -748,7 +748,7 @@ importers:
         version: file:apps/mobile/modules/t3-terminal
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       '@tabler/icons-react-native':
         specifier: ^3.44.0
         version: 3.44.0(react-native-svg@15.16.1(patch_hash=a6be238419b20010e23e77473703724b364f5affb4fa61c0711310444c89ab45)(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0))(react@19.3.0)
@@ -1010,13 +1010,13 @@ importers:
         version: 1.7.0-beta.4(patch_hash=21a4f72f70993a93812c8a2b4f53f6a0bf983fe04a35d599a445931e58833929)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@t3tools/client-runtime':
         specifier: workspace:*
-        version: link:../../packages/client-runtime
+        version: link:../../desktop/internal/client-runtime
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       app-t3clerk:
         specifier: workspace:*
         version: link:Modules/T3Clerk
@@ -1151,7 +1151,7 @@ importers:
         specifier: 1.0.0-alpha.nightly.137.gd4793c40b8b8
         version: 1.0.0-alpha.nightly.137.gd4793c40b8b8
 
-  apps/server:
+  desktop/backend:
     dependencies:
       '@anthropic-ai/claude-agent-sdk':
         specifier: 0.3.326
@@ -1185,73 +1185,73 @@ importers:
         version: 1.4.6(patch_hash=e77dbb28105a39fad317279d9f89343903dcdd4e7048dfc6733338cdb9c234f9)(@types/node@24.12.4)
       '@t3tools/issue-tracker-jira':
         specifier: workspace:*
-        version: link:../../packages/issue-tracker-jira
+        version: link:../../desktop/internal/issue-tracker-jira
       '@t3tools/issue-tracker-linear':
         specifier: workspace:*
-        version: link:../../packages/issue-tracker-linear
+        version: link:../../desktop/internal/issue-tracker-linear
       '@t3tools/provider-acp':
         specifier: workspace:*
-        version: link:../../packages/provider-acp
+        version: link:../../desktop/internal/provider-acp
       '@t3tools/provider-acp-registry':
         specifier: workspace:*
-        version: link:../../packages/provider-acp-registry
+        version: link:../../desktop/internal/provider-acp-registry
       '@t3tools/provider-copilot':
         specifier: workspace:*
-        version: link:../../packages/provider-copilot
+        version: link:../../desktop/internal/provider-copilot
       '@t3tools/provider-core':
         specifier: workspace:*
-        version: link:../../packages/provider-core
+        version: link:../../desktop/internal/provider-core
       '@t3tools/provider-cursor':
         specifier: workspace:*
-        version: link:../../packages/provider-cursor
+        version: link:../../desktop/internal/provider-cursor
       '@t3tools/provider-fx':
         specifier: workspace:*
-        version: link:../../packages/provider-fx
+        version: link:../../desktop/internal/provider-fx
       '@t3tools/provider-kiro':
         specifier: workspace:*
-        version: link:../../packages/provider-kiro
+        version: link:../../desktop/internal/provider-kiro
       '@t3tools/provider-muse':
         specifier: workspace:*
-        version: link:../../packages/provider-muse
+        version: link:../../desktop/internal/provider-muse
       '@t3tools/provider-opencode':
         specifier: workspace:*
-        version: link:../../packages/provider-opencode
+        version: link:../../desktop/internal/provider-opencode
       '@t3tools/provider-pi':
         specifier: workspace:*
-        version: link:../../packages/provider-pi
+        version: link:../../desktop/internal/provider-pi
       '@t3tools/source-control-azure-devops':
         specifier: workspace:*
-        version: link:../../packages/source-control-azure-devops
+        version: link:../../desktop/internal/source-control-azure-devops
       '@t3tools/source-control-bitbucket':
         specifier: workspace:*
-        version: link:../../packages/source-control-bitbucket
+        version: link:../../desktop/internal/source-control-bitbucket
       '@t3tools/source-control-bitbucket-data-center':
         specifier: workspace:*
-        version: link:../../packages/source-control-bitbucket-data-center
+        version: link:../../desktop/internal/source-control-bitbucket-data-center
       '@t3tools/source-control-core':
         specifier: workspace:*
-        version: link:../../packages/source-control-core
+        version: link:../../desktop/internal/source-control-core
       '@t3tools/source-control-cursor-origin':
         specifier: workspace:*
-        version: link:../../packages/source-control-cursor-origin
+        version: link:../../desktop/internal/source-control-cursor-origin
       '@t3tools/source-control-definitions':
         specifier: workspace:*
-        version: link:../../packages/source-control-definitions
+        version: link:../../desktop/internal/source-control-definitions
       '@t3tools/source-control-forgejo':
         specifier: workspace:*
-        version: link:../../packages/source-control-forgejo
+        version: link:../../desktop/internal/source-control-forgejo
       '@t3tools/source-control-gitcafe':
         specifier: workspace:*
-        version: link:../../packages/source-control-gitcafe
+        version: link:../../desktop/internal/source-control-gitcafe
       '@t3tools/source-control-github':
         specifier: workspace:*
-        version: link:../../packages/source-control-github
+        version: link:../../desktop/internal/source-control-github
       '@t3tools/source-control-gitlab':
         specifier: workspace:*
-        version: link:../../packages/source-control-gitlab
+        version: link:../../desktop/internal/source-control-gitlab
       '@t3tools/source-control-tanstack-source':
         specifier: workspace:*
-        version: link:../../packages/source-control-tanstack-source
+        version: link:../../desktop/internal/source-control-tanstack-source
       character-entities:
         specifier: 2.0.2
         version: 2.0.2
@@ -1336,34 +1336,34 @@ importers:
         version: 1.15.13(patch_hash=8baa895f1aa22188d41ec6b96e3cbce8d43af74e7e8f57ea497341df40bc1fe4)
       '@t3tools/audio-cpp':
         specifier: workspace:*
-        version: link:../../packages/audio-cpp
+        version: link:../../desktop/internal/audio-cpp
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/provider-testing':
         specifier: workspace:*
-        version: link:../../packages/provider-testing
+        version: link:../../desktop/internal/provider-testing
       '@t3tools/secret-provider-core':
         specifier: workspace:*
-        version: link:../../packages/secret-provider-core
+        version: link:../../desktop/internal/secret-provider-core
       '@t3tools/secret-provider-definitions':
         specifier: workspace:*
-        version: link:../../packages/secret-provider-definitions
+        version: link:../../desktop/internal/secret-provider-definitions
       '@t3tools/secret-provider-onepassword':
         specifier: workspace:*
-        version: link:../../packages/secret-provider-onepassword
+        version: link:../../desktop/internal/secret-provider-onepassword
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       '@t3tools/source-control-testing':
         specifier: workspace:*
-        version: link:../../packages/source-control-testing
+        version: link:../../desktop/internal/source-control-testing
       '@t3tools/ssh':
         specifier: workspace:*
-        version: link:../../packages/ssh
+        version: link:../../desktop/internal/ssh
       '@t3tools/tailscale':
         specifier: workspace:*
-        version: link:../../packages/tailscale
+        version: link:../../desktop/internal/tailscale
       '@t3tools/web':
         specifier: workspace:*
         version: link:../web
@@ -1378,10 +1378,10 @@ importers:
         version: 3.4.0
       effect-acp:
         specifier: workspace:*
-        version: link:../../packages/effect-acp
+        version: link:../../desktop/internal/effect-acp
       effect-codex-app-server:
         specifier: workspace:*
-        version: link:../../packages/effect-codex-app-server
+        version: link:../../desktop/internal/effect-codex-app-server
       graphql:
         specifier: 16.14.1
         version: 16.14.1
@@ -1389,7 +1389,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  apps/web:
+  desktop/renderer:
     dependencies:
       '@base-ui/react':
         specifier: 1.9.0
@@ -1456,28 +1456,28 @@ importers:
         version: 1.0.0(patch_hash=0c01b47b4b1c43f5e2b22b87bc709cf1c84794ff5739a159c87d7857f1644ce8)(@pierre/theme@2.0.0)(@shikijs/themes@4.6.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(shiki@4.6.0)
       '@pierre/words':
         specifier: file:deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz
-        version: file:apps/web/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz(@pierre/highlights@0.5.1)(react@19.3.0)
+        version: file:desktop/renderer/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz(@pierre/highlights@0.5.1)(react@19.3.0)
       '@t3tools/client-runtime':
         specifier: workspace:*
-        version: link:../../packages/client-runtime
+        version: link:../../desktop/internal/client-runtime
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/provider-core':
         specifier: workspace:*
-        version: link:../../packages/provider-core
+        version: link:../../desktop/internal/provider-core
       '@t3tools/secret-provider-definitions':
         specifier: workspace:*
-        version: link:../../packages/secret-provider-definitions
+        version: link:../../desktop/internal/secret-provider-definitions
       '@t3tools/secret-provider-onepassword':
         specifier: workspace:*
-        version: link:../../packages/secret-provider-onepassword
+        version: link:../../desktop/internal/secret-provider-onepassword
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       '@t3tools/terminal-ghostty':
         specifier: workspace:*
-        version: link:../../packages/terminal-ghostty
+        version: link:../../desktop/internal/terminal-ghostty
       '@tanstack/react-pacer':
         specifier: ^0.19.4
         version: 0.19.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -1664,13 +1664,13 @@ importers:
         version: 4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1)
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../packages/contracts
+        version: link:../desktop/internal/contracts
       '@t3tools/provider-core':
         specifier: workspace:*
-        version: link:../packages/provider-core
+        version: link:../desktop/internal/provider-core
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../packages/shared
+        version: link:../desktop/internal/shared
       effect:
         specifier: 4.2.2
         version: 4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453)
@@ -1722,10 +1722,10 @@ importers:
         version: 1.8.0
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../../packages/contracts
+        version: link:../../desktop/internal/contracts
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../../packages/shared
+        version: link:../../desktop/internal/shared
       alchemy:
         specifier: 2.0.0-beta.88
         version: 2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453)))(@effect/platform-node@4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1))(@types/react@19.3.0)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@24.12.4)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0))(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(react-devtools-core@6.1.5)(ws@8.22.0(patch_hash=c1ddad6de7506c770c85729ff92c6953ec01d0cfb5a25b4b64dc6272f154663f))
@@ -1873,7 +1873,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/audio-cpp:
+  desktop/internal/audio-cpp:
     devDependencies:
       '@types/node':
         specifier: 24.12.4
@@ -1882,7 +1882,7 @@ importers:
         specifier: 3.3.6
         version: 3.3.6
 
-  packages/client-runtime:
+  desktop/internal/client-runtime:
     dependencies:
       '@pierre/diffs':
         specifier: 1.7.0-beta.4
@@ -2027,7 +2027,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/contracts:
+  desktop/internal/contracts:
     dependencies:
       effect:
         specifier: 4.2.2
@@ -2040,29 +2040,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/effect-acp:
-    dependencies:
-      effect:
-        specifier: 4.2.2
-        version: 4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453)
-    devDependencies:
-      '@effect/openapi-generator':
-        specifier: 'catalog:'
-        version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1))(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))
-      '@effect/platform-node':
-        specifier: 4.2.0
-        version: 4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1)
-      '@effect/vitest':
-        specifier: 4.2.0
-        version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
-      '@types/node':
-        specifier: 24.12.4
-        version: 24.12.4
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
-
-  packages/effect-codex-app-server:
+  desktop/internal/effect-acp:
     dependencies:
       effect:
         specifier: 4.2.2
@@ -2084,7 +2062,29 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/issue-tracker-jira:
+  desktop/internal/effect-codex-app-server:
+    dependencies:
+      effect:
+        specifier: 4.2.2
+        version: 4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453)
+    devDependencies:
+      '@effect/openapi-generator':
+        specifier: 'catalog:'
+        version: 4.2.0(@effect/platform-node@4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1))(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))
+      '@effect/platform-node':
+        specifier: 4.2.0
+        version: 4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1)
+      '@effect/vitest':
+        specifier: 4.2.0
+        version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
+      '@types/node':
+        specifier: 24.12.4
+        version: 24.12.4
+      vite-plus:
+        specifier: 1.12.0
+        version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
+
+  desktop/internal/issue-tracker-jira:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2115,7 +2115,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/issue-tracker-linear:
+  desktop/internal/issue-tracker-linear:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2140,7 +2140,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-acp:
+  desktop/internal/provider-acp:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2174,7 +2174,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-acp-registry:
+  desktop/internal/provider-acp-registry:
     dependencies:
       '@noble/hashes':
         specifier: 'catalog:'
@@ -2214,7 +2214,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-copilot:
+  desktop/internal/provider-copilot:
     dependencies:
       '@microsoft/copilot-sdk':
         specifier: 2.0.16
@@ -2248,7 +2248,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-core:
+  desktop/internal/provider-core:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2273,7 +2273,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-cursor:
+  desktop/internal/provider-cursor:
     dependencies:
       '@cursor/sdk':
         specifier: 1.7.0
@@ -2313,7 +2313,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-fx:
+  desktop/internal/provider-fx:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2347,7 +2347,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-kiro:
+  desktop/internal/provider-kiro:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2378,7 +2378,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-muse:
+  desktop/internal/provider-muse:
     dependencies:
       '@muse-code/sdk':
         specifier: 1.4.6
@@ -2412,7 +2412,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-opencode:
+  desktop/internal/provider-opencode:
     dependencies:
       '@opencode-ai/sdk':
         specifier: 1.15.13
@@ -2455,7 +2455,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-pi:
+  desktop/internal/provider-pi:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2492,7 +2492,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/provider-testing:
+  desktop/internal/provider-testing:
     dependencies:
       '@effect/platform-node':
         specifier: 4.2.0
@@ -2520,7 +2520,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/secret-provider-core:
+  desktop/internal/secret-provider-core:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2542,7 +2542,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/secret-provider-definitions:
+  desktop/internal/secret-provider-definitions:
     dependencies:
       '@t3tools/secret-provider-core':
         specifier: workspace:*
@@ -2551,7 +2551,7 @@ importers:
         specifier: workspace:*
         version: link:../secret-provider-onepassword
 
-  packages/secret-provider-onepassword:
+  desktop/internal/secret-provider-onepassword:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2582,7 +2582,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/shared:
+  desktop/internal/shared:
     dependencies:
       '@lezer/markdown':
         specifier: 1.8.3
@@ -2709,7 +2709,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-azure-devops:
+  desktop/internal/source-control-azure-devops:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2743,7 +2743,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-bitbucket:
+  desktop/internal/source-control-bitbucket:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2777,7 +2777,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-bitbucket-data-center:
+  desktop/internal/source-control-bitbucket-data-center:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2814,7 +2814,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-core:
+  desktop/internal/source-control-core:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2836,7 +2836,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-cursor-origin:
+  desktop/internal/source-control-cursor-origin:
     dependencies:
       '@effect/platform-node':
         specifier: 4.2.0
@@ -2867,7 +2867,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-definitions:
+  desktop/internal/source-control-definitions:
     dependencies:
       '@t3tools/source-control-azure-devops':
         specifier: workspace:*
@@ -2900,7 +2900,7 @@ importers:
         specifier: workspace:*
         version: link:../source-control-tanstack-source
 
-  packages/source-control-forgejo:
+  desktop/internal/source-control-forgejo:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2934,7 +2934,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-gitcafe:
+  desktop/internal/source-control-gitcafe:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -2965,7 +2965,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-github:
+  desktop/internal/source-control-github:
     dependencies:
       '@effect/platform-node':
         specifier: 4.2.0
@@ -3005,7 +3005,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-gitlab:
+  desktop/internal/source-control-gitlab:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -3036,7 +3036,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-tanstack-source:
+  desktop/internal/source-control-tanstack-source:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -3064,7 +3064,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/source-control-testing:
+  desktop/internal/source-control-testing:
     dependencies:
       '@effect/platform-node':
         specifier: 4.2.0
@@ -3086,7 +3086,7 @@ importers:
         specifier: 24.12.4
         version: 24.12.4
 
-  packages/ssh:
+  desktop/internal/ssh:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -3111,7 +3111,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/tailscale:
+  desktop/internal/tailscale:
     dependencies:
       '@t3tools/contracts':
         specifier: workspace:*
@@ -3133,7 +3133,7 @@ importers:
         specifier: 1.12.0
         version: 1.12.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@6.0.3))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(yaml@2.9.0)
 
-  packages/terminal-ghostty:
+  desktop/internal/terminal-ghostty:
     dependencies:
       '@t3tools/shared':
         specifier: workspace:*
@@ -3158,16 +3158,16 @@ importers:
         version: 2.7.0(supports-color@8.1.1)
       '@t3tools/contracts':
         specifier: workspace:*
-        version: link:../packages/contracts
+        version: link:../desktop/internal/contracts
       '@t3tools/provider-testing':
         specifier: workspace:*
-        version: link:../packages/provider-testing
+        version: link:../desktop/internal/provider-testing
       '@t3tools/shared':
         specifier: workspace:*
-        version: link:../packages/shared
+        version: link:../desktop/internal/shared
       '@t3tools/tailscale':
         specifier: workspace:*
-        version: link:../packages/tailscale
+        version: link:../desktop/internal/tailscale
       agent-device:
         specifier: 0.22.0
         version: 0.22.0(ai@7.0.187(zod@4.6.7))
@@ -7765,8 +7765,8 @@ packages:
       react-dom:
         optional: true
 
-  '@pierre/words@file:apps/web/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz':
-    resolution: {integrity: sha512-CpmYlnqDMysF1lJXiwA8liyTVxIl+SYBjAbmQiLTGSIeuMR1bWwS9B8CyzV6DfBB8F+T3ccZQa+Axw8Ilfgntg==, tarball: file:apps/web/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz}
+  '@pierre/words@file:desktop/renderer/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz':
+    resolution: {integrity: sha512-CpmYlnqDMysF1lJXiwA8liyTVxIl+SYBjAbmQiLTGSIeuMR1bWwS9B8CyzV6DfBB8F+T3ccZQa+Axw8Ilfgntg==, tarball: file:desktop/renderer/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz}
     version: 0.2.2-t3.9
     peerDependencies:
       '@pierre/highlights': '>=0.5.1'
@@ -20373,7 +20373,7 @@ snapshots:
       - '@shikijs/themes'
       - shiki
 
-  '@pierre/words@file:apps/web/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz(@pierre/highlights@0.5.1)(react@19.3.0)':
+  '@pierre/words@file:desktop/renderer/deps/pierre-words-0.2.2-t3.9-5c6a57ed.tgz(@pierre/highlights@0.5.1)(react@19.3.0)':
     optionalDependencies:
       '@pierre/highlights': 0.5.1
       react: 19.3.0

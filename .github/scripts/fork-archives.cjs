@@ -76,7 +76,7 @@ function problemWith(archive) {
 
 // The app downloads audio.cpp instead: runtime.ts pins a release of our fork and the hash of each file.
 const AUDIO_CPP = { repo: "pingdotgg/audio.cpp", branch: "t3/portable-builds" };
-const AUDIO_CPP_PINS = "packages/audio-cpp/src/runtime.ts";
+const AUDIO_CPP_PINS = "desktop/internal/audio-cpp/src/runtime.ts";
 const audioCppPins = (source) => ({
   version: source.match(/AUDIO_CPP_VERSION = "([\w.-]+)"/)?.[1],
   hashes: source.match(/\b[0-9a-f]{64}\b/g) ?? [],

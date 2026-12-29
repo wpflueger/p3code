@@ -1,0 +1,33 @@
+name: Review upstream changes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 10 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p3-upstream-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.repository == 'wpflueger/p3code' && github.ref == 'refs/heads/main' && vars.P3_REVIEW_ENABLED == 'true'
+    runs-on: [self-hosted, p3-release-review]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/p3
+            .github/scripts
+      - name: Review public upstream metadata without executing upstream code
+        shell: bash
+        run: |
+          set -eu
+          state="$HOME/.p3-release-review.git"
+          if [ ! -e "$state" ]; then git init --bare "$state"; fi
+          node .github/scripts/p3-review.cjs "$state" > "$RUNNER_TEMP/p3-review.json"
+          node -e 'const rows = require(process.argv[1]); console.log("Review records:", rows.length); for (const row of rows) console.log("Candidate", JSON.stringify([row.kind,row.name ?? row.id,row.sha ?? row.head,row.files?.length]));' "$RUNNER_TEMP/p3-review.json"

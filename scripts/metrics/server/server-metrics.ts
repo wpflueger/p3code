@@ -608,7 +608,7 @@ const seedBaseDir = Effect.fn("serverMetrics.seedBaseDir")(function* (
   const dropped = yield* run(
     yield* HostProcess.ExecutablePath,
     [
-      path.join(import.meta.dirname, "../../../apps/server/scripts/migrate-dev-db.ts"),
+      path.join(import.meta.dirname, "../../../desktop/backend/scripts/migrate-dev-db.ts"),
       "--drop-resumable",
       database,
     ],
@@ -747,7 +747,7 @@ const prepareSeed = Effect.fn("serverMetrics.prepareSeed")(function* (
   const seeded = yield* run(
     node,
     [
-      "apps/server/scripts/migrate-dev-db.ts",
+      "desktop/backend/scripts/migrate-dev-db.ts",
       "--base-dir",
       dir,
       "--projects",
@@ -1636,7 +1636,7 @@ const runOnce = Effect.fn("serverMetrics.runOnce")(function* (options: RunOption
     apiPort: api.port,
     requests: api.requests,
     noAgentScope: options.noAgentScope,
-    serverDir: path.join(options.checkout, "apps/server"),
+    serverDir: path.join(options.checkout, "desktop/backend"),
     checkout: options.checkout,
   };
   const wanted = (scenario: string) =>

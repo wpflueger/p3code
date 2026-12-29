@@ -29,7 +29,7 @@ export const generateHtmlRender = Effect.fn("generateHtmlRender")(function* (che
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* path.fromFileUrl(
-    new URL("../packages/shared/src/htmlRender/", import.meta.url),
+    new URL("../desktop/internal/shared/src/htmlRender/", import.meta.url),
   );
   const output = path.join(directory, "assets.generated.ts");
   const { outputFiles } = yield* Effect.tryPromise({

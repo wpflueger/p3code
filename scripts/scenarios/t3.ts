@@ -105,7 +105,7 @@ export function makeState(home: string, env: NodeJS.ProcessEnv = {}) {
     const hostEnvironment = yield* HostProcess.Environment;
     return yield* run(
       yield* HostProcess.ExecutablePath,
-      ["apps/server/src/bin.ts", ...args, "--base-dir", home],
+      ["desktop/backend/src/bin.ts", ...args, "--base-dir", home],
       {
         cwd: APP_DIR,
         env: { PATH: hostEnvironment.PATH, HOME: hostEnvironment.HOME, ...env },

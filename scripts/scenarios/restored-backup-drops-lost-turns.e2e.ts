@@ -33,7 +33,7 @@ const boot = (devUrl: string, port: number) => {
         cwd: APP_DIR,
         command: yield* HostProcess.ExecutablePath,
         args: [
-          "apps/server/src/bin.ts",
+          "desktop/backend/src/bin.ts",
           "serve",
           "--host",
           "127.0.0.1",

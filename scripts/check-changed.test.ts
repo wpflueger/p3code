@@ -86,21 +86,21 @@ describe("check:changed", () => {
     const packages = readWorkspace();
     const launches = (file: string) => decide([file], packages, false).outputs.desktop_launch;
     for (const file of [
-      "apps/server/src/orchestration-v2/ThreadSettlementService.ts",
-      "apps/server/src/persistence/Migrations/054_ProjectionThreadsAutoSettleDisabledAt.ts",
-      "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
-      "apps/desktop/src/backend/DesktopBackendManager.ts",
-      "apps/desktop/src/electron/ElectronProtocol.ts",
-      "packages/contracts/src/settings.ts",
+      "desktop/backend/src/orchestration-v2/ThreadSettlementService.ts",
+      "desktop/backend/src/persistence/Migrations/054_ProjectionThreadsAutoSettleDisabledAt.ts",
+      "desktop/renderer/src/components/sidebar/SidebarThreadRow.tsx",
+      "desktop/main/src/backend/DesktopBackendManager.ts",
+      "desktop/main/src/electron/ElectronProtocol.ts",
+      "desktop/internal/contracts/src/settings.ts",
       "scripts/fixtures/desktop-launch/statev2.sqlite",
     ]) {
       assert.isTrue(launches(file), file);
     }
     for (const file of [
-      "apps/server/src/orchestration-v2/ThreadSettlementService.test.ts",
-      "apps/web/src/components/chat/ChatView.tsx",
-      "apps/desktop/src/updates/DesktopRemoteUpdates.ts",
-      "packages/contracts/src/orchestration.ts",
+      "desktop/backend/src/orchestration-v2/ThreadSettlementService.test.ts",
+      "desktop/renderer/src/components/chat/ChatView.tsx",
+      "desktop/main/src/updates/DesktopRemoteUpdates.ts",
+      "desktop/internal/contracts/src/orchestration.ts",
     ]) {
       assert.isFalse(launches(file), file);
     }
@@ -153,11 +153,11 @@ function launcherFixture() {
     write(file, NodeFS.readFileSync(NodePath.join(import.meta.dirname, "..", file), "utf8"));
   }
   write(".gitignore", "node_modules/\nrecords/\n");
-  write("pnpm-workspace.yaml", "packages:\n  - packages/*\n");
+  write("pnpm-workspace.yaml", "packages:\n  - desktop/internal/*\n");
   write("package.json", JSON.stringify({ type: "module" }));
-  write("packages/example/package.json", JSON.stringify({ name: "example" }));
-  write("packages/web/package.json", JSON.stringify({ name: "@t3tools/web" }));
-  const source = "packages/example/space & (draft) %PATH% ! 研究.ts";
+  write("desktop/internal/example/package.json", JSON.stringify({ name: "example" }));
+  write("desktop/internal/web/package.json", JSON.stringify({ name: "@t3tools/web" }));
+  const source = "desktop/internal/example/space & (draft) %PATH% ! 研究.ts";
   write(source, "export const value = 1;\n");
   write(
     "node_modules/vite-plus/package.json",
@@ -186,7 +186,7 @@ function launcherFixture() {
     }
     if (process.env.NOISY_STEP === args[0]) {
       for (let i = 1; i <= 50; i += 1) console.log('✓ ok line ' + i);
-      console.log('FAIL packages/example/foo.test.ts');
+      console.log('FAIL desktop/internal/example/foo.test.ts');
       console.error('AssertionError: expected 1 to be 2');
     } else {
       console.log('fixture stdout: ' + args[0]);
@@ -295,7 +295,7 @@ it("checks changed source paths through the Windows launcher", () => {
       "check",
       "--no-fmt",
       "--no-error-on-unmatched-pattern",
-      "packages/example",
+      "desktop/internal/example",
     ],
     cwd: project.root,
   });
@@ -309,7 +309,7 @@ it("reports a failing exec step with its output", () => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");
   project.write(
-    "packages/example/package.json",
+    "desktop/internal/example/package.json",
     JSON.stringify({ name: "example", version: "1.0.1" }),
   );
   const result = project.run("exec");
@@ -337,7 +337,7 @@ it("extracts the first diagnostic line in compactStepOutput and handles non-diag
   const withAnsiDiag = [
     "stderr | passing test logged Error: expected transient",
     ...Array.from({ length: 12 }, (_, i) => `✓ pass ${i + 1}`),
-    "\u001b[31mFAIL\u001b[0m packages/example/foo.test.ts",
+    "\u001b[31mFAIL\u001b[0m desktop/internal/example/foo.test.ts",
     "AssertionError: expected true to be false",
     ...Array.from({ length: 10 }, (_, i) => `detail ${i + 1}`),
   ].join("\n");
@@ -378,7 +378,7 @@ it("--compact omits passing step output, shows failing diagnostics, preserves ex
   expect(failed.stdout).not.toContain("fixture stdout: fmt");
   expect(failed.stdout).not.toContain("> vp format");
   expect(failed.stdout).toContain("> vp check  FAIL");
-  expect(failed.stdout).toContain("FAIL packages/example/foo.test.ts");
+  expect(failed.stdout).toContain("FAIL desktop/internal/example/foo.test.ts");
   expect(failed.stdout).toContain("AssertionError: expected 1 to be 2");
   expect(failed.stdout).toContain("earlier lines omitted");
   expect(failed.stdout).toContain("pass  format");
@@ -430,7 +430,7 @@ it("--format formats changed files before running checks and caches the post-for
 it("--format rebuilds the check plan after formatting so concurrent edits are checked before caching", () => {
   using project = launcherFixture();
   project.write(project.source, "export const value = 2;\n");
-  const added = "packages/example/added-during-format.ts";
+  const added = "desktop/internal/example/added-during-format.ts";
 
   const result = project.run("", ["--format", "--compact"], { FORMAT_ADD_FILE: added });
   expect(result.status, result.stdout + result.stderr).toBe(0);

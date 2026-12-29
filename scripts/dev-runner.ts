@@ -34,7 +34,7 @@ const BASE_WEB_PORT = 5733;
 const MAX_HASH_OFFSET = 3000;
 const MAX_PORT = 65535;
 const DESKTOP_DEV_LOOPBACK_HOST = "127.0.0.1";
-// Vite binds this numeric loopback (apps/web/vite.config.ts). Announcing `localhost` could send
+// Vite binds this numeric loopback (desktop/renderer/vite.config.ts). Announcing `localhost` could send
 // the browser, and its pairing token, to another account's listener on the other family.
 const DEV_WEB_LOOPBACK_HOST = "127.0.0.1";
 // Browsers block these ports before networking even when curl accepts them.
@@ -94,7 +94,7 @@ const MODE_ARGS = {
   "dev:desktop": ["run", "--filter=@t3tools/desktop", "--filter=@t3tools/web", "dev"],
 } as const satisfies Record<string, ReadonlyArray<string>>;
 
-// `--built`: the web package rebuilds into apps/web/dist and the backend serves
+// `--built`: the web package rebuilds into desktop/renderer/dist and the backend serves
 // it, so no Vite dev server runs.
 const BUILT_DEV_ARGS = [
   "run",
@@ -363,7 +363,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
 
   if (!isDesktopMode) {
     output.T3CODE_PORT = String(serverPort);
-    // An inherited HOST pins Vite's HMR socket via explicitHost in apps/web/vite.config.ts.
+    // An inherited HOST pins Vite's HMR socket via explicitHost in desktop/renderer/vite.config.ts.
     // Only desktop mode should set it.
     delete output.HOST;
     if (mode === "dev" || mode === "dev:web") {
@@ -384,6 +384,7 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
     }
   } else {
     output.T3CODE_PORT = String(serverPort);
+    output.P3CODE_PORT = String(serverPort);
     output.VITE_HTTP_URL = `http://${DESKTOP_DEV_LOOPBACK_HOST}:${serverPort}`;
     output.VITE_WS_URL = `ws://${DESKTOP_DEV_LOOPBACK_HOST}:${serverPort}`;
     // Desktop pins the renderer to loopback on purpose; an ambient marker
@@ -700,7 +701,7 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
             `[dev-runner] seeding ${input.worktreeHome} from ${source} (read-only). --no-seed or T3CODE_DEV_SEED=0 skips this.`,
           );
           yield* runRepoScript(
-            "apps/server/scripts/migrate-dev-db.ts",
+            "desktop/backend/scripts/migrate-dev-db.ts",
             ["--base-dir", input.worktreeHome, "--source", source],
             input.env,
           );
@@ -747,9 +748,9 @@ const prepareFirstStart = Effect.fn("dev-runner.prepareFirstStart")(function* (i
 
   if (
     input.mode !== "dev:server" &&
-    !(yield* exists(path.join(repoRoot, "apps/web/node_modules/.vite/deps/_metadata.json")))
+    !(yield* exists(path.join(repoRoot, "desktop/renderer/node_modules/.vite/deps/_metadata.json")))
   ) {
-    yield* runRepoScript("apps/web/scripts/warm-dep-cache.ts", [], input.env);
+    yield* runRepoScript("desktop/renderer/scripts/warm-dep-cache.ts", [], input.env);
   }
 });
 

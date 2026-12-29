@@ -20,7 +20,29 @@
     "scripts/notify-discord-release.ts",
     "t3.json",
     ".github/actions",
-    ".github/triage"
+    ".github/triage",
+    "apps/desktop/src/app/DesktopLegacyLocalStorage.ts",
+    "apps/desktop/src/app/chromiumLocalStorage.ts",
+    "apps/desktop/src/ipc/methods/legacyLocalStorage.ts",
+    "apps/desktop/src/legacyLocalStorageMerge.ts",
+    "apps/desktop/src/legacyLocalStorageMerge.test.ts",
+    "apps/web/src/components/onboarding/DesktopSignInStep.tsx",
+    "apps/web/src/components/onboarding/WelcomeAgentSetup.tsx",
+    "apps/web/src/components/onboarding/WelcomePage.agents.browser.test.tsx",
+    "apps/web/src/onboarding/welcomeSetup.logic.ts",
+    "apps/web/src/onboarding/welcomeSetup.logic.test.ts",
+    "apps/web/src/onboarding/welcomePage.logic.ts",
+    "apps/web/src/onboarding/welcomePage.logic.test.ts",
+    "apps/web",
+    "apps/desktop",
+    "apps/server",
+    "packages",
+    "scripts/build-npm-launcher.ts",
+    "scripts/build-npm-launcher.test.ts",
+    "scripts/build-cli-archive.ts",
+    "scripts/build-cli-archive.test.ts",
+    "scripts/lib/cli-assets.ts",
+    "apps/server/resources/cli-entitlements.plist"
   ],
   "owned": [
     ".github",
@@ -41,5 +63,11 @@
     "assets",
     "desktop",
     "tools"
-  ]
+  ],
+  "relocated": {
+    "apps/web": "desktop/renderer",
+    "apps/desktop": "desktop/main",
+    "apps/server": "desktop/backend",
+    "packages": "desktop/internal"
+  }
 }

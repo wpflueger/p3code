@@ -11,8 +11,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { build, type Plugin, transform } from "esbuild";
 import { compile } from "tailwindcss";
 
-import gtConfig from "../apps/web/gt.config.json" with { type: "json" };
-import { providerClients } from "../packages/client-runtime/src/providerClients.ts";
+import gtConfig from "../desktop/renderer/gt.config.json" with { type: "json" };
+import { providerClients } from "../desktop/internal/client-runtime/src/providerClients.ts";
 
 class MobileWrappedBuildError extends Schema.TaggedError<MobileWrappedBuildError>()(
   "MobileWrappedBuildError",
@@ -135,7 +135,10 @@ const generateMobileWrapped = Effect.fn("generateMobileWrapped")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const rootDir = yield* path.fromFileUrl(new URL("..", import.meta.url));
-  const entryPoint = path.join(rootDir, "apps/web/src/components/wrapped/mobileWrappedEntry.tsx");
+  const entryPoint = path.join(
+    rootDir,
+    "desktop/renderer/src/components/wrapped/mobileWrappedEntry.tsx",
+  );
   const outputFile = path.join(
     rootDir,
     "apps/mobile/src/features/wrapped/wrappedWebBundle.generated.json",
@@ -158,12 +161,12 @@ const generateMobileWrapped = Effect.fn("generateMobileWrapped")(function* () {
         alias: {
           "~/lib/utils": path.join(
             rootDir,
-            "apps/web/src/components/wrapped/mobileWrappedUtilsShim.ts",
+            "desktop/renderer/src/components/wrapped/mobileWrappedUtilsShim.ts",
           ),
-          "~": path.join(rootDir, "apps/web/src"),
+          "~": path.join(rootDir, "desktop/renderer/src"),
         },
         nodePaths: [
-          path.join(rootDir, "apps/web/node_modules"),
+          path.join(rootDir, "desktop/renderer/node_modules"),
           path.join(rootDir, "node_modules"),
         ],
       }),
@@ -179,8 +182,8 @@ const generateMobileWrapped = Effect.fn("generateMobileWrapped")(function* () {
   }
 
   const css = yield* compileStyles(js);
-  const keys = yield* storyCatalogKeys(path.join(rootDir, "apps/web"));
-  const catalogs = path.join(rootDir, "apps/web/src/i18n/translations");
+  const keys = yield* storyCatalogKeys(path.join(rootDir, "desktop/renderer"));
+  const catalogs = path.join(rootDir, "desktop/renderer/src/i18n/translations");
   const translations: string[] = [];
   for (const locale of gtConfig.locales) {
     const catalog = yield* fs

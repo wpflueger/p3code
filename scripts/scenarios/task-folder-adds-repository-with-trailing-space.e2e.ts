@@ -40,7 +40,7 @@ test(
       run(
         process.execPath,
         [
-          "apps/server/src/bin.ts",
+          "desktop/backend/src/bin.ts",
           "thread",
           "start",
           project,

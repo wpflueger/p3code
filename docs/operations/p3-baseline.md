@@ -19,7 +19,7 @@ node --test .github/scripts/p3-baseline.test.cjs
 vp install --frozen-lockfile
 vp run build:desktop
 node .github/scripts/p3-bundles.cjs
-node node_modules/vite-plus/bin/vp test run apps/server/src/triage apps/server/src/cli/triage.test.ts scripts/build-desktop-artifact.test.ts
+node node_modules/vite-plus/bin/vp test run desktop/backend/src/triage desktop/backend/src/cli/triage.test.ts scripts/build-desktop-artifact.test.ts
 ```
 
 The [manual workflow](../../.github/workflows/p3-baseline.yml) runs these checks on
@@ -36,14 +36,14 @@ or equivalent source digest. Rebuild from a clean committed revision for qualifi
 
 ## Trace the desktop build
 
-| Input | Dependency and output | Check before removal |
-| --- | --- | --- |
-| Root task graph | `package.json`, `vite.config.ts`, workspace catalog, lock, `.pnpmfile.cjs`, patches and local tarballs | Reinstall from a clean store. Resolve workspace dependencies before deleting manifests. |
-| Renderer | `apps/web/vite.config.ts` builds React into `dist`. The web tsconfig maps `~/*` to source and the Words core and WASM aliases to local dependencies. | Check compiled assets, translations, fonts, WASM, workers and startup HTML after staging. |
-| Backend | `apps/server/vite.config.ts` depends on the web build. Its CLI build copies the renderer to `dist/client`, embeds raw assets, aliases jsonc-parser and emits `dist/bin.mjs`. | Preserve the private bootstrap, SQLite migrations, runtime externals and IPC. Remove the independent CLI later. |
-| Shell | `apps/desktop/vite.config.ts` depends on the server. Preview CSS, page-world code, main, boot, compile caches and preloads go into the desktop build. | Exercise window startup, browser preview and terminal on both hosts. Check dynamic loads outside the bundler. |
-| Native code | Electron, node-pty, Ghostty, native credential bindings and the Rust monitor need platform review. Apple speech uses Swift. The Linux browser helper should skip these hosts. | Check architecture, ABI and load paths. A compiled bundle alone cannot verify native startup. |
-| Installers | `scripts/build-desktop-artifact.ts` stages runtime dependencies, resources and Electron packaging for DMG and NSIS. | The inherited Windows packager expects a WSL archive and sidecar. Remove that dependency before native-only qualification. Sign only through the approved P3 process. |
+| Input           | Dependency and output                                                                                                                                                            | Check before removal                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root task graph | `package.json`, `vite.config.ts`, workspace catalog, lock, `.pnpmfile.cjs`, patches and local tarballs                                                                           | Reinstall from a clean store. Resolve workspace dependencies before deleting manifests.                                                                               |
+| Renderer        | `desktop/renderer/vite.config.ts` builds React into `dist`. The web tsconfig maps `~/*` to source and the Words core and WASM aliases to local dependencies.                     | Check compiled assets, translations, fonts, WASM, workers and startup HTML after staging.                                                                             |
+| Backend         | `desktop/backend/vite.config.ts` depends on the web build. Its CLI build copies the renderer to `dist/client`, embeds raw assets, aliases jsonc-parser and emits `dist/bin.mjs`. | Preserve the private bootstrap, SQLite migrations, runtime externals and IPC. Remove the independent CLI later.                                                       |
+| Shell           | `desktop/main/vite.config.ts` depends on the server. Preview CSS, page-world code, main, boot, compile caches and preloads go into the desktop build.                            | Exercise window startup, browser preview and terminal on both hosts. Check dynamic loads outside the bundler.                                                         |
+| Native code     | Electron, node-pty, Ghostty, native credential bindings and the Rust monitor need platform review. Apple speech uses Swift. The Linux browser helper should skip these hosts.    | Check architecture, ABI and load paths. A compiled bundle alone cannot verify native startup.                                                                         |
+| Installers      | `scripts/build-desktop-artifact.ts` stages runtime dependencies, resources and Electron packaging for DMG and NSIS.                                                              | The inherited Windows packager expects a WSL archive and sidecar. Remove that dependency before native-only qualification. Sign only through the approved P3 process. |
 
 The bundle check inspects the two unpacked output trees, verifies critical entry points
 and rejects selected unexpected artifacts. It does not inspect a packaged ASAR or
@@ -68,12 +68,40 @@ timestamps and result. Exclude payloads, tokens, user paths and prompt text.
 4. Quit and observe for one minute. Record remaining children, listeners, late requests
    and autostart entries. Repeat on the other OS using the same source revision.
 
-Reconcile HTTP and WebSocket registrations in `apps/server/src/server.ts` and
-`ws.ts`, IPC channels in `apps/desktop/src/ipc/channels.ts`, and scheduled tasks,
+Reconcile HTTP and WebSocket registrations in `desktop/backend/src/server.ts` and
+`ws.ts`, IPC channels in `desktop/main/src/ipc/channels.ts`, and scheduled tasks,
 workflows, relays, updates and reporting with observations. Mark unmeasured stages
 pending. Keep release qualification blocked until both hosts have evidence.
 
 ## Review upstream changes
+
+Run [the review script](../../.github/scripts/p3-review.cjs) only on a trusted
+release runner with Git and Node. Initialize a dedicated bare directory once
+with `git init --bare /var/lib/p3/review.git`. Keep it outside the checkout.
+Run this command from the P3 root manually for urgent fixes or as a serialized
+daily task in the runner's scheduler.
+
+```sh
+node .github/scripts/p3-review.cjs /var/lib/p3/review.git
+```
+
+The script reads public GitHub advisories and fetches upstream main and tags
+into a private Git namespace. It does not execute upstream source, create a
+working tree, apply changes or advance the review ledger. It reports candidate
+tags, including prereleases, and the branch tip against `lastReviewed`. Each
+record gives immutable revisions and changed paths. Advisory updates are
+separate signals for immediate review even before a release is tagged.
+Keep the runner's `p3-review.json` between runs for deduplication and recovery.
+An empty output array means there are no new records. Treat a nonzero exit as
+a failed scan. Investigate changes to existing tags or rewritten ancestry
+before accepting a new baseline. Never auto-merge based on a path category.
+The [runner workflow](../../.github/workflows/p3-review.yml) supports manual runs
+and a daily scan at 10:23 UTC. It is dormant until a release administrator
+provides a dedicated runner labeled `p3-release-review` and sets the repository
+variable `P3_REVIEW_ENABLED` to `true`. Restrict the runner group to this
+workflow on protected main. Never expose the runner to pull request code.
+The workflow keeps state at `$HOME/.p3-release-review.git`. No desktop process
+calls this script.
 
 [The ledger](../../.github/p3/upstream.json) separates the fork point, last reviewed
 revision and last integrated revision. A review can reject every change. In that case,

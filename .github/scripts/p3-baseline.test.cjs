@@ -12,11 +12,11 @@ const { checkPath } = require("./p3-inventory.cjs");
 test("rejects missing desktop preloads and extra platform artifacts", () => {
   const files = new Set(required);
   verify(files);
-  const preload = "apps/desktop/dist-electron/preload.cjs";
+  const preload = "desktop/main/dist-electron/preload.cjs";
   assert(files.delete(preload));
   assert.throws(() => verify(files), /Missing desktop dependency/);
   files.add(preload);
-  files.add("apps/server/dist/client/wsl-runtime.tar.gz");
+  files.add("desktop/backend/dist/client/wsl-runtime.tar.gz");
   assert.throws(() => verify(files), /Unexpected artifact/);
 });
 
@@ -25,6 +25,9 @@ test("rejects restored T3 jobs, cache configuration and publication credentials"
     ".github/workflows/release.yml",
     ".github/actions/deploy/action.yml",
     ".task-cache.json",
+    "desktop/backend/resources/cli-entitlements.plist",
+    "desktop/main/src/app/DesktopLegacyLocalStorage.ts",
+    "apps/web/src/index.ts",
   ]) {
     assert.throws(() => checkPath(name));
   }
@@ -127,4 +130,75 @@ test("synthetic Git workspace, preview and provider responses stay on loopback",
       assert.equal((await response.json()).provider, provider);
     }
   }
+});
+
+test("runner review records local releases once and stops on moved tags and failed fetches", (t) => {
+  const { scan, classify } = require("./p3-review.cjs");
+  const root = fs.mkdtempSync(join(tmpdir(), "p3-review-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const upstream = join(root, "source");
+  const bare = join(root, "review.git");
+  const git = (...args) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "-c",
+        "commit.gpgSign=false",
+        "-c",
+        "tag.gpgSign=false",
+        ...args,
+      ],
+      { cwd: upstream, encoding: "utf8" },
+    ).trim();
+  fs.mkdirSync(upstream);
+  git("init", "-q", "-b", "main");
+  git("init", "-q", "--bare", bare);
+  git("commit", "-qm", "baseline", "--allow-empty");
+  const base = git("rev-parse", "HEAD");
+  git("tag", "old");
+  fs.mkdirSync(join(upstream, "apps", "desktop"), { recursive: true });
+  fs.writeFileSync(join(upstream, "apps", "desktop", "new.ts"), "");
+  git("add", ".");
+  git("commit", "-qm", "desktop change");
+  git("tag", "-a", "v1", "-m", "release");
+  const input = {
+    url: upstream,
+    base,
+    notices: [{ id: "fixture", updated: "1", severity: "high" }],
+  };
+  const result = scan(bare, input);
+  assert.deepEqual(
+    result.map((x) => x.kind),
+    ["branch", "tag", "advisory"],
+  );
+  assert.equal(result[1].sha, git("rev-parse", "HEAD"));
+  assert.equal(result[1].files[0].area, "desktop-or-shared");
+  assert.equal(result[1].files[0].destination, "desktop/main/new.ts");
+  assert.equal(classify("apps/server/src/server.ts").destination, "desktop/backend/src/server.ts");
+  assert.equal(
+    classify("apps/web/src/components/onboarding/DesktopSignInStep.tsx").destination,
+    null,
+  );
+  assert.equal(
+    classify("packages/contracts/src/server.ts").destination,
+    "desktop/internal/contracts/src/server.ts",
+  );
+  assert.equal(classify("apps/mobile/App.ts").area, "mobile");
+  assert.equal(classify("packages/provider-pi/src/server.ts").decision, "Extract");
+  assert.deepEqual(scan(bare, input), []);
+  git("tag", "v2");
+  assert.deepEqual(
+    scan(bare, input).map((x) => x.name),
+    ["v2"],
+  );
+  const state = () => fs.readFileSync(join(bare, "p3-review.json"), "utf8");
+  const before = state();
+  git("tag", "-f", "v1", base);
+  assert.throws(() => scan(bare, input), /Moved or missing tag/);
+  assert.throws(() => scan(bare, { ...input, url: join(root, "missing") }), /fetch/);
+  assert.equal(state(), before);
 });

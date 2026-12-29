@@ -44,7 +44,7 @@ const pinUnpackedAssetTimes = Effect.fn("pinUnpackedAssetTimes")(function* (
   const assets = path.join(
     context.appOutDir,
     `${context.packager.appInfo.productFilename}.app`,
-    "Contents/Resources/app.asar.unpacked/apps/server/dist/client/assets",
+    "Contents/Resources/app.asar.unpacked/desktop/backend/dist/client/assets",
   );
   const actual = yield* fs
     .realPath(assets)

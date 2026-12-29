@@ -627,7 +627,7 @@ function startShowcaseServer(
   return spawnProcess(
     "node",
     [
-      "apps/server/src/bin.ts",
+      "desktop/backend/src/bin.ts",
       "serve",
       "--host",
       SERVER_HOST,
@@ -725,7 +725,7 @@ export function parsePairingCredentialOutput(output: string): string {
 export async function issuePairingCredential(baseDir: string): Promise<string> {
   const output = await commandOutput(
     "node",
-    ["apps/server/src/bin.ts", "auth", "pairing", "create", "--base-dir", baseDir, "--json"],
+    ["desktop/backend/src/bin.ts", "auth", "pairing", "create", "--base-dir", baseDir, "--json"],
     { env: { ...NodeProcess.env, NO_COLOR: "1" } },
   );
   return parsePairingCredentialOutput(output);

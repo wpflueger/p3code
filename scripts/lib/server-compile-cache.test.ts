@@ -52,8 +52,8 @@ it.each([
   try {
     const resources = NodePath.join(root, layout.resources);
     const archive = NodePath.join(resources, "app.asar");
-    const dist = NodePath.join(archive, "apps/server/dist");
-    const helper = NodePath.join(archive, "apps/desktop/dist-electron/serverCompileCache.cjs");
+    const dist = NodePath.join(archive, "desktop/backend/dist");
+    const helper = NodePath.join(archive, "desktop/main/dist-electron/serverCompileCache.cjs");
     NodeFS.mkdirSync(dist, { recursive: true });
     NodeFS.mkdirSync(NodePath.dirname(helper), { recursive: true });
     NodeFS.writeFileSync(NodePath.join(dist, "binCli-fixture.mjs"), "export const answer = 42;");
@@ -97,11 +97,11 @@ it.each([
       ),
     ).toEqual([
       {
-        module: "app.asar/apps/server/dist/binCli-fixture.mjs",
+        module: "app.asar/desktop/backend/dist/binCli-fixture.mjs",
         file: expect.stringMatching(/^[a-f0-9]{8}$/),
       },
       {
-        module: "app.asar/apps/server/dist/server.mjs",
+        module: "app.asar/desktop/backend/dist/server.mjs",
         file: expect.stringMatching(/^[a-f0-9]{8}$/),
       },
     ]);
@@ -127,7 +127,7 @@ it("seeds relocated cache entries without allowing writes into shipped resources
     const manifest = {
       format: 1,
       runtime: "matching",
-      entries: [{ module: "app.asar/apps/server/dist/chunk.mjs", file: "12345678" }],
+      entries: [{ module: "app.asar/desktop/backend/dist/chunk.mjs", file: "12345678" }],
     };
     NodeFS.writeFileSync(NodePath.join(prepared, "manifest.json"), JSON.stringify(manifest));
     expect(seedPreparedCache(prepared, active, "wrong-engine")).toBe(false);
@@ -140,7 +140,7 @@ it("seeds relocated cache entries without allowing writes into shipped resources
     expect(NodeFS.readFileSync(NodePath.join(prepared, "12345678"), "utf8")).toBe("prepared bytes");
     expect(seedPreparedCache(prepared, active, "matching")).toBe(true);
     expect(NodeFS.readFileSync(NodePath.join(active, key), "utf8")).toBe("runtime replacement");
-    const missing = { module: "app.asar/apps/server/dist/missing.mjs", file: "87654321" };
+    const missing = { module: "app.asar/desktop/backend/dist/missing.mjs", file: "87654321" };
     for (const entries of [
       [...manifest.entries, missing],
       [missing, ...manifest.entries],
@@ -184,14 +184,14 @@ it.each(["app"])(
     try {
       const producer = NodePath.join(root, "producer", "resources");
       const consumer = NodePath.join(root, "relocated", "resources");
-      const relative = `${archive}.asar/apps/server/dist/binCli-fixture.mjs`;
+      const relative = `${archive}.asar/desktop/backend/dist/binCli-fixture.mjs`;
       NodeFS.mkdirSync(NodePath.dirname(NodePath.join(producer, relative)), { recursive: true });
       NodeFS.writeFileSync(
         NodePath.join(producer, relative),
         "export const answer = 42; export const loadServer = () => import('./server.mjs');",
       );
       NodeFS.writeFileSync(
-        NodePath.join(producer, `${archive}.asar/apps/server/dist/server.mjs`),
+        NodePath.join(producer, `${archive}.asar/desktop/backend/dist/server.mjs`),
         "export const answer = 43;",
       );
       run(
@@ -244,7 +244,7 @@ it.each(["app"])(
       expect(consume("third-user")).toContain("was not initialized");
 
       NodeFS.writeFileSync(
-        NodePath.join(producer, `${archive}.asar/apps/server/dist/binCli-stale.mjs`),
+        NodePath.join(producer, `${archive}.asar/desktop/backend/dist/binCli-stale.mjs`),
         "export const answer = 41;",
       );
       const stale = spawnSync(

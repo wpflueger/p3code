@@ -149,7 +149,7 @@ export async function generatePreparedServerCache(resourcesInput: string): Promi
   const archive = NodeFS.existsSync(NodePath.join(resources, "server.asar"))
     ? "server.asar"
     : "app.asar";
-  const dist = NodePath.join(resources, archive, "apps/server/dist");
+  const dist = NodePath.join(resources, archive, "desktop/backend/dist");
   NodeFS.mkdirSync(prepared, { recursive: true });
   const result = NodeModule.enableCompileCache({ directory: prepared, portable: true });
   if (result.status !== NodeModule.constants.compileCacheStatus.ENABLED)
@@ -172,7 +172,7 @@ export async function generatePreparedServerCache(resourcesInput: string): Promi
       const key = cacheKey(active, NodePath.join(dist, file));
       if (!NodeFS.existsSync(NodePath.join(active, key))) return [];
       NodeFS.copyFileSync(NodePath.join(active, key), NodePath.join(prepared, key));
-      return [{ module: `${archive}/apps/server/dist/${file}`, file: key }];
+      return [{ module: `${archive}/desktop/backend/dist/${file}`, file: key }];
     });
   if (![cli, server].every((file) => entries.some((entry) => entry.module.endsWith(`/${file}`))))
     throw new Error("Packaged engine cache key format is unsupported");

@@ -61,7 +61,7 @@ test(
   WEB,
   async ({ t3, app, screen }) => {
     const replayAgent = await NodeFSP.readFile(
-      new URL("../../apps/server/scripts/dev-replay-agent.ts", import.meta.url),
+      new URL("../../desktop/backend/scripts/dev-replay-agent.ts", import.meta.url),
       "utf8",
     );
     const project = await t3.project("stars", {

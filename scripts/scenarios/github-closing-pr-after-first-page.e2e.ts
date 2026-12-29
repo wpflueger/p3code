@@ -118,7 +118,7 @@ function startFixtureServer(webOrigin: string) {
         command: node,
         args: [
           `--import=data:text/javascript;base64,${Buffer.from(upstream).toString("base64")}`,
-          "apps/server/src/bin.ts",
+          "desktop/backend/src/bin.ts",
           "serve",
           "--host",
           "127.0.0.1",

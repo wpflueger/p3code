@@ -45,7 +45,7 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
   const helper = path.join(
     resources,
     "app.asar",
-    "apps/desktop/dist-electron/serverCompileCache.cjs",
+    "desktop/main/dist-electron/serverCompileCache.cjs",
   );
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: "1" };
   for (const name of Object.keys(env)) {

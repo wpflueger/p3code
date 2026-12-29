@@ -101,7 +101,10 @@ const decodeFloors = decodeJson(Floors);
 const encodeFloors = Schema.encodeEffect(fromJsonStringPretty(Floors));
 
 /** The harness's own replay agent, so an older checkout still plays the bench recordings. */
-const REPLAY_AGENT = new URL("../../../apps/server/scripts/dev-replay-agent.ts", import.meta.url);
+const REPLAY_AGENT = new URL(
+  "../../../desktop/backend/scripts/dev-replay-agent.ts",
+  import.meta.url,
+);
 const VIEWPORT = { width: 1512, height: 900 };
 /** How long a switch is watched: probes read the frames and long frames in this window. */
 const SETTLE_MS = 1_600;
@@ -139,7 +142,7 @@ const buildWeb = Effect.fn("clientMetrics.buildWeb")(function* (checkout: string
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
   const environment = yield* HostProcess.Environment;
-  const web = path.join(checkout, "apps/web");
+  const web = path.join(checkout, "desktop/renderer");
   yield* Console.error(`building ${web} for production...`);
   const env = Object.fromEntries(
     Object.entries(environment).filter(
@@ -158,7 +161,7 @@ const buildWeb = Effect.fn("clientMetrics.buildWeb")(function* (checkout: string
 const isMinified = Effect.fn("clientMetrics.isMinified")(function* (checkout: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const dist = path.join(checkout, "apps/web/dist");
+  const dist = path.join(checkout, "desktop/renderer/dist");
   const html = yield* fs.readFileString(path.join(dist, "index.html"));
   const entry = /<script[^>]+src="\/?([^"]+\.js)"/.exec(html)?.[1];
   if (entry === undefined) return null;
@@ -195,7 +198,7 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   const http = yield* HttpClient.HttpClient;
   const node = yield* HostProcess.ExecutablePath;
   const hostEnvironment = yield* HostProcess.Environment;
-  const serverDir = path.join(checkout, "apps/server");
+  const serverDir = path.join(checkout, "desktop/backend");
   const home = yield* fs.makeTempDirectoryScoped({ directory: root, prefix: "run-" });
   const baseDir = path.join(home, "base");
   yield* prepareHome(baseDir);
@@ -1307,7 +1310,7 @@ const loadSourceMaps = Effect.fn("clientMetrics.loadSourceMaps")(function* (
     const map = maps.get(fileOf(url));
     const position = map && originalPosition(map, line, column);
     if (position === undefined) return undefined;
-    // Sources sit relative to the map in apps/web/dist/assets.
+    // Sources sit relative to the map in desktop/renderer/dist/assets.
     return {
       source: path.relative(checkout, path.resolve(assets, position.source)),
       line: position.line,
@@ -1577,7 +1580,7 @@ const measurePass = Effect.fn("clientMetrics.measurePass")(function* (options: M
     );
     const mapper = yield* loadSourceMaps(
       options.checkout,
-      path.join(options.checkout, "apps/web/dist/assets"),
+      path.join(options.checkout, "desktop/renderer/dist/assets"),
       urls,
     );
     const analyzed = analyzeTrace(events, mapper, { skipCases: failedInTrace });
@@ -1816,7 +1819,9 @@ const measureFlags = {
   ),
   skipBuild: Flag.Boolean("skip-build").pipe(
     Flag.withDefault(false),
-    Flag.withDescription("Serve the checkout's existing apps/web/dist instead of building it."),
+    Flag.withDescription(
+      "Serve the checkout's existing desktop/renderer/dist instead of building it.",
+    ),
   ),
 };
 const thresholdFlag = Flag.Int("threshold").pipe(

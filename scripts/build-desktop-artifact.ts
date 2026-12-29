@@ -22,9 +22,9 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import rootPackageJson from "../package.json" with { type: "json" };
-import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
-import gnomeCaptureBundle from "../apps/desktop/gnome-extension/bundle.json" with { type: "json" };
-import serverPackageJson from "../apps/server/package.json" with { type: "json" };
+import desktopPackageJson from "../desktop/main/package.json" with { type: "json" };
+import gnomeCaptureBundle from "../desktop/main/gnome-extension/bundle.json" with { type: "json" };
+import serverPackageJson from "../desktop/backend/package.json" with { type: "json" };
 
 import {
   ReleasePackageManifestError,
@@ -68,7 +68,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
-const DESKTOP_APP_ID = "com.t3tools.t3code";
+const DESKTOP_APP_ID = "com.wpflueger.p3code";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -637,7 +637,7 @@ export class ExternalizedBundleError extends Schema.TaggedError<ExternalizedBund
   { sentinel: Schema.String, inlinedPackageCount: Schema.Number },
 ) {
   override get message(): string {
-    return `The server bundle did not inline "${this.sentinel}" (${this.inlinedPackageCount} packages inlined). The bundle is meant to be self-contained apart from the runtime externals; if its dependencies are external again they will be absent from the sidecar, and the backend will fail with ERR_MODULE_NOT_FOUND. Check the deps.alwaysBundle wiring in apps/server/vite.config.ts.`;
+    return `The server bundle did not inline "${this.sentinel}" (${this.inlinedPackageCount} packages inlined). The bundle is meant to be self-contained apart from the runtime externals; if its dependencies are external again they will be absent from the sidecar, and the backend will fail with ERR_MODULE_NOT_FOUND. Check the deps.alwaysBundle wiring in desktop/backend/vite.config.ts.`;
   }
 }
 
@@ -665,7 +665,7 @@ export class InlinedExternalPackageError extends Schema.TaggedError<InlinedExter
   { packages: Schema.Array(Schema.String) },
 ) {
   override get message(): string {
-    return `The server bundle inlined packages that must stay external: ${this.packages.join(", ")}. These are native addons or their loaders; inlined, they resolve prebuilds relative to the bundle and silently lose native acceleration. Check the deps.neverBundle wiring in apps/server/vite.config.ts.`;
+    return `The server bundle inlined packages that must stay external: ${this.packages.join(", ")}. These are native addons or their loaders; inlined, they resolve prebuilds relative to the bundle and silently lose native acceleration. Check the deps.neverBundle wiring in desktop/backend/vite.config.ts.`;
   }
 }
 
@@ -1019,24 +1019,24 @@ export const DESKTOP_ELECTRON_LANGUAGES = ["en-US"] as const;
 export const DESKTOP_FILE_EXCLUSIONS = [
   // Cursor walks from argv[1] to platform assets; helpers and native addons need real paths outside ASAR.
   "!**/node_modules/@cursor/sdk-*/**/*",
-  "!apps/desktop/prod-resources/cursor-sdk",
-  "!apps/desktop/prod-resources/cursor-sdk/**/*",
+  "!desktop/main/prod-resources/cursor-sdk",
+  "!desktop/main/prod-resources/cursor-sdk/**/*",
   // The installed Claude CLI is supplied explicitly; exclude optional bundled executables, retaining SDK JavaScript.
   "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**/*",
   "!**/*.map",
   "!**/*.d.cts",
-  "!apps/desktop/resources/browser-secret",
-  "!apps/desktop/resources/browser-secret/**/*",
-  "!apps/desktop/prod-resources/browser-secret",
-  "!apps/desktop/prod-resources/browser-secret/**/*",
-  "!apps/desktop/prod-resources/apple-speech",
-  "!apps/desktop/prod-resources/apple-speech/**/*",
-  "!apps/desktop/prod-resources/windows-server",
-  "!apps/desktop/prod-resources/windows-server/**/*",
-  "!apps/desktop/prod-resources/wsl-runtime.tar.gz",
-  "!apps/desktop/prod-resources/wsl-runtime.tar.gz.sha256",
-  "!apps/desktop/gnome-extension",
-  "!apps/desktop/gnome-extension/**/*",
+  "!desktop/main/resources/browser-secret",
+  "!desktop/main/resources/browser-secret/**/*",
+  "!desktop/main/prod-resources/browser-secret",
+  "!desktop/main/prod-resources/browser-secret/**/*",
+  "!desktop/main/prod-resources/apple-speech",
+  "!desktop/main/prod-resources/apple-speech/**/*",
+  "!desktop/main/prod-resources/windows-server",
+  "!desktop/main/prod-resources/windows-server/**/*",
+  "!desktop/main/prod-resources/wsl-runtime.tar.gz",
+  "!desktop/main/prod-resources/wsl-runtime.tar.gz.sha256",
+  "!desktop/main/gnome-extension",
+  "!desktop/main/gnome-extension/**/*",
 ] as const;
 // Windows terminal helpers cannot run on macOS and slow signing and notarization.
 export const MAC_FILE_EXCLUSIONS = [
@@ -1084,7 +1084,7 @@ export const WINDOWS_SERVER_ASAR_IGNORE_GLOBS = [
 
 // Scripts and styles change every release, so keeping them loose would save nothing.
 const HASHED_CLIENT_ASSET =
-  /^apps\/server\/dist\/client\/assets\/[\w.-]+-[\w-]{8}\.(?!(?:js|css|json|node)$)\w+$/;
+  /^desktop\/backend\/dist\/client\/assets\/[\w.-]+-[\w-]{8}\.(?!(?:js|css|json|node)$)\w+$/;
 const LARGE_ASSET_BYTES = 3_000_000;
 
 export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type) {
@@ -1103,7 +1103,7 @@ export function resolveWindowsServerAsarIgnoreGlobs(arch: typeof BuildArch.Type)
 
 // Loose files slow NSIS installs. Web assets over LARGE_ASSET_BYTES count toward this too.
 export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 90;
-export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "apps/desktop/prod-resources/windows-server";
+export const WINDOWS_SERVER_RESOURCE_SOURCE_DIR = "desktop/main/prod-resources/windows-server";
 export const WINDOWS_SERVER_EXTRA_RESOURCES = [
   {
     from: WINDOWS_SERVER_RESOURCE_SOURCE_DIR,
@@ -1114,11 +1114,11 @@ export const WINDOWS_SERVER_EXTRA_RESOURCES = [
 export const WSL_RUNTIME_ARCHIVE_NAME = "wsl-runtime.tar.gz";
 export const WSL_RUNTIME_ARCHIVE_HASH_NAME = `${WSL_RUNTIME_ARCHIVE_NAME}.sha256`;
 export const WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE = {
-  from: `apps/desktop/prod-resources/${WSL_RUNTIME_ARCHIVE_NAME}`,
+  from: `desktop/main/prod-resources/${WSL_RUNTIME_ARCHIVE_NAME}`,
   to: WSL_RUNTIME_ARCHIVE_NAME,
 } as const;
 export const WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE = {
-  from: `apps/desktop/prod-resources/${WSL_RUNTIME_ARCHIVE_HASH_NAME}`,
+  from: `desktop/main/prod-resources/${WSL_RUNTIME_ARCHIVE_HASH_NAME}`,
   to: WSL_RUNTIME_ARCHIVE_HASH_NAME,
 } as const;
 
@@ -1133,31 +1133,31 @@ export const WSL_RUNTIME_EXTRA_RESOURCES = [
 ] as const;
 export const DESKTOP_EXTRA_RESOURCES = [
   {
-    from: "apps/desktop/prod-resources/cursor-sdk",
+    from: "desktop/main/prod-resources/cursor-sdk",
     to: "node_modules/@cursor",
   },
   {
-    from: "apps/desktop/prod-resources/resource-monitor",
+    from: "desktop/main/prod-resources/resource-monitor",
     to: "resource-monitor",
   },
 ] as const;
 export const LINUX_CAPTURE_EXTRA_RESOURCES = [
   {
-    from: "apps/desktop/prod-resources/hyprland-capture",
+    from: "desktop/main/prod-resources/hyprland-capture",
     to: "hyprland-capture",
   },
   {
-    from: "apps/desktop/prod-resources/kde-capture",
+    from: "desktop/main/prod-resources/kde-capture",
     to: "kde-capture",
   },
   {
-    from: "apps/desktop/gnome-extension",
+    from: "desktop/main/gnome-extension",
     to: "gnome-extension",
     filter: gnomeCaptureBundle.files,
   },
 ] as const;
 export const LINUX_BROWSER_SECRET_EXTRA_RESOURCES = [
-  { from: "apps/desktop/prod-resources/browser-secret", to: "browser-secret" },
+  { from: "desktop/main/prod-resources/browser-secret", to: "browser-secret" },
 ] as const;
 export const LINUX_REQUIRED_RESOURCE_EXECUTABLES = [
   `resource-monitor/${resourceMonitorExecutableName("linux")}`,
@@ -1166,7 +1166,7 @@ export const LINUX_REQUIRED_RESOURCE_EXECUTABLES = [
   "browser-secret/t3-browser-secret",
 ] as const;
 export const MAC_APPLE_SPEECH_EXTRA_RESOURCES = [
-  { from: "apps/desktop/prod-resources/apple-speech", to: "apple-speech" },
+  { from: "desktop/main/prod-resources/apple-speech", to: "apple-speech" },
 ] as const;
 
 export interface MacPasskeySigningConfiguration {
@@ -2436,7 +2436,7 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
       }
     }
 
-    const entryPoint = path.join(probeApp, "apps/server/dist/bin.mjs");
+    const entryPoint = path.join(probeApp, "desktop/backend/dist/bin.mjs");
     if (!(yield* fs.exists(entryPoint).pipe(Effect.orElseSucceed(() => false)))) {
       return yield* new BundleNotSelfContainedError({
         exitCode: -1,
@@ -2645,7 +2645,7 @@ export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (inp
     ChildProcess.make(
       "node",
       [
-        path.join(input.repoRoot, "apps/desktop/scripts/build-browser-secret.mjs"),
+        path.join(input.repoRoot, "desktop/main/scripts/build-browser-secret.mjs"),
         "--arch",
         input.arch === "arm64" ? "arm64" : "x64",
         "--output",
@@ -2670,7 +2670,7 @@ export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: 
     ChildProcess.make(
       "node",
       [
-        path.join(input.repoRoot, "apps/desktop/scripts/build-apple-speech.mjs"),
+        path.join(input.repoRoot, "desktop/main/scripts/build-apple-speech.mjs"),
         "--arch",
         input.arch,
         "--output",
@@ -2906,42 +2906,12 @@ export function resolveDesktopRuntimeDependencies(
   return resolveCatalogDependencies(
     selectDesktopRuntimeExternalDependencies(dependencies),
     catalog,
-    "apps/desktop",
+    "desktop/main",
   );
 }
 
-export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig")(function* (
-  updateChannel: "latest" | "nightly",
-) {
-  const env = yield* Config.all({
-    updateRepository: Config.String("T3CODE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
-    githubRepository: Config.String("GITHUB_REPOSITORY").pipe(Config.option),
-  });
-  const rawRepo = (
-    Option.getOrUndefined(env.updateRepository)?.trim() ||
-    Option.getOrUndefined(env.githubRepository)?.trim() ||
-    ""
-  ).trim();
-  if (!rawRepo) return undefined;
-
-  const [owner, repo, ...rest] = rawRepo.split("/");
-  if (!owner || !repo || rest.length > 0) return undefined;
-
-  return {
-    provider: "github",
-    owner,
-    repo,
-    releaseType: updateChannel === "nightly" ? "prerelease" : "release",
-    ...(updateChannel === "nightly" ? { channel: "nightly" as const } : {}),
-  };
-});
-
 export function resolveDesktopUpdateChannel(version: string): "latest" | "nightly" {
   return /-nightly\.\d{8}\.\d+$/.test(version) ? "nightly" : "latest";
-}
-
-export function isDesktopPreviewVersion(version: string): boolean {
-  return /-pr\./.test(version) || /-preview\.\d{8}\.\d+$/.test(version);
 }
 
 export function resolveDesktopWebAssetBrand(version: string): WebAssetBrand {
@@ -2964,10 +2934,6 @@ export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIcon
   };
 }
 
-export function resolveMockUpdateServerUrl(mockUpdateServerPort: number | undefined): string {
-  return `http://localhost:${mockUpdateServerPort ?? 3000}`;
-}
-
 // electron-builder reads user-agent syntax (pnpm/version), not packageManager syntax (pnpm@version).
 export function resolvePackageManagerUserAgent(packageManager: string): string {
   const trimmed = packageManager.trim();
@@ -2981,8 +2947,8 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "T3 Code (Nightly)"
-    : (desktopPackageJson.productName ?? "T3 Code");
+    ? "P3 Code (Nightly)"
+    : (desktopPackageJson.productName ?? "P3 Code");
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2990,8 +2956,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   target: string,
   version: string,
   signed: boolean,
-  mockUpdates: boolean,
-  mockUpdateServerPort: number | undefined,
+  _mockUpdates: boolean,
+  _mockUpdateServerPort: number | undefined,
   macPasskeySigning:
     | {
         readonly entitlementsPath: string;
@@ -3006,7 +2972,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "T3-Code-${version}-${arch}.${ext}",
+    artifactName: "P3-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3024,7 +2990,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           : []),
     ],
     directories: {
-      buildResources: "apps/desktop/resources",
+      buildResources: "desktop/main/resources",
     },
     // Disable smart unpack so native packages' JS/metadata stay archived and avoid slowing NSIS with loose files.
     ...(platform === "win"
@@ -3034,7 +3000,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
             "**/node_modules/@transcribe-cpp/**/*.{dylib,so,so.*}",
             // Independent ZIP entries let the Mac updater reuse these assets across ASAR changes.
             ...(platform === "mac"
-              ? ["apps/server/dist/client/assets/*.{otf,ttf,woff,woff2,glb}", ...officeUnpack]
+              ? ["desktop/backend/dist/client/assets/*.{otf,ttf,woff,woff2,glb}", ...officeUnpack]
               : []),
           ],
         }),
@@ -3050,20 +3016,6 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   const updateChannel = resolveDesktopUpdateChannel(version);
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
-  if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(updateChannel);
-    if (publishConfig) {
-      buildConfig.publish = [publishConfig];
-    } else if (mockUpdates) {
-      buildConfig.publish = [
-        {
-          provider: "generic",
-          url: resolveMockUpdateServerUrl(mockUpdateServerPort),
-        },
-      ];
-    }
-  }
-
   if (platform === "mac") {
     const path = yield* Path.Path;
     const repoRoot = yield* RepoRoot;
@@ -3089,23 +3041,23 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "T3 Code connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+          "P3 Code connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
         NSCalendarsUsageDescription:
-          "Commands you run in T3 Code may need access to your calendars.",
+          "Commands you run in P3 Code may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in T3 Code may need to read and write your calendar events.",
+          "Commands you run in P3 Code may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in T3 Code may need to add events to your calendars.",
+          "Commands you run in P3 Code may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "T3 Code captures the active window when you use the window capture shortcut.",
+          "P3 Code captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents use the camera.",
+          "P3 Code lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents use the microphone.",
+          "P3 Code lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "T3 Code lets commands run by terminals and coding agents control other apps.",
+          "P3 Code lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
-          "T3 Code transcribes your dictation on this Mac when you choose Apple Speech.",
+          "P3 Code transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -3119,8 +3071,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: "P3 Code",
+          schemes: ["p3code", "p3code-dev"],
         },
         {
           name: "Web site URL",
@@ -3172,8 +3124,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       maintainer: "T3 Tools <hello@t3.codes>",
       protocols: [
         {
-          name: "T3 Code",
-          schemes: ["t3code", "t3code-dev"],
+          name: "P3 Code",
+          schemes: ["p3code", "p3code-dev"],
         },
       ],
       desktop: {
@@ -3183,17 +3135,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         },
       },
     };
-    // electron-updater replaces an installed AppImage in place only when its name has no x.y.z version.
-    if (buildConfig.publish) {
-      buildConfig.appImage = {
-        artifactName:
-          updateChannel === "nightly" ? "T3-Code-Nightly-${arch}.${ext}" : "T3-Code-${arch}.${ext}",
-      };
-    }
     buildConfig.deb = {
       // FPM runs outside the staged app directory, so source paths must be absolute.
       fpm: [
-        `${path.join(repoRoot, "apps/desktop/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/com.t3tools.t3code.metainfo.xml`,
+        `${path.join(repoRoot, "desktop/main/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/com.t3tools.t3code.metainfo.xml`,
         `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/t3code/copyright`,
       ],
       // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
@@ -3217,7 +3162,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.npmRebuild = false;
     buildConfig.nsis = {
       differentialPackage: true,
-      include: "apps/desktop/resources/installer.nsh",
+      include: "desktop/main/resources/installer.nsh",
     };
     const winConfig: Record<string, unknown> = {
       target: [target],
@@ -3503,7 +3448,7 @@ export const stageWindowsServerSidecar = Effect.fn("stageWindowsServerSidecar")(
   const serverStageDir = path.join(input.stageRoot, "server");
   yield* stageWindowsServerDist(
     input.serverDistDir,
-    path.join(serverStageDir, "apps/server/dist"),
+    path.join(serverStageDir, "desktop/backend/dist"),
     input.asarPath,
   );
 
@@ -3773,7 +3718,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
   const unpackedFiles = yield* Effect.try({
     try: () => {
       // @electron/asar requires host separators even for archive entry names.
-      statFile(asarPath, path.join("apps", "server", "dist", "bin.mjs"));
+      statFile(asarPath, path.join("desktop", "backend", "dist", "bin.mjs"));
       return [...collectUnpackedAsarFiles(getRawHeader(asarPath).header)].sort();
     },
     catch: (cause) =>
@@ -4158,12 +4103,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const serverDependencies = serverPackageJson.dependencies;
   if (!serverDependencies || Object.keys(serverDependencies).length === 0) {
     return yield* new MissingServerProductionDependenciesError({
-      manifestPath: "apps/server/package.json",
+      manifestPath: "desktop/backend/package.json",
     });
   }
 
   const resolvedOverrides = yield* Effect.try({
-    try: () => resolveCatalogDependencies(workspaceOverrides, workspaceCatalog, "apps/desktop"),
+    try: () => resolveCatalogDependencies(workspaceOverrides, workspaceCatalog, "desktop/main"),
     catch: (cause) =>
       new DesktopBuildDependencyResolutionError({
         kind: "workspace-overrides",
@@ -4173,11 +4118,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   });
 
   const resolvedServerDependencies = yield* Effect.try({
-    try: () => resolveCatalogDependencies(serverDependencies, workspaceCatalog, "apps/server"),
+    try: () => resolveCatalogDependencies(serverDependencies, workspaceCatalog, "desktop/backend"),
     catch: (cause) =>
       new DesktopBuildDependencyResolutionError({
         kind: "server-production",
-        manifestPath: "apps/server/package.json",
+        manifestPath: "desktop/backend/package.json",
         cause,
       }),
   });
@@ -4189,7 +4134,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     catch: (cause) =>
       new DesktopBuildDependencyResolutionError({
         kind: "desktop-runtime",
-        manifestPath: "apps/desktop/package.json",
+        manifestPath: "desktop/main/package.json",
         cause,
       }),
   });
@@ -4204,11 +4149,11 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   });
 
   const stageAppDir = path.join(stageRoot, "app");
-  const stageResourcesDir = path.join(stageAppDir, "apps/desktop/resources");
+  const stageResourcesDir = path.join(stageAppDir, "desktop/main/resources");
   const distDirs = {
-    desktopDist: path.join(repoRoot, "apps/desktop/dist-electron"),
-    desktopResources: path.join(repoRoot, "apps/desktop/resources"),
-    serverDist: path.join(repoRoot, "apps/server/dist"),
+    desktopDist: path.join(repoRoot, "desktop/main/dist-electron"),
+    desktopResources: path.join(repoRoot, "desktop/main/resources"),
+    serverDist: path.join(repoRoot, "desktop/backend/dist"),
   };
   const bundledClientEntry = path.join(distDirs.serverDist, "client/index.html");
 
@@ -4287,24 +4232,24 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   }
 
   const webAssetBrand = resolveDesktopWebAssetBrand(appVersion);
-  yield* applyWebBrandAssets(webAssetBrand, "apps/server/dist/client");
+  yield* applyWebBrandAssets(webAssetBrand, "desktop/backend/dist/client");
   yield* Effect.log(`[desktop-artifact] Applied ${webAssetBrand} web client branding.`);
   yield* validateBundledClientAssets(path.dirname(bundledClientEntry));
 
-  yield* fs.makeDirectory(path.join(stageAppDir, "apps/desktop"), { recursive: true });
+  yield* fs.makeDirectory(path.join(stageAppDir, "desktop/main"), { recursive: true });
   if (options.platform !== "win") {
-    yield* fs.makeDirectory(path.join(stageAppDir, "apps/server"), { recursive: true });
+    yield* fs.makeDirectory(path.join(stageAppDir, "desktop/backend"), { recursive: true });
   }
 
   yield* Effect.log("[desktop-artifact] Staging release app...");
-  yield* fs.copy(distDirs.desktopDist, path.join(stageAppDir, "apps/desktop/dist-electron"));
+  yield* fs.copy(distDirs.desktopDist, path.join(stageAppDir, "desktop/main/dist-electron"));
   yield* fs.copy(distDirs.desktopResources, stageResourcesDir);
   if (options.platform === "linux") {
-    const extensionDir = path.join(stageAppDir, "apps/desktop/gnome-extension");
+    const extensionDir = path.join(stageAppDir, "desktop/main/gnome-extension");
     yield* fs.makeDirectory(extensionDir, { recursive: true });
     for (const file of gnomeCaptureBundle.files) {
       yield* fs.copyFile(
-        path.join(repoRoot, "apps/desktop/gnome-extension", file),
+        path.join(repoRoot, "desktop/main/gnome-extension", file),
         path.join(extensionDir, file),
       );
     }
@@ -4317,7 +4262,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     );
   }
   if (options.platform !== "win") {
-    yield* fs.copy(distDirs.serverDist, path.join(stageAppDir, "apps/server/dist"));
+    yield* fs.copy(distDirs.serverDist, path.join(stageAppDir, "desktop/backend/dist"));
   }
   yield* stageResourceMonitor({
     repoRoot,
@@ -4363,7 +4308,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   );
 
   // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
-  const stageProdResourcesDir = path.join(stageAppDir, "apps/desktop/prod-resources");
+  const stageProdResourcesDir = path.join(stageAppDir, "desktop/main/prod-resources");
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
   const configuredMacPasskeySigning =
@@ -4424,20 +4369,20 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    name: "p3code",
     version: appVersion,
     buildVersion: appVersion,
     t3codeCommitHash: commitHash,
-    // Read by apps/desktop/src/preview/Passkeys.ts; must match the signed entitlements.
+    // Read by desktop/main/src/preview/Passkeys.ts; must match the signed entitlements.
     ...(macWebAuthn ? { t3codeWebAuthn: macWebAuthn } : {}),
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "P3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects.",
     license: "MIT",
-    homepage: "https://t3.codes",
-    author: "T3 Tools",
-    main: "apps/desktop/dist-electron/boot.cjs",
+    homepage: "https://github.com/wpflueger/p3code",
+    author: "P3 Code contributors",
+    main: "desktop/main/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
       options.target,
@@ -4769,7 +4714,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for T3 Code."),
+  Command.withDescription("Build a desktop artifact for P3 Code."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

@@ -271,7 +271,10 @@ export const ignoredCheckInputs = Effect.fn("checkChanged.ignoredCheckInputs")(f
   const size = Math.max(1, Math.floor(30_000 / (longest + 16)));
   for (let start = 0; start < directories.length; start += size) {
     const batch = directories.slice(start, start + size).map((dir) => `:(literal)${dir}`);
-    files.push(...(yield* list([...ignored, "--", ":(literal).git/", ...batch])));
+    // Large ignored build trees can exceed the argument limit of push(...files).
+    for (const file of yield* list([...ignored, "--", ":(literal).git/", ...batch])) {
+      files.push(file);
+    }
   }
   // A nested repository is listed by its directory, as the old pathspecs listed it.
   return files
@@ -345,7 +348,7 @@ const override = Effect.fn("checkChanged.override")(function* (
 // Tests that read a doc; a changed doc has no test beside it to select them.
 export const docReaderTests = (files: ReadonlyArray<string>) =>
   files.includes("docs/user/t3-connect-troubleshooting.md")
-    ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
+    ? ["desktop/backend/src/cloud/ConnectReachability.test.ts"]
     : [];
 
 const checkChanged = Effect.fn("checkChanged")(function* (input: {
@@ -557,7 +560,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
-  if (affected.includes("t3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+  if (affected.includes("t3")) tests.add("desktop/backend/src/provider/AgentContextBudget.test.ts");
   const { vitestTests, nodeTests } = splitTests(tests, platform);
 
   // React Compiler coverage compiles every client source file, so run only the
@@ -566,8 +569,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   // runs its coverage file unfiltered. File filters mirror each coverage test.
   const compilerApps = [
     {
-      test: "apps/web/src/reactCompilerCoverage.test.ts",
-      root: "apps/web/src/",
+      test: "desktop/renderer/src/reactCompilerCoverage.test.ts",
+      root: "desktop/renderer/src/",
       // Test names keep the repo-relative path.
       name: (file: string) => file,
       compiled: (file: string) =>
@@ -610,7 +613,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       file === ".pnpmfile.cjs" ||
       file.startsWith("patches/") ||
       file.startsWith("apps/mobile/deps/") ||
-      file.startsWith("apps/web/deps/") ||
+      file.startsWith("desktop/renderer/deps/") ||
       path.basename(file) === "package.json",
   );
 
@@ -637,7 +640,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           if (yield* fs.exists(inRoot(manifest))) yield* copy(manifest);
         }
       }
-      for (const extra of ["apps/mobile/deps", "apps/web/deps", "patches", ".pnpmfile.cjs"]) {
+      for (const extra of [
+        "apps/mobile/deps",
+        "desktop/renderer/deps",
+        "patches",
+        ".pnpmfile.cjs",
+      ]) {
         if (yield* fs.exists(inRoot(extra))) yield* copy(extra);
       }
       const result = yield* vp(["install", "--lockfile-only", "--ignore-scripts"], temp);
@@ -655,17 +663,17 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   // CI's Lint job checks that generated GraphQL operations match their sources.
   const graphql = [
-    "apps/server",
-    "packages/issue-tracker-linear",
-    "packages/source-control-github",
+    "desktop/backend",
+    "desktop/internal/issue-tracker-linear",
+    "desktop/internal/source-control-github",
   ].filter((dir) => files.some((file) => file.startsWith(`${dir}/`)));
   // CI's Lint job checks the GT catalogs, which gt generates from these apps and the
   // packages they depend on.
   const i18nApps = [
-    { dir: "apps/web", sources: ["@t3tools/web"] },
+    { dir: "desktop/renderer", sources: ["@t3tools/web"] },
     // Nitro's strings live in mobile's catalogs: apps/mobile/gt.config.json scans its source.
     { dir: "apps/mobile", sources: ["@t3tools/mobile", "@t3tools/mobile-nitro"] },
-    { dir: "apps/desktop", sources: ["@t3tools/desktop"] },
+    { dir: "desktop/main", sources: ["@t3tools/desktop"] },
   ].flatMap(({ dir, sources }) => (sources.some((name) => affected.includes(name)) ? [dir] : []));
   // The affected packages include dependents, so a change is checked against its callers too.
   // A change that affects every package checks the whole workspace, root files included.

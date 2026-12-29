@@ -12,7 +12,7 @@ async function diskImage() {
       const path = yield* Path.Path;
       const fixture = yield* path.fromFileUrl(
         new URL(
-          "../../apps/web/test/fixtures/disk-images/unreadable-first-catalog.dmg",
+          "../../desktop/renderer/test/fixtures/disk-images/unreadable-first-catalog.dmg",
           import.meta.url,
         ),
       );

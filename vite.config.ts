@@ -3,7 +3,7 @@ import { defineConfig } from "vite-plus";
 import * as NodeURL from "node:url";
 import { cachedTestInclude, cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
-import { testWorkerLimit } from "./packages/shared/src/testing/workerLimit.ts";
+import { testWorkerLimit } from "./desktop/internal/shared/src/testing/workerLimit.ts";
 import legacyMockSoupAllowlist from "./oxlint-plugin-t3code/legacy-mock-soup-allowlist.json" with { type: "json" };
 
 const TEST_EXCLUDE = [
@@ -18,12 +18,12 @@ const TEST_EXCLUDE = [
 // Directories whose tests belong to a package's own test config. desktop also
 // owns the kde-snap-shot tests through its `include`.
 const TEST_CONFIG_PACKAGES = [
-  "apps/desktop",
+  "desktop/main",
   "apps/mobile",
   "apps/mobile-nitro",
-  "apps/server",
-  "apps/web",
-  "packages/client-runtime",
+  "desktop/backend",
+  "desktop/renderer",
+  "desktop/internal/client-runtime",
 ];
 
 // `vp test run <file>` from the repo root hands each file to its package's
@@ -37,7 +37,7 @@ const ownedTestProjects = await (async () => {
   const files = isRepoRootTestRun ? await cliTestFiles() : undefined;
   if (!files) return undefined;
   const owner = (file: string) => {
-    if (file.startsWith("native/kde-snap-shot/")) return "apps/desktop";
+    if (file.startsWith("native/kde-snap-shot/")) return "desktop/main";
     return TEST_CONFIG_PACKAGES.find((dir) => file.startsWith(`${dir}/`)) ?? "root";
   };
   return new Set(files.map(owner));
@@ -109,7 +109,7 @@ const RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS = {
     "GitPullRequestCreateArrowIcon",
   ],
   message:
-    "Pick a glyph by meaning from PullRequestGlyph in apps/web/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
+    "Pick a glyph by meaning from PullRequestGlyph in desktop/renderer/src/components/pullRequest/pullRequestIcons.tsx so every surface draws the same pull request the same way.",
 };
 
 const taskCacheConfig = { scripts: false };
@@ -285,8 +285,8 @@ export const lintIgnorePatterns = [
   "*.tsbuildinfo",
   "**/routeTree.gen.ts",
   "**/*.graphql.ts",
-  "packages/source-control-github/schema/**",
-  "apps/server/schema/**",
+  "desktop/internal/source-control-github/schema/**",
+  "desktop/backend/schema/**",
   "apps/mobile/android/**",
   "apps/mobile/ios/**",
   "apps/mobile/uniwind-types.d.ts",
@@ -298,10 +298,10 @@ export const lintIgnorePatterns = [
 // `vp run i18n:untranslated` runs it alone through vite.i18n-audit.config.ts.
 export const untranslatedCopy = {
   files: [
-    "apps/web/src/**",
+    "desktop/renderer/src/**",
     "apps/mobile/src/**",
     "apps/mobile-nitro/src/**",
-    "packages/client-runtime/src/**",
+    "desktop/internal/client-runtime/src/**",
   ],
   excludeFiles: [
     "**/*.{test,spec,story,bench}.{ts,tsx}",
@@ -309,7 +309,7 @@ export const untranslatedCopy = {
     "**/*.test-fixtures.ts",
     "**/{test-fixtures,*TestFixtures}.ts",
     "apps/mobile/src/features/development/**",
-    "packages/client-runtime/src/rpc/**",
+    "desktop/internal/client-runtime/src/rpc/**",
   ],
   rules: { "t3code/no-untranslated-copy": "error" as const },
 };
@@ -323,7 +323,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "~": NodeURL.fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+      "~": NodeURL.fileURLToPath(new URL("./desktop/renderer/src", import.meta.url)),
     },
   },
   test: {
@@ -356,13 +356,17 @@ export default defineConfig({
     },
     setupFiles: [
       NodeURL.fileURLToPath(
-        new URL("./packages/shared/src/testing/longTempDir.ts", import.meta.url),
+        new URL("./desktop/internal/shared/src/testing/longTempDir.ts", import.meta.url),
       ),
       NodeURL.fileURLToPath(
-        new URL("./packages/shared/src/testing/providerEnv.ts", import.meta.url),
+        new URL("./desktop/internal/shared/src/testing/providerEnv.ts", import.meta.url),
       ),
-      NodeURL.fileURLToPath(new URL("./packages/shared/src/testing/gitEnv.ts", import.meta.url)),
-      NodeURL.fileURLToPath(new URL("./packages/shared/src/testing/i18n.ts", import.meta.url)),
+      NodeURL.fileURLToPath(
+        new URL("./desktop/internal/shared/src/testing/gitEnv.ts", import.meta.url),
+      ),
+      NodeURL.fileURLToPath(
+        new URL("./desktop/internal/shared/src/testing/i18n.ts", import.meta.url),
+      ),
     ],
     ...(isRepoRootTestRun
       ? {
@@ -405,8 +409,8 @@ export default defineConfig({
       "*.tsbuildinfo",
       "**/routeTree.gen.ts",
       "**/*.graphql.ts",
-      "packages/source-control-github/schema/**",
-      "apps/server/schema/**",
+      "desktop/internal/source-control-github/schema/**",
+      "desktop/backend/schema/**",
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
@@ -428,7 +432,7 @@ export default defineConfig({
       },
       {
         // Short messages on one line. Collapsing also undoes the indentation `gt generate` writes.
-        files: ["apps/*/src/i18n/translations/*.json"],
+        files: ["apps/*/src/i18n/translations/*.json", "desktop/*/src/i18n/translations/*.json"],
         options: {
           printWidth: 320,
           objectWrap: "collapse",
@@ -559,7 +563,7 @@ export default defineConfig({
         files: [
           "**/*.{test,spec,story,testkit}.{ts,tsx}",
           "**/{test,tests,testkit,testing,fixtures}/**",
-          "packages/provider-testing/**",
+          "desktop/internal/provider-testing/**",
         ],
         rules: { "t3code/prefer-effect-fn": "off" },
       },
@@ -567,7 +571,7 @@ export default defineConfig({
         files: [
           "**/*.{test,spec,testkit}.{ts,tsx}",
           "**/{test,tests,testkit,testing,fixtures}/**",
-          "packages/provider-testing/**",
+          "desktop/internal/provider-testing/**",
         ],
         rules: { "effecttsgo/effect-fn-opportunity": "off" },
       },
@@ -583,10 +587,10 @@ export default defineConfig({
       {
         // The clients have no Effect platform layer to supply these.
         files: [
-          "apps/web/**",
+          "desktop/renderer/**",
           "apps/mobile/**",
           "apps/mobile-nitro/**",
-          "packages/terminal-ghostty/**",
+          "desktop/internal/terminal-ghostty/**",
         ],
         rules: {
           "effecttsgo/global-console": "off",
@@ -615,31 +619,35 @@ export default defineConfig({
         rules: { "t3code/no-mock-soup-in-tests": "error" },
       },
       {
-        files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
+        files: ["desktop/renderer/src/**", "apps/mobile/src/**", "desktop/main/src/**"],
         // Users still pick their own project icon from the full Lucide set.
-        excludeFiles: ["apps/web/src/projectIconOptions.ts"],
+        excludeFiles: ["desktop/renderer/src/projectIconOptions.ts"],
         rules: { "t3code/no-sparkles-icon": "error" },
       },
       {
-        files: ["apps/web/**/*.test.{ts,tsx}"],
+        files: ["desktop/renderer/**/*.test.{ts,tsx}"],
         rules: { "t3code/require-disposable-render": "error" },
       },
       {
-        files: ["apps/web/src/**/*.browser.test.{ts,tsx}"],
+        files: ["desktop/renderer/src/**/*.browser.test.{ts,tsx}"],
         rules: { "t3code/no-frame-waits-in-browser-tests": "error" },
       },
       {
-        files: ["apps/**/src/**", "packages/**/src/**"],
+        files: ["desktop/**/src/**", "apps/**/src/**", "desktop/internal/**/src/**"],
         rules: { "t3code/no-dom-test-environment": "error" },
       },
       {
-        files: ["packages/client-runtime/src/state/**", "apps/{web,mobile,desktop}/src/**"],
+        files: [
+          "desktop/internal/client-runtime/src/state/**",
+          "desktop/{renderer,main}/src/**",
+          "apps/mobile/src/**",
+        ],
         rules: { "t3code/no-rpc-permission-bypass": ["error", { allowRawClientAccess: false }] },
       },
       {
         files: [
-          "packages/client-runtime/src/state/runtime.ts",
-          "packages/client-runtime/src/state/vcsAction.ts",
+          "desktop/internal/client-runtime/src/state/runtime.ts",
+          "desktop/internal/client-runtime/src/state/vcsAction.ts",
         ],
         rules: {
           "t3code/no-rpc-permission-bypass": [
@@ -650,26 +658,26 @@ export default defineConfig({
       },
       {
         files: [
-          "apps/web/src/components/settings/AuthorizedClientsSettings.tsx",
+          "desktop/renderer/src/components/settings/AuthorizedClientsSettings.tsx",
           "apps/mobile/src/features/updates/app-updates.ts",
-          "apps/web/src/components/device/DevicePhoneViewport.tsx",
-          "apps/web/src/components/device/DeviceDuoViewport.tsx",
+          "desktop/renderer/src/components/device/DevicePhoneViewport.tsx",
+          "desktop/renderer/src/components/device/DeviceDuoViewport.tsx",
         ],
         rules: { "t3code/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
       },
       {
-        files: ["packages/client-runtime/src/connection/outdatedHostUpdate.ts"],
+        files: ["desktop/internal/client-runtime/src/connection/outdatedHostUpdate.ts"],
         rules: { "t3code/no-rpc-permission-bypass": "off" },
       },
       {
         files: [
-          "packages/client-runtime/src/rpc/**",
+          "desktop/internal/client-runtime/src/rpc/**",
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
         rules: { "t3code/no-rpc-permission-bypass": "off" },
       },
       {
-        files: ["packages/shared/src/HostProcess.ts"],
+        files: ["desktop/internal/shared/src/HostProcess.ts"],
         rules: { "t3code/no-global-process-runtime": "off" },
       },
       {
@@ -681,22 +689,22 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/server/src/mcp/McpHttpServer.ts"],
+        files: ["desktop/backend/src/mcp/McpHttpServer.ts"],
         rules: { "t3code/no-raw-mcp-registration": "off" },
       },
       {
         // The client RPC, the layer that builds it, and the tests that stand in for a person.
         files: [
-          "apps/server/src/ws.ts",
-          "apps/server/src/server.ts",
-          "apps/server/src/ws.test.ts",
-          "apps/server/src/workspace/TaskFolders.testkit.ts",
+          "desktop/backend/src/ws.ts",
+          "desktop/backend/src/server.ts",
+          "desktop/backend/src/ws.test.ts",
+          "desktop/backend/src/workspace/TaskFolders.testkit.ts",
         ],
         rules: { "t3code/no-layout-command-approval-writes": "off" },
       },
       {
-        files: ["apps/web/src/**"],
-        excludeFiles: ["apps/web/src/components/ui/**"],
+        files: ["desktop/renderer/src/**"],
+        excludeFiles: ["desktop/renderer/src/components/ui/**"],
         rules: {
           "eslint/no-restricted-imports": [
             "error",
@@ -708,13 +716,13 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/web/src/components/pullRequest/pullRequestIcons.tsx"],
+        files: ["desktop/renderer/src/components/pullRequest/pullRequestIcons.tsx"],
         rules: { "eslint/no-restricted-imports": ["error", { paths: RESTRICTED_IMPORT_PATHS }] },
       },
       {
         // The server and every client load a forge's shared definition, so a UI runtime
         // imported there would break the server; client-only forge code goes in `src/client/`.
-        files: ["packages/source-control-*/src/shared/**"],
+        files: ["desktop/internal/source-control-*/src/shared/**"],
         rules: {
           "eslint/no-restricted-imports": [
             "error",
@@ -749,7 +757,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["apps/server/src/**", "packages/source-control-*/src/server/**"],
+        files: ["desktop/backend/src/**", "desktop/internal/source-control-*/src/server/**"],
         rules: {
           "eslint/no-restricted-imports": [
             "error",
@@ -799,27 +807,27 @@ export default defineConfig({
       },
       {
         // Raw ResizeObserver state commits miss the paint; observeResize flushes derived layout together.
-        files: ["apps/web/src/**"],
+        files: ["desktop/renderer/src/**"],
         excludeFiles: [
-          "apps/web/src/lib/observeResize.ts",
+          "desktop/renderer/src/lib/observeResize.ts",
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
         rules: { "t3code/no-raw-resize-observer": "error" },
       },
       {
-        files: ["apps/web/src/**"],
+        files: ["desktop/renderer/src/**"],
         rules: { "shadcn/no-unknown-classes": "error" },
       },
       {
-        files: ["apps/web/src/**"],
+        files: ["desktop/renderer/src/**"],
         rules: { "t3code/no-outset-state-indicators": "error" },
       },
       {
-        files: ["apps/web/src/**"],
+        files: ["desktop/renderer/src/**"],
         rules: { "t3code/max-settings-description-length": "error" },
       },
       {
-        files: ["apps/*/src/**", "packages/*/src/**"],
+        files: ["desktop/*/src/**", "apps/*/src/**", "desktop/internal/*/src/**"],
         excludeFiles: [
           "**/*.{test,spec,story}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
           "**/testkit/**",
@@ -830,17 +838,20 @@ export default defineConfig({
         rules: { "t3code/no-em-dash-copy": "error" },
       },
       {
-        files: ["apps/web/src/**"],
+        files: ["desktop/renderer/src/**"],
         rules: { "shadcn/no-raw-colors": "error" },
       },
       {
         // Third-party marks must retain their exact colors.
-        files: ["apps/web/src/components/Icons.tsx", "apps/web/src/components/JetBrainsIcons.tsx"],
+        files: [
+          "desktop/renderer/src/components/Icons.tsx",
+          "desktop/renderer/src/components/JetBrainsIcons.tsx",
+        ],
         rules: { "shadcn/no-raw-colors": "off" },
       },
       {
-        files: ["apps/web/src/**"],
-        excludeFiles: ["apps/web/src/components/ui/**"],
+        files: ["desktop/renderer/src/**"],
+        excludeFiles: ["desktop/renderer/src/components/ui/**"],
         rules: {
           "shadcn/require-static-classes": "error",
           "shadcn/no-arbitrary-values": [
@@ -884,7 +895,7 @@ export default defineConfig({
       untranslatedCopy,
       {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
-        files: ["apps/web/src/**/*.{ts,tsx}"],
+        files: ["desktop/renderer/src/**/*.{ts,tsx}"],
         rules: {
           "react/exhaustive-effect-dependencies": "error",
           "react/globals": "error",
@@ -910,9 +921,9 @@ export default defineConfig({
         // ESNext types allow APIs absent from Hermes; restrict shared client code, exempting Node tests.
         files: [
           "apps/mobile/src/**",
-          "packages/client-runtime/src/**",
-          "packages/contracts/src/**",
-          "packages/shared/src/**",
+          "desktop/internal/client-runtime/src/**",
+          "desktop/internal/contracts/src/**",
+          "desktop/internal/shared/src/**",
         ],
         excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
         rules: { "t3code/no-hermes-unsupported-apis": "error" },
@@ -923,12 +934,12 @@ export default defineConfig({
         rules: { "t3code/no-manual-memo": ["error", { allowMemoHooks: true }] },
       },
       {
-        files: ["apps/web/src/**", "apps/mobile/src/**", "packages/*/src/**"],
+        files: ["desktop/renderer/src/**", "apps/mobile/src/**", "desktop/internal/*/src/**"],
         rules: { "t3code/no-unreasoned-state-sync": "error" },
       },
       {
         // React Compiler caches use* functions only if they call a hook.
-        files: ["apps/web/src/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"],
+        files: ["desktop/renderer/src/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"],
         excludeFiles: ["**/*.{test,story}.{ts,tsx}"],
         rules: { "t3code/no-hookless-use-function": "error" },
       },

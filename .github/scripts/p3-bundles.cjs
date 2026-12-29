@@ -3,8 +3,8 @@ const fs = require("node:fs");
 const { join } = require("node:path");
 const { createHash } = require("node:crypto");
 
-const shell = "apps/desktop/dist-electron";
-const backend = "apps/server/dist";
+const shell = "desktop/main/dist-electron";
+const backend = "desktop/backend/dist";
 const required = [
   "boot.cjs",
   "main.cjs",

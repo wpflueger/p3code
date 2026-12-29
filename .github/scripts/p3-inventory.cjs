@@ -19,7 +19,16 @@ function checkPath(file) {
     !ledger.retired.some((prefix) => within(path, prefix.toLowerCase())),
     "Retired path: " + file,
   );
-  if (within(path, ".github/workflows")) assert.equal(file, workflow);
+  for (const [source, destination] of Object.entries(ledger.relocated)) {
+    if (!within(file, destination)) continue;
+    const prior = source + file.slice(destination.length);
+    assert(
+      !ledger.retired.some((root) => root !== source && within(prior, root)),
+      "Retired path: " + file,
+    );
+  }
+  if (within(path, ".github/workflows"))
+    assert([workflow, ".github/workflows/p3-review.yml"].includes(file));
 }
 
 function inventory() {
@@ -59,6 +68,22 @@ function inventory() {
     assert(rule?.decision !== "Delete", "New source under a deletion candidate: " + path);
   }
   assert(files.has(workflow));
+  assert(files.has(".github/workflows/p3-review.yml"));
+  for (const [source, destination] of Object.entries(ledger.relocated)) {
+    for (const file of baseline.filter((file) => within(file, source))) {
+      if (ledger.retired.some((root) => root !== source && within(file, root))) continue;
+      assert(
+        files.has(destination + file.slice(source.length)),
+        "Missing relocated source: " + file,
+      );
+    }
+  }
+  for (const file of files) {
+    if (/^desktop\/(?:main|backend|renderer|internal\/[^/]+)\/package\.json$/.test(file)) {
+      const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+      assert(manifest.private && !manifest.bin && !manifest.publishConfig, "Public entry: " + file);
+    }
+  }
   assert(!fs.existsSync(".task-cache.json"));
   assert.doesNotMatch(fs.readFileSync("vite.config.ts", "utf8"), /remoteCacheUrl|remote\s*:/);
   const lock = createHash("sha256").update(fs.readFileSync("pnpm-lock.yaml")).digest("hex");

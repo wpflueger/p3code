@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 module=apps/mobile/modules/t3-terminal
 android=$module/android/src/main/jniLibs
-web=packages/terminal-ghostty/src/vendor
+web=desktop/internal/terminal-ghostty/src/vendor
 scratch="$(mktemp -d)"
 trap 'rm -rf "$scratch"' EXIT
 failed=0
@@ -39,11 +39,11 @@ fi
 
 cp -R "$android" "$scratch/android"
 cp -R "$web" "$scratch/web"
-bash apps/web/scripts/build-libghostty-wasm.sh
+bash desktop/renderer/scripts/build-libghostty-wasm.sh
 bash "$module/scripts/build-libghostty-android.sh"
 
 for file in "$web"/*.wasm; do
-  cmp "$scratch/web/$(basename "$file")" "$file" || differs "$file" "Run apps/web/scripts/build-libghostty-wasm.sh."
+  cmp "$scratch/web/$(basename "$file")" "$file" || differs "$file" "Run desktop/renderer/scripts/build-libghostty-wasm.sh."
 done
 # The compiler's name in .comment depends on the machine that built it (macOS or Linux), the code does not.
 objcopy="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -name llvm-objcopy -print -quit)"

@@ -128,7 +128,7 @@ export const CallSite = Schema.Struct({
 });
 export type CallSite = typeof CallSite.Type;
 
-/** `nm:react-dom/cjs/x.js` → `nm:react-dom`; `apps/web/src/x.tsx` → `apps/web`. */
+/** `nm:react-dom/cjs/x.js` → `nm:react-dom`; `desktop/renderer/src/x.tsx` → `desktop/renderer`. */
 export function packageOf(source: string) {
   if (source.startsWith("nm:")) {
     const parts = source.slice(3).split("/");

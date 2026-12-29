@@ -35,4 +35,4 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp run build:desktop
       - run: node .github/scripts/p3-bundles.cjs
-      - run: node node_modules/vite-plus/bin/vp test run apps/server/src/triage apps/server/src/cli/triage.test.ts scripts/build-desktop-artifact.test.ts
+      - run: node node_modules/vite-plus/bin/vp test run desktop/backend/src/triage desktop/backend/src/cli/triage.test.ts scripts/build-desktop-artifact.test.ts

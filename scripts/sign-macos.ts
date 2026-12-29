@@ -5,7 +5,7 @@ import { sign as signApplication, type SignOptions } from "@electron/osx-sign";
 
 const DATA_DIRECTORIES = [
   "/Contents/Resources/server-compile-cache/",
-  "/Contents/Resources/app.asar.unpacked/apps/server/dist/client/assets/",
+  "/Contents/Resources/app.asar.unpacked/desktop/backend/dist/client/assets/",
 ];
 
 // Thin and universal Mach-O magic numbers in either byte order.

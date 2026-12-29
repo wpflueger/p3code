@@ -6,9 +6,8 @@ P3 is an independent desktop fork for macOS and native Windows. Track work in
 and review of upstream fixes. The checkout still contains inherited T3 products,
 documentation and integrations. Their presence does not make them P3 requirements.
 
-Preserve normal development in Git, browser tabs and terminals. Restrict P3 to
-company-approved provider connections. Providers enforce models, tools, MCP,
-skills and plugins. Do not restore product telemetry, remote control, public
+Preserve normal development in Git, browser tabs and terminals. Show supported providers installed on the computer. The organization and provider
+manage access, accounts, models, tools, MCP, skills and plugins. Do not restore product telemetry, remote control, public
 publishing, or upstream management. Check the source map and retirement ledger
 before importing changes. Preserve the MIT license and applicable notices.
 
@@ -66,11 +65,11 @@ Most code changes do not need an internal documentation change. Agents can read 
 
 ## Where code lives
 
-- `apps/server` - WebSocket, event-sourced orchestration (`Orchestrator` → `EventSink` → `EffectWorker`), providers, checkpointing. Read [02_effect-services.md](docs/internals/02_effect-services.md) and `.repos/effect/LLMS.md`.
-- `apps/web` - React/Vite UI. `apps/desktop` wraps it; `apps/mobile` is React Native; `apps/mobile-nitro` is the Nitro UI mobile client that will supersede it; `apps/marketing` is the site.
-- `packages/contracts` - Effect/Schema wire contracts plus small derived helpers. No heavy runtime logic.
-- `packages/shared` - shared runtime utils, subpath exports, no barrel.
-- `packages/client-runtime` - client connection and domain state shared by web and mobile.
+- `desktop/backend` - WebSocket, event-sourced orchestration (`Orchestrator` → `EventSink` → `EffectWorker`), providers, checkpointing. Read [02_effect-services.md](docs/internals/02_effect-services.md) and `.repos/effect/LLMS.md`.
+- `desktop/renderer` - React/Vite UI. `desktop/main` wraps it; `apps/mobile` is React Native; `apps/mobile-nitro` is the Nitro UI mobile client that will supersede it; `apps/marketing` is the site.
+- `desktop/internal/contracts` - Effect/Schema wire contracts plus small derived helpers. No heavy runtime logic.
+- `desktop/internal/shared` - shared runtime utils, subpath exports, no barrel.
+- `desktop/internal/client-runtime` - client connection and domain state shared by web and mobile.
 - `.repos/` - vendored read-only references. Never edit or import from them (`vpr sync:repos` updates them; if sparse-checked-out, read via `git show origin/main:.repos/<path>`).
 
 ### Internal docs by area
@@ -101,7 +100,7 @@ Read the matching doc before changing code in that area; code review enforces th
 - Complexity belongs at the adapter boundary. Orchestration stays pure, UI stays dumb.
 - Client mutations use `createEnvironmentRpcCommand`, declare protected methods in `CLIENT_GUARDED_RPC_SCOPES`, and gate UI with `permissionAtom` (server stays authoritative). Keep raw RPC clients inside `rpc/`.
 - Server features are Effect services using `Effect.fn("Service.operation")` with thin transport handlers; see [02_effect-services.md](docs/internals/02_effect-services.md).
-- `apps/web/src/components/ui` exports own their look (`shadcn/no-restyle` enforces this); see [10_web-ui.md](docs/internals/10_web-ui.md).
+- `desktop/renderer/src/components/ui` exports own their look (`shadcn/no-restyle` enforces this); see [10_web-ui.md](docs/internals/10_web-ui.md).
 - Inferred types over annotations. `any` is the enemy.
 - Default to no comment. Write one only for a constraint, external quirk, or invariant the code can't show (1–4 lines max; `t3code/no-low-value-comments` enforces this).
 - React effects are only for synchronizing with external systems. Derive in render and act in handlers; any remaining effect states its reason via `// oxlint-disable-next-line t3code/no-unreasoned-state-sync -- <why>`.

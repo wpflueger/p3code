@@ -141,7 +141,7 @@ it.layer(NodeServices.layer)("external package dependency closure", (it) => {
         yield* fileSystem.readFileString(
           path.resolve(
             path.dirname(NodeURL.fileURLToPath(import.meta.url)),
-            "../../apps/server/package.json",
+            "../../desktop/backend/package.json",
           ),
         ),
       );
@@ -167,7 +167,7 @@ it.layer(NodeServices.layer)("external package dependency closure", (it) => {
       assert.deepStrictEqual(
         missing,
         [],
-        `these peers of staged external packages are missing from the packaged app; add them to apps/server dependencies: ${missing.join(", ")}`,
+        `these peers of staged external packages are missing from the packaged app; add them to desktop/backend dependencies: ${missing.join(", ")}`,
       );
     }),
   );
