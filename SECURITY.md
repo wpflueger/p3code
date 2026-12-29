@@ -1,15 +1,13 @@
-# Security
+# P3 Code security
 
-Report vulnerabilities to [security@t3.codes](mailto:security@t3.codes). The
-[security policy](.github/SECURITY.md) covers disclosure and safe harbor.
+Follow the [private reporting guidance](.github/SECURITY.md) for this fork.
+The inherited application still has remote control and network features. Use isolated
+test systems and synthetic data during conversion.
 
-The rest of this file is for agents and maintainers auditing T3 Code or triaging
-reports. It defines who is trusted with what, which boundaries a real finding
-crosses, and what is intended. The reasoning behind each boundary lives in
-[environment auth](docs/internals/04_environment-auth.md),
-[T3 Connect](docs/internals/06_t3-connect.md), and
-[remote environments](docs/internals/05_remote.md); read those before reporting
-in their area.
+## Upstream threat model at the fork point
+
+The following describes inherited T3 behavior. P3's target is a local desktop with
+company-approved provider connections. These inherited capabilities need separate review.
 
 ## The model in one paragraph
 

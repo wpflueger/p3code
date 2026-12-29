@@ -1,16 +1,11 @@
-// oxlint-disable effecttsgo/node-builtin-import -- reads the repository playbook synchronously to compare it with the bundled copy
-import * as NodeFS from "node:fs";
-import * as NodePath from "node:path";
-
 import { assert, it } from "@effect/vitest";
 
-import { TRIAGE_PLAYBOOK } from "./triagePrompt.ts";
+import { buildTriageSeedPrompt } from "./triagePrompt.ts";
 
-it("stays byte-identical to .github/triage/PLAYBOOK.md", () => {
-  // Older releases fetch the repository playbook.
-  const canonicalPath = NodePath.join(
-    import.meta.dirname,
-    "../../../../.github/triage/PLAYBOOK.md",
-  );
-  assert.equal(TRIAGE_PLAYBOOK, NodeFS.readFileSync(canonicalPath, "utf8"));
+it("keeps support instructions local and directs drafts only to P3", () => {
+  const prompt = buildTriageSeedPrompt("context.md");
+  assert.deepEqual(prompt.match(/https?:\/\/[\w./-]+/g), [
+    "https://github.com/wpflueger/p3code/issues",
+  ]);
+  assert.notMatch(prompt, /pingdotgg|gh api|git clone|raw\.githubusercontent/);
 });

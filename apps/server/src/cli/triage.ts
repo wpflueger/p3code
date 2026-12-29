@@ -16,14 +16,13 @@ import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 
-import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import { resolveBaseDir } from "../os-jank.ts";
 import { buildTriageLaunchPrompt } from "../triage/triagePrompt.ts";
-import { describeServerProcess, writeTriageSession } from "../triage/triageSession.ts";
+import { writeTriageSession } from "../triage/triageSession.ts";
 import { baseDirFlag } from "./config.ts";
 import { interactiveStdin } from "./consoleStdin.ts";
-import { resolveCliCommand, resolveHostCliHint } from "./invocation.ts";
+import { resolveHostCliHint } from "./invocation.ts";
 
 interface TriageAgent {
   readonly id: "claude" | "codex" | "antigravity";
@@ -213,16 +212,7 @@ export const triageCommand = Command.make("triage", {
       const baseDir = yield* resolveBaseDir(explicitBaseDir ?? Option.getOrUndefined(envHome));
       const paths = yield* ServerConfig.deriveServerPaths(baseDir, undefined, {});
 
-      const session = yield* writeTriageSession({
-        baseDir,
-        paths,
-        entry: {
-          kind: "cli",
-          cliVersion: packageJson.version,
-          launchedAs: yield* resolveCliCommand("triage"),
-        },
-        server: yield* describeServerProcess(paths.serverRuntimeStatePath),
-      });
+      const session = yield* writeTriageSession(paths.stateDir);
 
       const installed: Array<TriageAgent> = [];
       for (const agent of TRIAGE_AGENTS) {

@@ -1,8 +1,9 @@
-# Security policy
+# P3 Code security reports
 
-Report security vulnerabilities affecting T3 Code or T3 Tools-operated infrastructure to
-[security@t3.codes](mailto:security@t3.codes). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Keep security findings and evidence out of public issues and pull requests. Use your
+organization's approved private security reporting channel. External reporters can
+use GitHub private vulnerability reporting for this fork if the option is available.
+Otherwise request a private contact from the fork owner without sharing details.
 
-See the [full security policy](https://t3.codes/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+Use synthetic data for reproduction. Never send provider credentials, company code,
+real profiles or unredacted logs. This independent fork has its own maintainers.
