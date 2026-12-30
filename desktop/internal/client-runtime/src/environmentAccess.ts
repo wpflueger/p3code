@@ -1,24 +1,15 @@
 import {
-  AuthAccessReadScope,
-  AuthAccessWriteScope,
   type AuthAccessSnapshot,
   type AuthClientMetadata,
   type AuthClientSession,
   type AuthConnectDevice,
   type AuthConnectDeviceRequest,
-  AuthDiagnosticsReadScope,
   type AuthEnvironmentScope,
-  AuthFilesystemReadScope,
   type AuthGrantScope,
-  AuthOrchestrationReadScope,
   type AuthPairingLink,
-  AuthRelayConfigureScope,
-  type AuthSessionState,
-  AuthStandardClientScopes,
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
   type ServerAuthSessionMethod,
-  sessionGrantsScope,
 } from "@t3tools/contracts/auth";
 import type { AuthSessionId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
@@ -27,9 +18,8 @@ import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
 import { isLocalLoopbackHost, isWildcardHost } from "@t3tools/shared/hostClassification";
 import { setPairingTokenOnUrl } from "@t3tools/shared/remote";
 import { parseUrl } from "@t3tools/shared/url";
-import { sessionPermissionsUnavailableMessage } from "@t3tools/shared/authScopeOptions";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg, part as gtPart, plural, type M } from "gt-i18n";
+import { mSource, msg, type M } from "gt-i18n";
 
 import type { ConnectionCatalogEntry } from "./connection/catalog.ts";
 import type { PreparedConnection } from "./connection/model.ts";
@@ -155,21 +145,6 @@ export function createdPairingLinkEnded(
   );
 }
 
-export function accessScopeCountLabel(
-  scopes: ReadonlyArray<AuthEnvironmentScope>,
-  resolve: M = mSource,
-): string {
-  return resolve(
-    msg`${plural(
-      { count: scopes.length },
-      {
-        one: gtPart`${{ count: scopes.length }} scope`,
-        other: gtPart`${{ count: scopes.length }} scopes`,
-      },
-    )}`,
-  );
-}
-
 export function clientSessionName({
   client,
   subject,
@@ -196,7 +171,7 @@ export function canRevokeOtherClients(
   return lists.connectDevices?.some((device) => device.proofKeyThumbprint !== keptKey) ?? false;
 }
 
-export const isConnectClientSession = (session: Pick<AccessClientSession, "subject">): boolean =>
+const isConnectClientSession = (session: Pick<AccessClientSession, "subject">): boolean =>
   session.subject === CLOUD_CONNECT_SESSION_SUBJECT;
 
 /**
@@ -211,146 +186,6 @@ export function revokesConnectDevices(
     (lists.connectDevices?.length ?? 0) > 0 ||
     lists.clientSessions.some((session) => !session.current && isConnectClientSession(session))
   );
-}
-
-/**
- * Shown before a revoke, which ends every session of the client's device key when it has one.
- * `deviceKey` is this device's own, null while unknown. `approvalRequired` is the host's setting,
- * undefined on older servers.
- */
-export function revokeClientConsequence(
-  session: Pick<AccessClientSession, "subject" | "method" | "proofKeyThumbprint">,
-  deviceKey: string | null,
-  approvalRequired: boolean | undefined,
-  resolve: M = mSource,
-): string {
-  const { proofKeyThumbprint } = session;
-  // The host never ends the asking session. It keeps this device's others too, but only when the
-  // asking one is signed with the same key.
-  if (proofKeyThumbprint !== undefined && proofKeyThumbprint === deviceKey) {
-    return resolve(msg("The session you're using now stays."));
-  }
-  const scope =
-    proofKeyThumbprint !== undefined && deviceKey !== null
-      ? [resolve(msg("Its other sessions here end too."))]
-      : session.method === "dpop-access-token"
-        ? // An older host doesn't say which sessions share a device.
-          [resolve(msg("Its other sessions here can end too."))]
-        : [];
-  const returns = !isConnectClientSession(session)
-    ? msg("It needs a new pairing link to connect again.")
-    : approvalRequired === true
-      ? msg("It needs approval to connect again.")
-      : msg("It can sign back in through T3 Connect, because approval is off.");
-  return [...scope, resolve(returns)].join(" ");
-}
-
-/** Why an environment's access cannot be shown or changed from here, or null when it can. */
-export function accessUnavailableMessage(
-  input: {
-    readonly connected: boolean;
-    readonly session: AuthSessionState | null;
-    readonly sessionFailed: boolean;
-  },
-  resolve: M = mSource,
-): string | null {
-  const { connected, session, sessionFailed } = input;
-  if (!connected) return resolve(msg("Connect this environment to manage who can access it."));
-  if (sessionFailed || session === null || !session.authenticated) {
-    return sessionPermissionsUnavailableMessage(
-      {
-        connected,
-        failed: sessionFailed,
-        rejected: !sessionFailed && session?.authenticated === false,
-      },
-      resolve,
-    );
-  }
-  return sessionGrantsScope(session, AuthAccessReadScope) ||
-    sessionGrantsScope(session, AuthAccessWriteScope)
-    ? null
-    : resolve(msg("This connection does not have permission to manage access."));
-}
-
-/** Why a pairing link cannot be created from here, or null when it can. */
-export function pairingLinkUnavailableMessage(
-  access: {
-    /** From `accessUnavailableMessage`. */
-    readonly unavailable: string | null;
-    /** Why the organization's policy turns pairing off. */
-    readonly pairingDenial: string | undefined;
-    readonly canWrite: boolean;
-  },
-  resolve: M = mSource,
-): string | null {
-  return (
-    access.unavailable ??
-    access.pairingDenial ??
-    (access.canWrite
-      ? null
-      : resolve(msg("This connection does not have permission to manage access.")))
-  );
-}
-
-export function revokedOtherClientsMessage(count: number, resolve: M = mSource): string {
-  // Only sessions are counted, and an approved device can be revoked without having one.
-  if (count === 0) return resolve(msg("Revoked access for all other devices"));
-  return count === 1
-    ? resolve(msg("Revoked 1 other client"))
-    : resolve(msg`${plural({ count }, { other: gtPart`Revoked ${{ count }} clients` })}`);
-}
-
-/** The scopes a session may hand to another client. The server checks each again. */
-export function delegatableScopes(
-  session: AuthSessionState | null,
-): ReadonlyArray<AuthEnvironmentScope> {
-  return session?.authenticated ? (session.permissions ?? session.scopes ?? []) : [];
-}
-
-/** The scopes a new pairing link starts from, or the read-only ones, that the session may grant. */
-export function pairingScopePreset(
-  preset: "standard" | "read-only",
-  delegatable: ReadonlyArray<AuthEnvironmentScope>,
-): ReadonlyArray<AuthGrantScope> {
-  const scopes: ReadonlyArray<AuthGrantScope> =
-    preset === "standard"
-      ? AuthStandardClientScopes
-      : [
-          AuthOrchestrationReadScope,
-          AuthFilesystemReadScope,
-          AuthDiagnosticsReadScope,
-          AuthTerminalReadScope,
-        ];
-  return scopes.filter((scope) => delegatable.includes(scope));
-}
-
-/**
- * What a new pairing link grants: the standard preset until the user picks, and never a scope the
- * session cannot grant, even one picked before the session lost it.
- */
-export function selectedPairingScopes(
-  picked: ReadonlyArray<AuthGrantScope> | null,
-  delegatable: ReadonlyArray<AuthEnvironmentScope>,
-): ReadonlyArray<AuthGrantScope> {
-  return picked === null
-    ? pairingScopePreset("standard", delegatable)
-    : picked.filter((scope) => delegatable.includes(scope));
-}
-
-/** The preset `selected` amounts to, or null for a selection of the user's own. */
-export function matchingPairingScopePreset(
-  selected: ReadonlyArray<AuthGrantScope>,
-  delegatable: ReadonlyArray<AuthEnvironmentScope>,
-): "standard" | "read-only" | null {
-  const matches = (preset: "standard" | "read-only") => {
-    const scopes = pairingScopePreset(preset, delegatable);
-    return (
-      scopes.length > 0 &&
-      scopes.length === selected.length &&
-      scopes.every((scope) => selected.includes(scope))
-    );
-  };
-  return matches("standard") ? "standard" : matches("read-only") ? "read-only" : null;
 }
 
 /** Keep terminal:read with terminal:operate to avoid creating unseen shells on every script run. */
@@ -372,45 +207,16 @@ export function togglePairingScopeSelection(
     : next;
 }
 
-/** What handing out `scope` means beyond its description, for the scopes where that matters. */
-/** `pairingScopeWarning` in one line, for a row on a phone. */
-export function pairingScopeHint(scope: AuthGrantScope, resolve: M = mSource): string | undefined {
-  switch (scope) {
-    case AuthTerminalOperateScope:
-      return resolve(msg("Can read and change files"));
-    case AuthRelayConfigureScope:
-    case AuthAccessWriteScope:
-      return resolve(msg("Can let other devices in"));
-    default:
-      return undefined;
-  }
-}
-
-export function pairingScopeWarning(scope: AuthGrantScope, resolve: M = mSource): string | null {
-  switch (scope) {
-    case AuthTerminalOperateScope:
-      return resolve(
-        msg("Terminal commands can read or change files within the server account’s permissions."),
-      );
-    case AuthRelayConfigureScope:
-      return resolve(msg("This client can change who can issue pairing credentials."));
-    case AuthAccessWriteScope:
-      return resolve(msg("This client can create or revoke access for other devices."));
-    default:
-      return null;
-  }
-}
-
 /** Never offer loopback URLs as QR targets; scanning devices would connect to themselves. */
 function isQrShareableEndpoint(endpoint: AdvertisedEndpoint): boolean {
   return endpoint.status !== "unavailable" && endpoint.reachability !== "loopback";
 }
 
-export function isTailscaleHttpsEndpoint(endpoint: AdvertisedEndpoint): boolean {
+function isTailscaleHttpsEndpoint(endpoint: AdvertisedEndpoint): boolean {
   return endpoint.id.startsWith("tailscale-magicdns:");
 }
 
-export function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): string {
+function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): string {
   if (endpoint.id.startsWith("desktop-loopback:")) {
     return "desktop-core:loopback:http";
   }
@@ -435,35 +241,14 @@ export function endpointDefaultPreferenceKey(endpoint: AdvertisedEndpoint): stri
   return `${endpoint.provider.id}:${endpoint.reachability}:${scheme}:${endpoint.label}`;
 }
 
-export function selectPairingEndpoint(
-  endpoints: ReadonlyArray<AdvertisedEndpoint>,
-  defaultEndpointKey?: string | null,
-): AdvertisedEndpoint | null {
-  const availableEndpoints = endpoints.filter((endpoint) => endpoint.status !== "unavailable");
-  if (defaultEndpointKey) {
-    const selectedEndpoint = availableEndpoints.find(
-      (endpoint) => endpointDefaultPreferenceKey(endpoint) === defaultEndpointKey,
-    );
-    if (selectedEndpoint) {
-      return selectedEndpoint;
-    }
-  }
-  return (
-    availableEndpoints.find((endpoint) => endpoint.isDefault) ??
-    availableEndpoints.find((endpoint) => endpoint.reachability !== "loopback") ??
-    availableEndpoints.find((endpoint) => endpoint.compatibility.hostedHttpsApp === "compatible") ??
-    null
-  );
-}
-
-export function resolveDirectPairingUrl(endpointUrl: string, credential: string): string {
+function resolveDirectPairingUrl(endpointUrl: string, credential: string): string {
   const url = new URL(endpointUrl);
   url.pathname = "/pair";
   return setPairingTokenOnUrl(url, credential).toString();
 }
 
 /** The hosted app's pairing URL, or null for an address it cannot reach: it is served over HTTPS. */
-export function resolveHostedPairingUrl(
+function resolveHostedPairingUrl(
   endpointUrl: string,
   credential: string,
   hostedAppUrl: string,
@@ -476,7 +261,7 @@ export function resolveHostedPairingUrl(
   return setPairingTokenOnUrl(url, credential).toString();
 }
 
-export function resolveAdvertisedEndpointPairingUrl(
+function resolveAdvertisedEndpointPairingUrl(
   endpoint: AdvertisedEndpoint,
   credential: string,
   hostedAppUrl: string,
@@ -514,7 +299,7 @@ export function resolveCurrentOriginPairingUrl(
   return namesThisMachineElsewhere(url) ? setPairingTokenOnUrl(url, credential).toString() : null;
 }
 
-export function isHostedAppPairingUrl(value: string): boolean {
+function isHostedAppPairingUrl(value: string): boolean {
   try {
     const url = new URL(value);
     return url.pathname === "/pair" && url.searchParams.has("host");

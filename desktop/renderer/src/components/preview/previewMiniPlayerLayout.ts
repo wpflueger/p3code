@@ -52,19 +52,6 @@ export function resolveDeviceMiniPlayerSourceSize(
   return landscape ? { width: long, height: short } : { width: short, height: long };
 }
 
-/** Android frames include black corner wedges; clip at a matching radius. iOS streams rectangles and
- * retains the frame radius. */
-export function resolveDeviceMiniPlayerCornerRadius(
-  platform: DevicePlatform,
-  player: PreviewMiniPlayerSize,
-): number {
-  if (platform !== "android") return PREVIEW_MINI_PLAYER_CORNER_RADIUS;
-  return Math.max(
-    PREVIEW_MINI_PLAYER_CORNER_RADIUS,
-    Math.round(Math.min(player.width, player.height) * 0.14),
-  );
-}
-
 interface HorizontalSpan {
   readonly left: number;
   readonly right: number;

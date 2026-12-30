@@ -90,11 +90,7 @@ function createDesktopUpdateStateAtom(getBridge: () => DesktopUpdateBridge | und
   );
 }
 
-export const desktopUpdateStateAtom = createDesktopUpdateStateAtom(getDesktopUpdateBridge);
-
-export function useDesktopUpdateState(): DesktopUpdateState | null {
-  return AsyncResult.getOrElse(useAtomValue(desktopUpdateStateAtom), () => null);
-}
+const desktopUpdateStateAtom = createDesktopUpdateStateAtom(getDesktopUpdateBridge);
 
 // Derived so download progress does not re-render components that only read the version.
 const runningAppVersionAtom = Atom.make(
@@ -105,15 +101,4 @@ const runningAppVersionAtom = Atom.make(
 /** The installed app's version. A custom frontend's APP_VERSION is only its own build's. */
 export function useRunningAppVersion(): string {
   return useAtomValue(runningAppVersionAtom);
-}
-
-/** `useRunningAppVersion` for code that can run before the update state has loaded. */
-export async function readRunningAppVersion(
-  bridge: Pick<DesktopBridge, "getUpdateState"> | undefined,
-): Promise<string> {
-  try {
-    return (await bridge?.getUpdateState())?.currentVersion ?? APP_VERSION;
-  } catch {
-    return APP_VERSION;
-  }
 }

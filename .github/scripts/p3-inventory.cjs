@@ -16,14 +16,22 @@ const workflow = ".github/workflows/p3-baseline.yml";
 function checkPath(file) {
   const path = file.toLowerCase();
   assert(
+    !/^(apps|packages|infra|packaging|evals)\/|^desktop\/(?:backend\/src\/(?:relay|peer|device|guest)|main\/src\/ssh)\/|(?:^|\/)\.\.(?:\/|$)|\\/.test(
+      path,
+    ),
+    "Unsupported source: " + file,
+  );
+  assert(
     !ledger.retired.some((prefix) => within(path, prefix.toLowerCase())),
     "Retired path: " + file,
   );
   for (const [source, destination] of Object.entries(ledger.relocated)) {
-    if (!within(file, destination)) continue;
+    if (!within(path, destination.toLowerCase())) continue;
     const prior = source + file.slice(destination.length);
     assert(
-      !ledger.retired.some((root) => root !== source && within(prior, root)),
+      !ledger.retired.some(
+        (root) => root !== source && within(prior.toLowerCase(), root.toLowerCase()),
+      ),
       "Retired path: " + file,
     );
   }
@@ -31,6 +39,47 @@ function checkPath(file) {
     assert([workflow, ".github/workflows/p3-review.yml"].includes(file));
 }
 
+function checkContent(file, source) {
+  if (file.startsWith(".github/workflows/"))
+    assert.doesNotMatch(
+      source,
+      /\b(?:npm|pnpm|vp) publish\b|action-gh-release|upload-release-asset|contents:\s*write|ubuntu-latest/i,
+      file,
+    );
+  if (/(?:^|\/)package\.json$/.test(file)) {
+    const pkg = JSON.parse(source);
+    for (const target of Object.values(pkg.exports ?? {})) {
+      if (typeof target !== "string" || !target.startsWith("./src/") || target.includes("*"))
+        continue;
+      assert(
+        fs.existsSync(require("node:path").resolve(require("node:path").dirname(file), target)),
+        "Missing module export: " + file + " " + target,
+      );
+    }
+    assert(!pkg.bin && !pkg.publishConfig && pkg.private === true, file);
+    assert.doesNotMatch(
+      JSON.stringify(pkg.scripts ?? {}),
+      /--linux\b|appimage|wsl-runtime|\b(?:npm|pnpm|vp) publish\b/i,
+      file,
+    );
+    for (const dep of Object.keys({
+      ...pkg.dependencies,
+      ...pkg.devDependencies,
+      ...pkg.optionalDependencies,
+    }))
+      assert.doesNotMatch(
+        dep,
+        /^(?:electron-updater|posthog-js|posthog-node|@sentry\/electron|@t3tools\/(?:ssh|tailscale|audio-cpp)|@clerk\/.+|expo|react-native)$/i,
+        file,
+      );
+  }
+  if (/^desktop\/.*\.[cm]?[jt]sx?$/.test(file) && !/\.(test|spec|testkit)\./.test(file))
+    assert.doesNotMatch(
+      source,
+      /\b(?:OtlpTracer|OtlpLogger|OtlpMetrics|Sentry|posthog)\.(?:make|layer|init|capture)\s*\(|\b(?:ipcMain\.handle|ipc\.handle|router\.post)\(\s*["'`][^"'\n]*(?:pairing-token|ssh-environment|remote-control|relay-connect)|\b(?:fallbackProvider|providerFallback)\s*[:=]\s*["'`]/i,
+      file,
+    );
+}
 function inventory() {
   git("merge-base", "--is-ancestor", ledger.baseline, "HEAD");
   const baseline = list("ls-tree", "-rz", "--name-only", ledger.baseline);
@@ -62,6 +111,12 @@ function inventory() {
   const original = new Set(baseline);
   for (const path of files) {
     checkPath(path);
+    if (
+      /^(?:desktop\/.*\/src\/.*\.[cm]?[jt]sx?|\.github\/workflows\/.*\.ya?ml|(?:desktop\/(?:main|backend|renderer|internal\/[^/]+)\/|scripts\/)?package\.json)$/.test(
+        path,
+      )
+    )
+      checkContent(path, fs.readFileSync(path, "utf8"));
     if (original.has(path)) continue;
     const rule = lookup(path);
     assert(rule || ledger.owned.some((prefix) => within(path, prefix)), "Unmapped: " + path);
@@ -105,4 +160,4 @@ function inventory() {
   );
 }
 if (require.main === module) inventory();
-module.exports = { checkPath };
+module.exports = { checkPath, checkContent };

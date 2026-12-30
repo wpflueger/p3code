@@ -24,14 +24,6 @@ export type DuoFrameLayout = { width: number; height: number };
 export function duoRawPoint(panel: DuoPanelId, x: number, y: number) {
   return panel === 1 ? { x, y } : { x: y, y: 1 - x };
 }
-export function duoFrameMatches(frame: DuoFrameLayout, screen: DeviceScreenSize) {
-  return (
-    frame.width > 0 &&
-    frame.height > 0 &&
-    Math.abs(frame.width / frame.height - screen.width / screen.height) <=
-      1 / frame.height + 1 / screen.height
-  );
-}
 export function duoDisplayKey(screen: DeviceScreenSize | null) {
   return screen ? `${screen.screenId}:${screen.width}:${screen.height}:${screen.orientation}` : "";
 }

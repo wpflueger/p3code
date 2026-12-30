@@ -21,7 +21,6 @@ import * as BrowserSession from "../BrowserSession.ts";
 import { readManagedPolicyFile } from "@t3tools/shared/managedPolicyFile";
 import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
 import * as BrowserImport from "./BrowserImport.ts";
-import { LinuxBrowserSecretPath } from "./LinuxBrowserSecret.ts";
 import { BROWSER_IMPORT_SOURCES, sourcePathContext } from "./Sources.ts";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
@@ -85,7 +84,6 @@ const withImporter = Effect.fnUntraced(function* () {
 
 describe("BrowserImport.importCookies", () => {
   it.effect.each([
-    { platform: "linux", cookiePath: "Network/Cookies", directory: "Default" },
     { platform: "darwin", cookiePath: "Network/Cookies", directory: "Default" },
   ] as const)(
     "discovers and imports Chromium cookies on $platform from $cookiePath in '$directory'",
@@ -202,7 +200,6 @@ describe("BrowserImport.importCookies", () => {
         ]);
         assert.isTrue(flushed);
       }).pipe(
-        Effect.provideService(LinuxBrowserSecretPath, undefined),
         Effect.provide([NodeServices.layer, NodeCrypto.layerKdf, NodeCrypto.layerCipher]),
         Effect.scoped,
       ),

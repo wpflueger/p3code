@@ -352,7 +352,7 @@ describe("buildProjectGroups", () => {
     });
     expect(groups.map((group) => group.key)).toEqual([
       "github.com/t3tools/t3code",
-      "github.com/t3tools/t3code::desktop/renderer",
+      "github.com/t3tools/t3code::apps/web",
       "github.com/t3tools/t3code::apps/api",
     ]);
     expect(isRepositoryRootProject(root)).toBe(true);
@@ -505,14 +505,14 @@ describe("a new chat moving between machines", () => {
     expect(moveTo(serverApp, "windows", projects)).toBe(windows);
     // Grouped by path, the Windows folder's group holds only the lowercase spelling.
     const byPath = { ...byRepository, sidebarProjectGroupingMode: "repository_path" as const };
-    const lowercase = at("server", "/repo", "/desktop/renderer");
+    const lowercase = at("server", "/repo", "/apps/web");
     const withLowercase = [windows, serverApp, lowercase];
     expect(moveTo(windows, "server", withLowercase, byPath)).toBe(lowercase);
     expect(moveTo(lowercase, "windows", withLowercase, byPath)).toBe(windows);
   });
 
   it("returns from a Windows machine to the folder spelled the same, not the first in any case", () => {
-    const lowercase = at("server", "/repo", "/desktop/renderer");
+    const lowercase = at("server", "/repo", "/apps/web");
     const capital = at("server", "/repo", "/apps/Web");
     const windowsRoot = at("windows", "C:\\repo", "");
     const windows = at("windows", "C:\\repo", "\\apps\\Web");

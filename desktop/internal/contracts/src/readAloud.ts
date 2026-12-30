@@ -12,7 +12,7 @@ export const SpeechSynthesisProvider = Schema.Union([
   Schema.Literal("local"),
 ]);
 export type SpeechSynthesisProvider = typeof SpeechSynthesisProvider.Type;
-export const READ_ALOUD_LABELS = {
+const READ_ALOUD_LABELS = {
   off: "Off",
   system: "System voices",
   local: "Local model",
@@ -146,8 +146,6 @@ export const SpeechSynthesisModelInstall = Schema.Struct({
   linkedFrom: Schema.optionalKey(Schema.String),
 });
 export type SpeechSynthesisModelInstall = typeof SpeechSynthesisModelInstall.Type;
-/** The local model that times the words of speech whose provider reports none. */
-export const WORD_TIMING_MODEL_ID = "word-timing";
 /** An empty model loads the environment's default local model. */
 export const SpeechSynthesisPrepareRequest = Schema.Struct({
   model: Schema.String.check(Schema.isMaxLength(160)),
@@ -193,15 +191,6 @@ export type SpeechSynthesisCatalog = typeof SpeechSynthesisCatalog.Type;
 export const speechSpeedAppliedByProvider = (catalog: SpeechSynthesisCatalog, model: string) =>
   catalog.models.find((entry) => entry.id === model)?.speedAppliedByProvider ??
   catalog.speedAppliedByProvider;
-
-export const EMPTY_SPEECH_SYNTHESIS_CATALOG: SpeechSynthesisCatalog = {
-  defaultModel: "",
-  apiKeyProvider: null,
-  supportsModelSelection: false,
-  supportsVoiceSelection: false,
-  speedAppliedByProvider: false,
-  models: [],
-};
 
 export class SpeechSynthesisError extends Schema.TaggedError<SpeechSynthesisError>()(
   "SpeechSynthesisError",

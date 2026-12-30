@@ -132,11 +132,6 @@ export function effectiveSpeechLanguage(
   return model.languages.find((language) => language === "en") ?? model.languages[0] ?? "auto";
 }
 
-/** The final byte count can arrive before the download finishes writing to disk. */
-export function speechModelDownloadPercent(downloaded: number, size: number) {
-  return Math.min(99, Math.floor((downloaded * 100) / size));
-}
-
 /**
  * The model first-run setup offers: the selected one, else the benchmark pick, else any that the
  * server would really transcribe the person's language with. Without a language hint,
@@ -254,7 +249,7 @@ export function encodeSpeechWav(samples: Float32Array | { readonly s16le: Uint8A
   return new Uint8Array(buffer);
 }
 
-export function voiceM4aMode(capabilities: object | undefined) {
+function voiceM4aMode(capabilities: object | undefined) {
   const mode = capabilities && "voiceM4a" in capabilities ? capabilities.voiceM4a : undefined;
   return mode === "decode" || mode === "passthrough" ? mode : undefined;
 }
@@ -353,7 +348,7 @@ export function encodeSpeechPcmRequest(
 }
 
 /** Splits the framed request without widening PCM16, so WAV/PCM16 consumers avoid extra copies. */
-export function decodeSpeechUpload(body: Uint8Array) {
+function decodeSpeechUpload(body: Uint8Array) {
   if (body.byteLength < 4) throw new Error("Missing speech options.");
   const header = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(0, true);
   const pcm16 = header >= PCM16_FLAG;

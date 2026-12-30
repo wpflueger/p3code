@@ -55,7 +55,7 @@ import { isQueuedFileAttachment, isQueuedImageAttachment } from "./chat/queuedMe
 import { ComposerPendingTerminalContextChip } from "./chat/ComposerPendingTerminalContexts";
 import { EnvironmentContextChip } from "./EnvironmentContextChip";
 import { ThreadContextChip } from "./ThreadContextChip";
-import { useLinkedEnvironments } from "~/state/peerLinks";
+import { getLinkedEnvironments } from "~/state/peerLinks";
 import {
   createContextPresentationRegistry,
   type ContextPresentationCapability,
@@ -563,7 +563,7 @@ function ComposerPreviewAnnotationDetails({
 
 function ComposerThreadContextChip(props: { record: ThreadContextRecord }) {
   const { environmentId } = use(ComposerContextActionsContext);
-  const linkedEnvironments = useLinkedEnvironments(environmentId);
+  const linkedEnvironments = getLinkedEnvironments(environmentId);
   return (
     <ThreadContextChip
       record={props.record}

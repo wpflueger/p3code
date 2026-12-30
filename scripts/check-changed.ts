@@ -663,7 +663,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   // CI's Lint job checks that generated GraphQL operations match their sources.
   const graphql = [
-    "desktop/backend",
     "desktop/internal/issue-tracker-linear",
     "desktop/internal/source-control-github",
   ].filter((dir) => files.some((file) => file.startsWith(`${dir}/`)));

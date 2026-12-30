@@ -182,7 +182,7 @@ function isExplicitCommandPath(command: string, platform: NodeJS.Platform): bool
   return command.includes("/") || (platform === "win32" && command.includes("\\"));
 }
 
-export async function isExecutableFileWithNode(filePath: string): Promise<boolean> {
+async function isExecutableFileWithNode(filePath: string): Promise<boolean> {
   try {
     if (!(await NodeFS.promises.stat(filePath)).isFile()) return false;
     await NodeFS.promises.access(filePath, NodeFS.constants.X_OK);
@@ -1801,7 +1801,7 @@ interface PathSetupInput {
  * PATH for new zsh, bash, or fish terminals, so it never shadows another `t3`. Undefined on Windows (writing PATH there would flatten the registry's
  * `%VAR%` entries), for other shells, macOS bash, or unsafe paths.
  */
-export function pathSetup(
+function pathSetup(
   input: PathSetupInput,
 ): { readonly file: string; readonly line: string } | undefined {
   // A relative folder on PATH would follow the working directory into any checkout.

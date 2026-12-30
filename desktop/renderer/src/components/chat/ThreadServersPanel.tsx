@@ -1,36 +1,19 @@
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { AuthPreviewOperateScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
+import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { DiscoveredLocalServer } from "@t3tools/contracts/preview";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { isLoopbackHost } from "@t3tools/shared/preview";
 import { useMessages, T, useGT, Var } from "gt-react";
-
-import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { memo, type MouseEvent, useState } from "react";
-
-import {
-  resolveExternalServerUrl,
-  tunnelsEnvironmentLoopback,
-} from "../../browser/browserTargetResolver";
 import { readLocalApi } from "../../localApi";
 import { cn, isMacPlatform } from "../../lib/utils";
 import { useThreadDiscoveredPorts } from "../../portDiscoveryState";
-import { readEnvironment } from "../../state/environments";
-import {
-  canForwardPorts,
-  findPortForward,
-  forwardedUrl,
-  forwardPort,
-  stopPortForward,
-  useForwardLocality,
-  usePortForwards,
-} from "../../state/portForwards";
 import { environmentPresentations } from "../../state/presentation";
 import { previewEnvironment } from "../../state/preview";
 import { useEnvironmentScope } from "../../state/session";
@@ -43,16 +26,12 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
-
 const SERVER_PAGE_COUNT = 4;
-
 const serverKey = (server: DiscoveredLocalServer) => `${server.pid}:${server.port}`;
-
 interface ThreadServersPanelProps {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
 }
-
 /**
  * Local servers the thread's terminals and agent started. Hidden while none run. Memoized: the
  * details card builds this element inside a render prop, so each server config push re-creates it.
@@ -65,7 +44,6 @@ export const ThreadServersPanel = memo(function ThreadServersPanel(props: Thread
     </TooltipProvider>
   );
 });
-
 function ThreadServersList(props: ThreadServersPanelProps) {
   const m = useMessages();
   const gt = useGT();
@@ -79,29 +57,16 @@ function ThreadServersList(props: ThreadServersPanelProps) {
     presentationAtom,
     (presentation) => presentation?.serverConfig?.environment.capabilities.localServerStop === true,
   );
-  const canForwardEnv = useAtomValue(
-    presentationAtom,
-    (presentation) =>
-      presentation?.connection.phase === "connected" && canForwardPorts(presentation),
-  );
-  const forwards = usePortForwards();
-  const forwardable =
-    useEnvironmentScope(props.environmentId, AuthTerminalOperateScope) && canForwardEnv;
-  const locality = useForwardLocality(forwardable ? props.environmentId : null);
-  const canForward = locality === "remote";
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
   const stopServer = useAtomCommand(previewEnvironment.stopLocalServer, {
     label: "thread server stop",
   });
   const [stoppingKey, setStoppingKey] = useState<string | null>(null);
-  const [forwardingPort, setForwardingPort] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(SERVER_PAGE_COUNT);
-
   if (servers.length === 0) return null;
   const externalClickLabel = isMacPlatform(navigator.platform) ? "⌘-click" : "Ctrl-click";
   const threadRef = scopeThreadRef(props.environmentId, props.threadId);
   const hiddenCount = Math.max(0, servers.length - visibleCount);
-
   const reportFailure = (title: string, error: unknown) => {
     toastManager.add(
       stackedThreadToast({
@@ -111,40 +76,12 @@ function ThreadServersList(props: ThreadServersPanelProps) {
       }),
     );
   };
-
   const open = async (server: DiscoveredLocalServer, event: MouseEvent<HTMLElement>) => {
     if (event.button > 1) return;
     // Like links: modified and middle clicks go to the system browser.
     if (event.metaKey || event.ctrlKey || event.button === 1) {
       event.preventDefault();
-      // This machine's browser reaches another environment's loopback only through a forward.
-      // Starting a forward runs the probe; only a confirmed local environment opens directly.
-      const forwarding = forwardable && locality !== "local";
-      const url = forwarding
-        ? await forwardPort(props.environmentId, server.port, m).then(
-            (forward) => forwardedUrl(forward, server.url),
-            (error: unknown) => {
-              reportFailure(gt`Could not forward port ${{ port: server.port }}`, error);
-              return null;
-            },
-          )
-        : resolveExternalServerUrl(props.environmentId, server.url);
-      if (url === null) return;
-      // Without a forward, a remote environment's localhost would open this machine's instead.
-      if (
-        !forwarding &&
-        locality !== "local" &&
-        tunnelsEnvironmentLoopback(readEnvironment(props.environmentId)?.entry.target) &&
-        isLoopbackHost(new URL(url).hostname)
-      ) {
-        reportFailure(
-          gt`Unable to open in browser`,
-          new Error(
-            gt`localhost:${{ port: server.port }} runs on another machine, and port forwarding isn't available for it right now.`,
-          ),
-        );
-        return;
-      }
+      const url = server.url;
       await readLocalApi()
         ?.shell.openExternal(url)
         .catch((error: unknown) => reportFailure(gt`Unable to open in browser`, error));
@@ -155,7 +92,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
       reportFailure(gt`Unable to open preview`, squashAtomCommandFailure(result));
     }
   };
-
   const stop = async (server: DiscoveredLocalServer) => {
     if (server.pid === null || stoppingKey !== null) return;
     setStoppingKey(serverKey(server));
@@ -168,20 +104,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
       reportFailure(gt`Could not stop server`, squashAtomCommandFailure(result));
     }
   };
-
-  const toggleForward = async (server: DiscoveredLocalServer, forwarded: boolean) => {
-    if (forwardingPort !== null) return;
-    setForwardingPort(server.port);
-    await (
-      forwarded
-        ? stopPortForward(props.environmentId, server.port)
-        : forwardPort(props.environmentId, server.port, m)
-    ).catch((error: unknown) =>
-      reportFailure(gt`Could not forward port ${{ port: server.port }}`, error),
-    );
-    setForwardingPort(null);
-  };
-
   return (
     <ThreadDetailsSection
       headingId="thread-details-servers-heading"
@@ -191,8 +113,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
         {servers.slice(0, visibleCount).map((server, index) => {
           const key = serverKey(server);
           const stoppable = canStop && supportsStop && server.pid !== null;
-          const forward = findPortForward(forwards, props.environmentId, server.port);
-          const actionCount = Number(stoppable) + Number(canForward);
+          const actionCount = Number(stoppable);
           return (
             <li
               key={key}
@@ -228,12 +149,6 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                     </span>
                     <span className="truncate text-2xs font-normal leading-4 text-muted-foreground">
                       {[
-                        // First, so the narrow panel truncates the less useful parts.
-                        forward
-                          ? gt({
-                              context: "a remote dev server reachable on this machine's port",
-                            })`Forwarded to :${{ port: forward.localPort }}`
-                          : null,
                         server.terminal === null
                           ? gt({ context: "who started a dev server" })`Agent`
                           : gt({ context: "who started a dev server" })`Terminal`,
@@ -254,50 +169,9 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                 <div
                   className={cn(
                     "absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5",
-                    // A forward stays visible: it holds a port on this machine.
-                    !forward &&
-                      "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
+                    "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",
                   )}
                 >
-                  {canForward ? (
-                    <SharedTooltipTrigger
-                      render={
-                        <ThreadDetailsControl
-                          size="icon-xs"
-                          variant="ghost"
-                          part="icon"
-                          aria-pressed={forward !== undefined}
-                          aria-label={
-                            forward
-                              ? gt`Stop forwarding localhost:${{ port: server.port }}`
-                              : gt`Forward localhost:${{ port: server.port }} to this machine`
-                          }
-                          disabled={forwardingPort !== null}
-                          onClick={() => void toggleForward(server, forward !== undefined)}
-                        />
-                      }
-                      label={
-                        forward ? (
-                          <T>
-                            Forwarded to localhost:<Var>{forward.localPort}</Var> on this machine.
-                            Click to stop.
-                          </T>
-                        ) : (
-                          <T>Forward to this machine, for any app here</T>
-                        )
-                      }
-                      side="left"
-                    >
-                      {forwardingPort === server.port ? (
-                        <Spinner aria-hidden size="xs" />
-                      ) : (
-                        <CableIcon
-                          aria-hidden
-                          className={cn("size-3.5", forward && "text-primary")}
-                        />
-                      )}
-                    </SharedTooltipTrigger>
-                  ) : null}
                   {stoppable ? (
                     <SharedTooltipTrigger
                       render={

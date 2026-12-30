@@ -391,19 +391,6 @@ export function readCodexSetupMode(config: unknown): "managed" | "existing" {
   return readProviderConfigText(config, "setupMode") === "managed" ? "managed" : "existing";
 }
 
-export const withCodexSetupMode = (
-  instance: ProviderInstanceConfig,
-  setupMode: "managed" | "existing",
-): ProviderInstanceConfig => ({
-  ...instance,
-  enabled: true,
-  config: {
-    ...(instance.config !== null && typeof instance.config === "object" ? instance.config : {}),
-    enabled: true,
-    setupMode,
-  },
-});
-
 /** Older settings can also keep `enabled: false` inside `config`, which would still turn it off. */
 export function withProviderEnabled(
   instance: ProviderInstanceConfig,
@@ -602,17 +589,6 @@ export function providerInstanceRemovalPrompt(
         : removed,
     ),
   };
-}
-
-/** The registry agent whose managed files a deleted instance may leave behind. */
-export function removedInstanceManagedAgent(instance: ProviderInstanceConfig): string | null {
-  if (
-    instance.driver !== ACP_REGISTRY_DRIVER ||
-    readProviderConfigText(instance.config, "source") === "local"
-  ) {
-    return null;
-  }
-  return readProviderConfigText(instance.config, "agentId");
 }
 
 /**

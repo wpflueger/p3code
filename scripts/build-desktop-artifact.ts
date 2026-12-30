@@ -3,7 +3,6 @@
 
 import type { Rolldown } from "vite-plus/pack";
 import * as NodeFSP from "node:fs/promises";
-import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
 import { macOfficeUnpackPatterns } from "./lib/mac-update-assets.ts";
 // plist is CommonJS; Node cannot load its named exports from an ES module.
@@ -19,11 +18,9 @@ import {
 
 import { fromYaml } from "@t3tools/shared/schemaYaml";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import rootPackageJson from "../package.json" with { type: "json" };
 import desktopPackageJson from "../desktop/main/package.json" with { type: "json" };
-import gnomeCaptureBundle from "../desktop/main/gnome-extension/bundle.json" with { type: "json" };
 import serverPackageJson from "../desktop/backend/package.json" with { type: "json" };
 
 import {
@@ -66,12 +63,10 @@ import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-
-const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
 const DESKTOP_APP_ID = "com.wpflueger.p3code";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
-const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
+const BuildPlatform = Schema.Literals(["mac", "win"]);
 const BuildArch = Schema.Literals(["arm64", "x64", "universal"]);
 
 const WorkspaceConfig = Schema.Struct({
@@ -134,12 +129,11 @@ export const readWorkspaceConfig = Effect.fn("readWorkspaceConfig")(function* ()
 
 interface DesktopBuildIconAssets {
   readonly macIconPng: string;
-  readonly linuxIconPng: string;
   readonly windowsIconIco: string;
 }
 
 interface PlatformConfig {
-  readonly cliFlag: "--mac" | "--linux" | "--win";
+  readonly cliFlag: "--mac" | "--win";
   readonly defaultTarget: string;
   readonly archChoices: ReadonlyArray<typeof BuildArch.Type>;
 }
@@ -154,9 +148,6 @@ export function resolveResourceMonitorRustTargets(
     }
     return [arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin"];
   }
-  if (platform === "linux") {
-    return [arch === "arm64" ? "aarch64-unknown-linux-gnu" : "x86_64-unknown-linux-gnu"];
-  }
   return [arch === "arm64" ? "aarch64-pc-windows-msvc" : "x86_64-pc-windows-msvc"];
 }
 
@@ -170,11 +161,7 @@ const PLATFORM_CONFIG: Record<typeof BuildPlatform.Type, PlatformConfig> = {
     defaultTarget: "dmg",
     archChoices: ["arm64", "x64", "universal"],
   },
-  linux: {
-    cliFlag: "--linux",
-    defaultTarget: "AppImage",
-    archChoices: ["x64", "arm64"],
-  },
+
   win: {
     cliFlag: "--win",
     defaultTarget: "nsis",
@@ -194,12 +181,10 @@ interface BuildCliInput {
   readonly verbose: Option.Option<boolean>;
   readonly mockUpdates: Option.Option<boolean>;
   readonly mockUpdateServerPort: Option.Option<number>;
-  readonly wslRuntime: Option.Option<string>;
 }
 
 function detectHostBuildPlatform(hostPlatform: string): typeof BuildPlatform.Type | undefined {
   if (hostPlatform === "darwin") return "mac";
-  if (hostPlatform === "linux") return "linux";
   if (hostPlatform === "win32") return "win";
   return undefined;
 }
@@ -259,22 +244,6 @@ export class KeyringNativePackageMissingError extends Schema.TaggedError<Keyring
 ) {
   override get message(): string {
     return `Keyring native package is missing: ${this.packageName}`;
-  }
-}
-
-export class ClerkPasskeyNativePackageMissingError extends Schema.TaggedError<ClerkPasskeyNativePackageMissingError>()(
-  "ClerkPasskeyNativePackageMissingError",
-  {
-    packageName: Schema.String,
-    binaryFileName: Schema.String,
-    packageEntryPath: Schema.String,
-    platform: BuildPlatform,
-    arch: BuildArch,
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return `Clerk passkey native package is missing: ${this.packageName}`;
   }
 }
 
@@ -358,57 +327,6 @@ export class BuildCommandFailedError extends Schema.TaggedError<BuildCommandFail
   }
 }
 
-export const LINUX_DESKTOP_BUILD_PREREQUISITES = [
-  { id: "cargo", description: "Rust compiler and Cargo", packages: ["cargo", "rustc"] },
-  { id: "rust-target", description: "Requested Rust standard library", packages: [] },
-  { id: "cc", description: "C/C++ build toolchain", packages: ["build-essential"] },
-  { id: "make", description: "Make", packages: ["build-essential"] },
-  {
-    id: "libsecret",
-    description: "libsecret development headers and pkg-config",
-    packages: ["libsecret-1-dev", "pkg-config"],
-  },
-  { id: "imagemagick", description: "ImageMagick", packages: ["imagemagick"] },
-] as const;
-
-export class LinuxDesktopBuildPrerequisitesMissingError extends Schema.TaggedError<LinuxDesktopBuildPrerequisitesMissingError>()(
-  "LinuxDesktopBuildPrerequisitesMissingError",
-  {
-    missing: Schema.Array(Schema.String),
-    rustTarget: Schema.String,
-  },
-) {
-  override get message(): string {
-    const missingRequirements = LINUX_DESKTOP_BUILD_PREREQUISITES.filter((requirement) =>
-      this.missing.includes(requirement.id),
-    );
-    const details = missingRequirements
-      .map((requirement) =>
-        requirement.packages.length > 0
-          ? `  - ${requirement.description} (${requirement.packages.join(", ")})`
-          : `  - ${requirement.description}`,
-      )
-      .join("\n");
-    const packages = [
-      ...new Set(missingRequirements.flatMap((requirement) => requirement.packages)),
-    ];
-    return [
-      "Linux desktop build prerequisites are missing:",
-      details,
-      "",
-      ...(packages.length > 0
-        ? ["On Ubuntu/Debian, install them with:", `  sudo apt-get install ${packages.join(" ")}`]
-        : []),
-      ...(this.missing.includes("rust-target")
-        ? ["Add the requested Rust target with:", `  rustup target add ${this.rustTarget}`]
-        : []),
-      "",
-      "For other distributions, see docs/operations/00_development.md#linux-appimage-prerequisites.",
-      "Then rerun `vp run dist:desktop:linux`.",
-    ].join("\n");
-  }
-}
-
 const MAC_DESKTOP_BUILD_PREREQUISITES = [
   { id: "rust", description: "Rust/Cargo and the requested Rust target" },
   { id: "clang", description: "Xcode Command Line Tools (clang)" },
@@ -452,7 +370,6 @@ const WINDOWS_DESKTOP_BUILD_PREREQUISITES = [
     id: "msvc",
     description: "Visual Studio Build Tools with C++, Windows SDK, and Spectre libraries",
   },
-  { id: "tar", description: "tar to inspect the bundled WSL runtime archive" },
 ] as const;
 
 export class WindowsDesktopBuildPrerequisitesMissingError extends Schema.TaggedError<WindowsDesktopBuildPrerequisitesMissingError>()(
@@ -498,18 +415,8 @@ export class ResourceMonitorBuildOutputMissingError extends Schema.TaggedError<R
 
 const desktopIconPlatformNames = {
   mac: "macOS",
-  linux: "Linux",
   win: "Windows",
 } satisfies Record<typeof BuildPlatform.Type, string>;
-
-export class LinuxBrowserSecretHostError extends Schema.TaggedError<LinuxBrowserSecretHostError>()(
-  "LinuxBrowserSecretHostError",
-  { hostPlatform: Schema.String },
-) {
-  override get message(): string {
-    return `Linux desktop builds must run on a Linux host: the browser secret helper links against libsecret and cannot be built on '${this.hostPlatform}'.`;
-  }
-}
 
 export class DesktopIconSourceMissingError extends Schema.TaggedError<DesktopIconSourceMissingError>()(
   "DesktopIconSourceMissingError",
@@ -728,29 +635,6 @@ export class DesktopBuildNoArtifactsProducedError extends Schema.TaggedError<Des
   }
 }
 
-export class WslRuntimeArchiveMissingError extends Schema.TaggedError<WslRuntimeArchiveMissingError>()(
-  "WslRuntimeArchiveMissingError",
-  {
-    archivePath: Schema.String,
-  },
-) {
-  override get message(): string {
-    return `WSL runtime archive not found at ${this.archivePath}.`;
-  }
-}
-
-export class WslRuntimeArchiveNameError extends Schema.TaggedError<WslRuntimeArchiveNameError>()(
-  "WslRuntimeArchiveNameError",
-  {
-    archivePath: Schema.String,
-    expectedName: Schema.String,
-  },
-) {
-  override get message(): string {
-    return `This build needs a WSL runtime archive named ${this.expectedName}, got ${this.archivePath}.`;
-  }
-}
-
 export class WindowsServerSidecarPackError extends Schema.TaggedError<WindowsServerSidecarPackError>()(
   "WindowsServerSidecarPackError",
   {
@@ -782,8 +666,6 @@ const WindowsPackagedPayloadValidationReason = Schema.Literals([
   "sidecar-invalid",
   "unpacked-native-missing",
   "resource-monitor-missing",
-  "wsl-runtime-missing",
-  "wsl-runtime-invalid",
   "file-limit-exceeded",
 ]);
 
@@ -808,12 +690,6 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
     if (this.reason === "resource-monitor-missing") {
       return "Windows packaged payload is missing the resource monitor executable.";
     }
-    if (this.reason === "wsl-runtime-missing") {
-      return "Windows packaged payload is missing the WSL runtime archive or SHA-256 sidecar.";
-    }
-    if (this.reason === "wsl-runtime-invalid") {
-      return "Windows packaged payload contains an invalid WSL runtime archive.";
-    }
     if (this.reason === "sidecar-invalid") {
       return "Windows packaged payload contains an invalid server.asar sidecar.";
     }
@@ -821,21 +697,6 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
       return "Windows packaged payload is missing resources/server.asar.";
     }
     return `Windows packaged application directory was not found at ${this.packagedAppDir}.`;
-  }
-}
-
-export class LinuxIconResizeError extends Schema.TaggedError<LinuxIconResizeError>()(
-  "LinuxIconResizeError",
-  {
-    operation: Schema.Literal("resize"),
-    iconSize: Schema.Int,
-    primaryTool: Schema.Literal("magick"),
-    fallbackTool: Schema.Literal("convert"),
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return `Failed to ${this.operation} the Linux desktop icon to ${this.iconSize}x${this.iconSize} with \`${this.primaryTool}\` or \`${this.fallbackTool}\`. Install ImageMagick so either tool is available.`;
   }
 }
 
@@ -991,7 +852,6 @@ interface ResolvedBuildOptions {
   readonly verbose: boolean;
   readonly mockUpdates: boolean;
   readonly mockUpdateServerPort: number | undefined;
-  readonly wslRuntime: string | undefined;
 }
 
 interface StagePackageJson {
@@ -1029,24 +889,13 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!desktop/main/resources/browser-secret/**/*",
   "!desktop/main/prod-resources/browser-secret",
   "!desktop/main/prod-resources/browser-secret/**/*",
-  "!desktop/main/prod-resources/apple-speech",
-  "!desktop/main/prod-resources/apple-speech/**/*",
   "!desktop/main/prod-resources/windows-server",
   "!desktop/main/prod-resources/windows-server/**/*",
-  "!desktop/main/prod-resources/wsl-runtime.tar.gz",
-  "!desktop/main/prod-resources/wsl-runtime.tar.gz.sha256",
-  "!desktop/main/gnome-extension",
-  "!desktop/main/gnome-extension/**/*",
 ] as const;
 // Windows terminal helpers cannot run on macOS and slow signing and notarization.
 export const MAC_FILE_EXCLUSIONS = [
   "!**/node_modules/node-pty/prebuilds/win32-*/**/*",
   "!**/node_modules/node-pty/third_party/conpty/**/*",
-] as const;
-// Linux builds node-pty from source; its prebuilds target other platforms.
-export const LINUX_FILE_EXCLUSIONS = [
-  ...MAC_FILE_EXCLUSIONS,
-  "!**/node_modules/node-pty/prebuilds/darwin-*/**/*",
 ] as const;
 
 // Native packages (node-pty, objc-js) ship prebuilds for both Darwin architectures; only universal
@@ -1111,26 +960,6 @@ export const WINDOWS_SERVER_EXTRA_RESOURCES = [
     filter: [WINDOWS_SERVER_ASAR_RESOURCE, `${WINDOWS_SERVER_ASAR_RESOURCE}.unpacked/**/*`],
   },
 ] as const;
-export const WSL_RUNTIME_ARCHIVE_NAME = "wsl-runtime.tar.gz";
-export const WSL_RUNTIME_ARCHIVE_HASH_NAME = `${WSL_RUNTIME_ARCHIVE_NAME}.sha256`;
-export const WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE = {
-  from: `desktop/main/prod-resources/${WSL_RUNTIME_ARCHIVE_NAME}`,
-  to: WSL_RUNTIME_ARCHIVE_NAME,
-} as const;
-export const WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE = {
-  from: `desktop/main/prod-resources/${WSL_RUNTIME_ARCHIVE_HASH_NAME}`,
-  to: WSL_RUNTIME_ARCHIVE_HASH_NAME,
-} as const;
-
-export const bundlesWslRuntime = (input: {
-  readonly platform: typeof BuildPlatform.Type;
-  readonly runtimeArchivePath: string | undefined;
-}): boolean => input.platform === "win" && input.runtimeArchivePath !== undefined;
-
-export const WSL_RUNTIME_EXTRA_RESOURCES = [
-  WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE,
-  WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE,
-] as const;
 export const DESKTOP_EXTRA_RESOURCES = [
   {
     from: "desktop/main/prod-resources/cursor-sdk",
@@ -1141,65 +970,11 @@ export const DESKTOP_EXTRA_RESOURCES = [
     to: "resource-monitor",
   },
 ] as const;
-export const LINUX_CAPTURE_EXTRA_RESOURCES = [
-  {
-    from: "desktop/main/prod-resources/hyprland-capture",
-    to: "hyprland-capture",
-  },
-  {
-    from: "desktop/main/prod-resources/kde-capture",
-    to: "kde-capture",
-  },
-  {
-    from: "desktop/main/gnome-extension",
-    to: "gnome-extension",
-    filter: gnomeCaptureBundle.files,
-  },
-] as const;
-export const LINUX_BROWSER_SECRET_EXTRA_RESOURCES = [
-  { from: "desktop/main/prod-resources/browser-secret", to: "browser-secret" },
-] as const;
-export const LINUX_REQUIRED_RESOURCE_EXECUTABLES = [
-  `resource-monitor/${resourceMonitorExecutableName("linux")}`,
-  "kde-capture/t3-kde-snap-shot",
-  "hyprland-capture/t3-hyprland-snap-shot",
-  "browser-secret/t3-browser-secret",
-] as const;
-export const MAC_APPLE_SPEECH_EXTRA_RESOURCES = [
-  { from: "desktop/main/prod-resources/apple-speech", to: "apple-speech" },
-] as const;
 
 export interface MacPasskeySigningConfiguration {
   readonly appId: string;
   readonly teamId: string;
-  readonly rpDomains: readonly string[];
   readonly provisioningProfilePath: string;
-}
-
-export const InvalidMacPasskeyRpDomainReason = Schema.Literals([
-  "empty",
-  "scheme-not-allowed",
-  "parse-failed",
-  "credentials-not-allowed",
-  "port-not-allowed",
-  "path-not-allowed",
-  "query-not-allowed",
-  "fragment-not-allowed",
-  "hostname-mismatch",
-]);
-export type InvalidMacPasskeyRpDomainReason = typeof InvalidMacPasskeyRpDomainReason.Type;
-
-export class InvalidMacPasskeyRpDomainError extends Schema.TaggedError<InvalidMacPasskeyRpDomainError>()(
-  "InvalidMacPasskeyRpDomainError",
-  {
-    reason: InvalidMacPasskeyRpDomainReason,
-    inputLength: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    cause: Schema.optionalKey(Schema.Defect()),
-  },
-) {
-  override get message(): string {
-    return `Invalid passkey RP domain (${this.reason}).`;
-  }
 }
 
 export class InvalidAppleTeamIdError extends Schema.TaggedError<InvalidAppleTeamIdError>()(
@@ -1222,86 +997,12 @@ export class MissingMacPasskeyProvisioningProfileError extends Schema.TaggedErro
   }
 }
 
-export class MissingMacPasskeyDomainConfigurationError extends Schema.TaggedError<MissingMacPasskeyDomainConfigurationError>()(
-  "MissingMacPasskeyDomainConfigurationError",
-  {},
-) {
-  override get message(): string {
-    return "T3CODE_CLERK_PUBLISHABLE_KEY or T3CODE_CLERK_PASSKEY_RP_DOMAINS is required for signed macOS passkey builds.";
-  }
-}
-
-export class InvalidMacPasskeyPublishableKeyError extends Schema.TaggedError<InvalidMacPasskeyPublishableKeyError>()(
-  "InvalidMacPasskeyPublishableKeyError",
-  {
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return "T3CODE_CLERK_PUBLISHABLE_KEY is invalid.";
-  }
-}
-
-export class MissingMacPasskeyRpDomainError extends Schema.TaggedError<MissingMacPasskeyRpDomainError>()(
-  "MissingMacPasskeyRpDomainError",
-  {},
-) {
-  override get message(): string {
-    return "At least one Clerk passkey RP domain is required.";
-  }
-}
-
 export const MacPasskeySigningConfigurationError = Schema.Union([
-  InvalidMacPasskeyRpDomainError,
   InvalidAppleTeamIdError,
   MissingMacPasskeyProvisioningProfileError,
-  MissingMacPasskeyDomainConfigurationError,
-  InvalidMacPasskeyPublishableKeyError,
-  MissingMacPasskeyRpDomainError,
 ]);
 export type MacPasskeySigningConfigurationError = typeof MacPasskeySigningConfigurationError.Type;
 export const isMacPasskeySigningConfigurationError = Schema.is(MacPasskeySigningConfigurationError);
-
-function normalizePasskeyRpDomain(value: string): string {
-  const normalized = value.trim().toLowerCase();
-  const inputLength = value.length;
-  if (normalized.length === 0) {
-    throw new InvalidMacPasskeyRpDomainError({ reason: "empty", inputLength });
-  }
-  if (/^[a-z][a-z\d+.-]*:\/\//u.test(normalized)) {
-    throw new InvalidMacPasskeyRpDomainError({
-      reason: "scheme-not-allowed",
-      inputLength,
-    });
-  }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(`https://${normalized}`);
-  } catch (cause) {
-    throw new InvalidMacPasskeyRpDomainError({ reason: "parse-failed", inputLength, cause });
-  }
-
-  let reason: InvalidMacPasskeyRpDomainReason | undefined;
-  if (parsed.username.length > 0 || parsed.password.length > 0) {
-    reason = "credentials-not-allowed";
-  } else if (parsed.port.length > 0) {
-    reason = "port-not-allowed";
-  } else if (parsed.pathname !== "/") {
-    reason = "path-not-allowed";
-  } else if (parsed.search.length > 0) {
-    reason = "query-not-allowed";
-  } else if (parsed.hash.length > 0) {
-    reason = "fragment-not-allowed";
-  } else if (parsed.host !== normalized) {
-    reason = "hostname-mismatch";
-  }
-  if (reason) {
-    throw new InvalidMacPasskeyRpDomainError({ reason, inputLength });
-  }
-
-  return parsed.hostname;
-}
 
 export function resolveMacPasskeySigningConfiguration(
   env: Readonly<Record<string, string | undefined>>,
@@ -1316,33 +1017,9 @@ export function resolveMacPasskeySigningConfiguration(
     throw new MissingMacPasskeyProvisioningProfileError();
   }
 
-  const configuredRpDomains = env.T3CODE_CLERK_PASSKEY_RP_DOMAINS?.trim();
-  let rpDomains: readonly string[];
-  if (configuredRpDomains) {
-    rpDomains = configuredRpDomains.split(",").map(normalizePasskeyRpDomain);
-  } else {
-    const publishableKey = env.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
-    if (!publishableKey) {
-      throw new MissingMacPasskeyDomainConfigurationError();
-    }
-    let hostname: string;
-    try {
-      hostname = clerkFrontendApiHostnameFromPublishableKey(publishableKey);
-    } catch (cause) {
-      throw new InvalidMacPasskeyPublishableKeyError({ cause });
-    }
-    rpDomains = [normalizePasskeyRpDomain(hostname)];
-  }
-
-  const uniqueRpDomains = [...new Set(rpDomains)];
-  if (uniqueRpDomains.length === 0) {
-    throw new MissingMacPasskeyRpDomainError();
-  }
-
   return {
     appId: DESKTOP_APP_ID,
     teamId,
-    rpDomains: uniqueRpDomains,
     provisioningProfilePath,
   };
 }
@@ -1405,9 +1082,6 @@ export function renderMacPasskeyEntitlements(
   configuration: MacPasskeySigningConfiguration,
   webAuthn: MacWebAuthnEntitlements,
 ): string {
-  const associatedDomains = configuration.rpDomains
-    .map((domain) => `      <string>webcredentials:${escapeXml(domain)}</string>`)
-    .join("\n");
   const keychainAccessGroups = webAuthn.touchIdKeychainAccessGroup
     ? `
     <key>keychain-access-groups</key>
@@ -1429,10 +1103,7 @@ export function renderMacPasskeyEntitlements(
     <string>${escapeXml(`${configuration.teamId}.${configuration.appId}`)}</string>
     <key>com.apple.developer.team-identifier</key>
     <string>${escapeXml(configuration.teamId)}</string>
-    <key>com.apple.developer.associated-domains</key>
-    <array>
-${associatedDomains}
-    </array>${keychainAccessGroups}${browserPasskeys}
+    ${keychainAccessGroups}${browserPasskeys}
     <key>com.apple.security.cs.allow-jit</key>
     <true/>
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
@@ -1472,16 +1143,11 @@ export function resolveFffNativeDependencies(
       architectures.map((architecture) => [`@ff-labs/fff-bin-win32-${architecture}`, version]),
     );
   }
-
-  // Linux builds link glibc, so a musl host cannot start them and never loads fff's musl binary.
-  return Object.fromEntries(
-    architectures.map((architecture) => [`@ff-labs/fff-bin-linux-${architecture}-gnu`, version]),
-  );
+  throw new Error("Unsupported desktop platform");
 }
 
-// macOS and Linux share one app.asar; stage the union of both bundles' external dependencies.
 export function resolveMergedStageDependencies(input: {
-  readonly platform: "mac" | "linux";
+  readonly platform: "mac";
   readonly serverDependencies: Record<string, string>;
   readonly desktopDependencies: Record<string, string>;
   readonly arch: typeof BuildArch.Type;
@@ -1511,38 +1177,15 @@ export const stageCursorSdkPlatformPackages = Effect.fn("stageCursorSdkPlatformP
   },
 );
 
-export interface ClerkPasskeyNativeArtifact {
+export interface KeyringNativeArtifact {
   readonly packageName: string;
   readonly binaryFileName: string;
-}
-
-export function resolveClerkPasskeyNativeArtifacts(
-  platform: typeof BuildPlatform.Type,
-  arch: typeof BuildArch.Type,
-): readonly ClerkPasskeyNativeArtifact[] {
-  const architectures = arch === "universal" ? (["arm64", "x64"] as const) : [arch];
-
-  if (platform === "mac") {
-    return architectures.map((architecture) => ({
-      packageName: `@clerk/electron-passkeys-darwin-${architecture}`,
-      binaryFileName: `electron-passkeys.darwin-${architecture}.node`,
-    }));
-  }
-
-  if (platform === "win") {
-    return architectures.map((architecture) => ({
-      packageName: `@clerk/electron-passkeys-win32-${architecture}-msvc`,
-      binaryFileName: `electron-passkeys.win32-${architecture}-msvc.node`,
-    }));
-  }
-
-  return [];
 }
 
 export function resolveKeyringNativeArtifacts(
   platform: typeof BuildPlatform.Type,
   arch: typeof BuildArch.Type,
-): readonly ClerkPasskeyNativeArtifact[] {
+): readonly KeyringNativeArtifact[] {
   const architectures = arch === "universal" ? (["arm64", "x64"] as const) : [arch];
 
   if (platform === "mac") {
@@ -1558,11 +1201,7 @@ export function resolveKeyringNativeArtifacts(
       binaryFileName: `keyring.win32-${architecture}-msvc.node`,
     }));
   }
-
-  return architectures.map((architecture) => ({
-    packageName: `@napi-rs/keyring-linux-${architecture}-gnu`,
-    binaryFileName: `keyring.linux-${architecture}-gnu.node`,
-  }));
+  throw new Error("Unsupported desktop platform");
 }
 
 export const assertStagedPathWithinStageDir = Effect.fn("assertStagedPathWithinStageDir")(
@@ -1621,87 +1260,6 @@ const stageKeyringNativeBinaries = Effect.fn("stageKeyringNativeBinaries")(funct
         }),
     });
     yield* fs.copyFile(sourcePath, path.join(packageDir, artifact.binaryFileName));
-  }
-});
-
-// Stage pnpm-nested Clerk binaries beside index.js so the loader finds them and electron-builder unpacks them.
-const stageClerkPasskeyNativeBinaries = Effect.fn("stageClerkPasskeyNativeBinaries")(function* (
-  stageAppDir: string,
-  platform: typeof BuildPlatform.Type,
-  arch: typeof BuildArch.Type,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const packageEntryPath = yield* fs.realPath(
-    path.join(stageAppDir, "node_modules", "@clerk", "electron-passkeys", "index.js"),
-  );
-  const packageDir = yield* assertStagedPathWithinStageDir(
-    stageAppDir,
-    path.dirname(packageEntryPath),
-    "stage Clerk passkey native binaries",
-  );
-  const packageRequire = NodeModule.createRequire(packageEntryPath);
-
-  for (const artifact of resolveClerkPasskeyNativeArtifacts(platform, arch)) {
-    const sourcePath = yield* Effect.try({
-      try: () => packageRequire.resolve(artifact.packageName),
-      catch: (cause) =>
-        new ClerkPasskeyNativePackageMissingError({
-          packageName: artifact.packageName,
-          binaryFileName: artifact.binaryFileName,
-          packageEntryPath,
-          platform,
-          arch,
-          cause,
-        }),
-    });
-    yield* fs.copyFile(sourcePath, path.join(packageDir, artifact.binaryFileName));
-  }
-});
-
-// ONNX ships every native binding in one package. Smart unpack would put foreign ELF files
-// next to the Linux app, and signing would pick up other architectures on macOS and Windows.
-export const pruneOnnxBindings = Effect.fn("pruneOnnxBindings")(function* (
-  stageDir: string,
-  platform: typeof BuildPlatform.Type,
-  arch: typeof BuildArch.Type,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const bin = yield* assertStagedPathWithinStageDir(
-    stageDir,
-    path.join(stageDir, "node_modules/onnxruntime-node/bin/napi-v6"),
-    "prune onnxruntime-node bindings",
-  );
-  const { os, cpu } = createStageWorkspaceConfig({ platform, arch }).supportedArchitectures;
-  for (const system of yield* fs.readDirectory(bin)) {
-    const dir = path.join(bin, system);
-    if (!os.includes(system)) {
-      yield* fs.remove(dir, { recursive: true });
-      continue;
-    }
-    for (const machine of yield* fs.readDirectory(dir)) {
-      const machineDir = path.join(dir, machine);
-      if (!cpu.includes(machine)) {
-        yield* fs.remove(machineDir, { recursive: true });
-      } else if (system === "darwin") {
-        // The binding loads @rpath/libonnxruntime.1.dylib. The npm package ships the same bytes
-        // under the full version too, and signing both turns them into distinct binaries.
-        const staged = yield* assertStagedPathWithinStageDir(
-          stageDir,
-          machineDir,
-          "prune ONNX dylib",
-        );
-        const library = path.join(staged, "libonnxruntime.1.dylib");
-        if ((yield* fs.exists(library)) && (yield* fs.realPath(library)) === library) {
-          for (const file of yield* fs.readDirectory(staged)) {
-            if (/^libonnxruntime\.1\.\d+\.\d+\.dylib$/.test(file)) {
-              yield* fs.remove(path.join(staged, file));
-            }
-          }
-        }
-      }
-    }
   }
 });
 
@@ -1770,20 +1328,12 @@ export function createStageWorkspaceConfig(input: {
   readonly overrides?: Record<string, string>;
 }): StageWorkspaceConfig {
   const { platform, arch, allowBuilds, patchedDependencies, overrides } = input;
-  const hostOs = platform === "mac" ? "darwin" : platform === "win" ? "win32" : "linux";
+  const hostOs = platform === "mac" ? "darwin" : "win32";
   const hostCpu = arch === "universal" ? ["arm64", "x64"] : [arch];
-  // Linux AppImages require glibc native optional dependencies; tell pnpm explicitly.
-  const supportedArchitectures =
-    platform === "linux"
-      ? {
-          os: [hostOs],
-          cpu: hostCpu,
-          libc: ["glibc"],
-        }
-      : {
-          os: [hostOs],
-          cpu: hostCpu,
-        };
+  const supportedArchitectures = {
+    os: [hostOs],
+    cpu: hostCpu,
+  };
 
   return {
     // Staging mutates installed packages in place; never link into a shared global virtual store.
@@ -1840,7 +1390,6 @@ const BuildEnvConfig = Config.all({
   verbose: Config.Boolean("T3CODE_DESKTOP_VERBOSE").pipe(Config.withDefault(false)),
   mockUpdates: Config.Boolean("T3CODE_DESKTOP_MOCK_UPDATES").pipe(Config.withDefault(false)),
   mockUpdateServerPort: Config.String("T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(Config.option),
-  wslRuntime: Config.String("T3CODE_DESKTOP_WSL_RUNTIME").pipe(Config.option),
 });
 
 const MockUpdateServerPortSchema = Schema.NumberFromString.check(
@@ -1895,6 +1444,9 @@ export const resolveBuildOptions = Effect.fn("resolveBuildOptions")(function* (
   }
 
   const target = mergeOptions(input.target, env.target, PLATFORM_CONFIG[platform].defaultTarget);
+  if (target !== "dir" && target !== PLATFORM_CONFIG[platform].defaultTarget) {
+    return yield* Effect.die(new Error("Unsupported P3 desktop target for " + platform));
+  }
   const defaultArch = yield* getDefaultArch(platform);
   const arch = mergeOptions(input.arch, env.arch, defaultArch);
   const supportedArchitectures = PLATFORM_CONFIG[platform].archChoices;
@@ -1931,9 +1483,6 @@ export const resolveBuildOptions = Effect.fn("resolveBuildOptions")(function* (
           ),
         ));
 
-  const wslRuntime =
-    Option.getOrUndefined(input.wslRuntime) ?? Option.getOrUndefined(env.wslRuntime);
-
   return {
     platform,
     target,
@@ -1946,7 +1495,6 @@ export const resolveBuildOptions = Effect.fn("resolveBuildOptions")(function* (
     verbose,
     mockUpdates,
     mockUpdateServerPort,
-    wslRuntime,
   } satisfies ResolvedBuildOptions;
 });
 
@@ -2108,46 +1656,6 @@ const rustTargetIsInstalled = Effect.fn("rustTargetIsInstalled")(function* (targ
   return entries.some((entry) => entry.startsWith("libstd-") && entry.endsWith(".rlib"));
 });
 
-export const preflightLinuxDesktopBuild = Effect.fn("preflightLinuxDesktopBuild")(function* (
-  arch: typeof BuildArch.Type = "x64",
-) {
-  const reuseResourceMonitor = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
-    Config.withDefault(false),
-  );
-  const reuseCaptureHelpers = yield* Config.Boolean(
-    "T3CODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS",
-  ).pipe(Config.withDefault(false));
-  const needsRust = !reuseResourceMonitor || !reuseCaptureHelpers;
-  const rustTarget = resolveResourceMonitorRustTargets("linux", arch)[0]!;
-
-  const checks = yield* Effect.all(
-    {
-      cargo: needsRust
-        ? desktopBuildProbeSucceeds(ChildProcess.make("cargo", ["--version"]), "cargo")
-        : Effect.succeed(true),
-      "rust-target": needsRust ? rustTargetIsInstalled(rustTarget) : Effect.succeed(true),
-      cc: desktopBuildProbeSucceeds(ChildProcess.make("cc", ["--version"]), "cc"),
-      make: desktopBuildProbeSucceeds(ChildProcess.make("make", ["--version"]), "make"),
-      libsecret: desktopBuildProbeSucceeds(
-        ChildProcess.make("pkg-config", ["--exists", "libsecret-1"]),
-        "libsecret",
-      ),
-      imagemagick: Effect.all([
-        desktopBuildProbeSucceeds(ChildProcess.make("magick", ["-version"]), "magick"),
-        desktopBuildProbeSucceeds(ChildProcess.make("convert", ["-version"]), "convert"),
-      ]).pipe(Effect.map(([magick, convert]) => magick || convert)),
-    },
-    { concurrency: "unbounded" },
-  );
-  const missing = LINUX_DESKTOP_BUILD_PREREQUISITES.filter(
-    (requirement) => !checks[requirement.id],
-  ).map((requirement) => requirement.id);
-
-  if (missing.length > 0) {
-    return yield* new LinuxDesktopBuildPrerequisitesMissingError({ missing, rustTarget });
-  }
-});
-
 export const preflightMacDesktopBuild = Effect.fn("preflightMacDesktopBuild")(function* (
   arch: typeof BuildArch.Type,
 ) {
@@ -2207,7 +1715,7 @@ function windowsVswherePrerequisiteScript(arch: typeof BuildArch.Type): string {
 }
 
 export const preflightWindowsDesktopBuild = Effect.fn("preflightWindowsDesktopBuild")(
-  function* (input: { readonly arch: typeof BuildArch.Type; readonly bundlesWslRuntime: boolean }) {
+  function* (input: { readonly arch: typeof BuildArch.Type }) {
     const rustTarget = resolveResourceMonitorRustTargets("win", input.arch)[0]!;
     const reuseResourceMonitor = yield* Config.Boolean(
       "T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR",
@@ -2234,9 +1742,6 @@ export const preflightWindowsDesktopBuild = Effect.fn("preflightWindowsDesktopBu
               ]),
               "Visual Studio Build Tools",
             ),
-        tar: input.bundlesWslRuntime
-          ? desktopBuildProbeSucceeds(ChildProcess.make("tar.exe", ["--version"]), "tar")
-          : Effect.succeed(true),
       },
       { concurrency: "unbounded" },
     );
@@ -2482,68 +1987,6 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
   },
 );
 
-export const stageLinuxCaptureHelper = Effect.fn("stageLinuxCaptureHelper")(function* (input: {
-  readonly backend: "kde" | "hyprland";
-  readonly repoRoot: string;
-  readonly stageResourcesDir: string;
-  readonly arch: typeof BuildArch.Type;
-  readonly verbose: boolean;
-}) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const [rustTarget] = resolveResourceMonitorRustTargets("linux", input.arch);
-  // CI skips Rust on helper-cache hits; allow reuse without rebuilding.
-  const reuseHelpers = yield* Config.Boolean("T3CODE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
-    Config.withDefault(false),
-  );
-  const binaryPath = path.join(
-    input.repoRoot,
-    `native/${input.backend}-snap-shot/target`,
-    rustTarget!,
-    `release/t3-${input.backend}-snap-shot`,
-  );
-  if (!reuseHelpers) {
-    const spawnCommand = yield* resolveSpawnCommand("cargo", [
-      "build",
-      "--locked",
-      "--release",
-      "--manifest-path",
-      path.join(input.repoRoot, `native/${input.backend}-snap-shot/Cargo.toml`),
-      "--target",
-      rustTarget!,
-    ]);
-    yield* runCommand(
-      ChildProcess.make(spawnCommand.command, spawnCommand.args, {
-        cwd: input.repoRoot,
-        shell: spawnCommand.shell,
-      }),
-      {
-        label: `cargo build ${input.backend} capture helper (${rustTarget})`,
-        verbose: input.verbose,
-      },
-    );
-  } else if (!(yield* fs.exists(binaryPath))) {
-    return yield* new ResourceMonitorBuildOutputMissingError({
-      binaryPath,
-      rustTarget: rustTarget!,
-      platform: "linux",
-      arch: input.arch,
-    });
-  }
-  const destination = path.join(input.stageResourcesDir, `${input.backend}-capture`);
-  yield* fs.makeDirectory(destination, { recursive: true });
-  const executable = path.join(destination, `t3-${input.backend}-snap-shot`);
-  yield* fs.copyFile(binaryPath, executable);
-  yield* fs.chmod(executable, 0o755);
-  if (input.backend === "hyprland") {
-    // The official protocol XML includes the BSD notices required with binary distribution.
-    yield* fs.copy(
-      path.join(input.repoRoot, "native/hyprland-snap-shot/protocols"),
-      path.join(destination, "protocols"),
-    );
-  }
-});
-
 export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* (input: {
   readonly repoRoot: string;
   readonly stageResourcesDir: string;
@@ -2625,61 +2068,6 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   if (input.platform !== "win") {
     yield* fs.chmod(destinationPath, 0o755);
   }
-});
-
-export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
-  readonly repoRoot: string;
-  readonly stageResourcesDir: string;
-  readonly platform: typeof BuildPlatform.Type;
-  readonly arch: typeof BuildArch.Type;
-  readonly verbose: boolean;
-}) {
-  if (input.platform !== "linux") return;
-  // The helper links host libsecret and only builds on Linux; reject cross-host packaging that would silently omit it.
-  const hostPlatform = yield* HostProcess.Platform;
-  if (hostPlatform !== "linux") {
-    return yield* new LinuxBrowserSecretHostError({ hostPlatform });
-  }
-  const path = yield* Path.Path;
-  yield* runCommand(
-    ChildProcess.make(
-      "node",
-      [
-        path.join(input.repoRoot, "desktop/main/scripts/build-browser-secret.mjs"),
-        "--arch",
-        input.arch === "arm64" ? "arm64" : "x64",
-        "--output",
-        path.join(input.stageResourcesDir, "browser-secret", "t3-browser-secret"),
-      ],
-      { cwd: input.repoRoot },
-    ),
-    { label: "build Linux browser secret helper", verbose: input.verbose },
-  );
-});
-
-export const stageAppleSpeech = Effect.fn("stageAppleSpeech")(function* (input: {
-  readonly repoRoot: string;
-  readonly stageResourcesDir: string;
-  readonly platform: typeof BuildPlatform.Type;
-  readonly arch: typeof BuildArch.Type;
-  readonly verbose: boolean;
-}) {
-  if (input.platform !== "mac") return;
-  const path = yield* Path.Path;
-  yield* runCommand(
-    ChildProcess.make(
-      "node",
-      [
-        path.join(input.repoRoot, "desktop/main/scripts/build-apple-speech.mjs"),
-        "--arch",
-        input.arch,
-        "--output",
-        path.join(input.stageResourcesDir, "apple-speech", "t3-apple-speech"),
-      ],
-      { cwd: input.repoRoot },
-    ),
-    { label: "build macOS Apple Speech helper", verbose: input.verbose },
-  );
 });
 
 const generateMacIconSet = Effect.fn("build-desktop-artifact.generateMacIconSet")(function* (
@@ -2779,69 +2167,6 @@ export const stageDesktopDmgBackground = Effect.fn("stageDesktopDmgBackground")(
   }
 });
 
-const stageLinuxIcons = Effect.fn("build-desktop-artifact.stageLinuxIcons")(function* (
-  stageResourcesDir: string,
-  sourcePng: string,
-  verbose: boolean,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  if (!(yield* fs.exists(sourcePng))) {
-    return yield* new DesktopIconSourceMissingError({
-      platform: "linux",
-      sourcePath: sourcePng,
-    });
-  }
-
-  const iconPath = path.join(stageResourcesDir, "icon.png");
-  yield* fs.copyFile(sourcePng, iconPath);
-
-  const iconsDir = path.join(stageResourcesDir, "icons");
-  yield* fs.makeDirectory(iconsDir, { recursive: true });
-  for (const iconSize of LINUX_ICON_SIZES) {
-    yield* stageLinuxIconSize(
-      sourcePng,
-      path.join(iconsDir, `${iconSize}x${iconSize}.png`),
-      iconSize,
-      verbose,
-    );
-  }
-});
-
-export function stageLinuxIconSize(
-  sourcePng: string,
-  targetPng: string,
-  iconSize: number,
-  verbose: boolean,
-) {
-  const resize = (command: string) =>
-    runCommand(
-      ChildProcess.make(command, [sourcePng, "-resize", `${iconSize}x${iconSize}`, targetPng]),
-      { label: `${command} linux icon ${iconSize}x${iconSize}`, verbose },
-    );
-
-  return resize("magick").pipe(
-    Effect.catch((primaryCause) =>
-      resize("convert").pipe(
-        Effect.mapError(
-          (fallbackCause) =>
-            new LinuxIconResizeError({
-              operation: "resize",
-              iconSize,
-              primaryTool: "magick",
-              fallbackTool: "convert",
-              cause: new AggregateError(
-                [primaryCause, fallbackCause],
-                "Both Linux icon resize tool attempts failed.",
-                { cause: primaryCause },
-              ),
-            }),
-        ),
-      ),
-    ),
-  );
-}
-
 const stageWindowsIcons = Effect.fn("build-desktop-artifact.stageWindowsIcons")(function* (
   stageResourcesDir: string,
   sourceIco: string,
@@ -2922,14 +2247,12 @@ export function resolveDesktopBuildIconAssets(version: string): DesktopBuildIcon
   if (resolveDesktopUpdateChannel(version) === "nightly") {
     return {
       macIconPng: BRAND_ASSET_PATHS.nightlyMacIconPng,
-      linuxIconPng: BRAND_ASSET_PATHS.nightlyLinuxIconPng,
       windowsIconIco: BRAND_ASSET_PATHS.nightlyWindowsIconIco,
     };
   }
 
   return {
     macIconPng: BRAND_ASSET_PATHS.productionMacIconPng,
-    linuxIconPng: BRAND_ASSET_PATHS.productionLinuxIconPng,
     windowsIconIco: BRAND_ASSET_PATHS.productionWindowsIconIco,
   };
 }
@@ -2964,7 +2287,6 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         readonly provisioningProfilePath: string;
       }
     | undefined,
-  wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
   officeUnpack: readonly string[] = [],
 ) {
@@ -2983,11 +2305,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     },
     files: [
       ...DESKTOP_FILE_EXCLUSIONS,
-      ...(platform === "mac"
-        ? resolveMacFileExclusions(arch)
-        : platform === "linux"
-          ? LINUX_FILE_EXCLUSIONS
-          : []),
+      ...(platform === "mac" ? resolveMacFileExclusions(arch) : []),
     ],
     directories: {
       buildResources: "desktop/main/resources",
@@ -3006,11 +2324,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         }),
     extraResources: [
       ...DESKTOP_EXTRA_RESOURCES,
-      ...(platform === "linux" ? LINUX_CAPTURE_EXTRA_RESOURCES : []),
-      ...(platform === "linux" ? LINUX_BROWSER_SECRET_EXTRA_RESOURCES : []),
-      ...(platform === "mac" ? MAC_APPLE_SPEECH_EXTRA_RESOURCES : []),
+
       ...(platform === "win" ? WINDOWS_SERVER_EXTRA_RESOURCES : []),
-      ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };
   const updateChannel = resolveDesktopUpdateChannel(version);
@@ -3056,8 +2371,6 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           "P3 Code lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
           "P3 Code lets commands run by terminals and coding agents control other apps.",
-        NSSpeechRecognitionUsageDescription:
-          "P3 Code transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -3109,55 +2422,6 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     };
   }
 
-  if (platform === "linux") {
-    // Pin the static AppImage runtime so hosts with only FUSE 3 do not need libfuse2.
-    buildConfig.toolsets = { appimage: "1.0.3" };
-    const path = yield* Path.Path;
-    const repoRoot = yield* RepoRoot;
-    buildConfig.afterPack = path.join(repoRoot, "scripts/linux-after-pack.ts");
-    buildConfig.linux = {
-      target: target === "AppImage" ? [target, "deb"] : [target],
-      executableName: "t3code",
-      icon: "icons",
-      category: "Development",
-      synopsis: "Desktop GUI for coding agents",
-      maintainer: "T3 Tools <hello@t3.codes>",
-      protocols: [
-        {
-          name: "P3 Code",
-          schemes: ["p3code", "p3code-dev"],
-        },
-      ],
-      desktop: {
-        entry: {
-          // Match Electron's WM_CLASS from setDesktopName so docks use this launcher.
-          StartupWMClass: "com.t3tools.T3Code",
-        },
-      },
-    };
-    buildConfig.deb = {
-      // FPM runs outside the staged app directory, so source paths must be absolute.
-      fpm: [
-        `${path.join(repoRoot, "desktop/main/resources/linux/com.t3tools.t3code.metainfo.xml")}=/usr/share/metainfo/com.t3tools.t3code.metainfo.xml`,
-        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/t3code/copyright`,
-      ],
-      // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
-      depends: [
-        "libasound2t64 | libasound2",
-        "libatspi2.0-0t64 | libatspi2.0-0",
-        "libgbm1",
-        "libgtk-3-0t64 | libgtk-3-0",
-        "libnotify4",
-        "libnss3",
-        "libsecret-1-0",
-        "libuuid1",
-        "libxss1",
-        "libxtst6",
-        "xdg-utils",
-      ],
-    };
-  }
-
   if (platform === "win") {
     buildConfig.npmRebuild = false;
     buildConfig.nsis = {
@@ -3204,53 +2468,12 @@ const assertPlatformBuildResources = Effect.fn("assertPlatformBuildResources")(f
     return;
   }
 
-  if (platform === "linux") {
-    yield* stageLinuxIcons(stageResourcesDir, iconAssets.linuxIconPng, verbose);
-    return;
-  }
-
   if (platform === "win") {
     yield* stageWindowsIcons(stageResourcesDir, iconAssets.windowsIconIco);
   }
 });
 
 // The digest verifies extraction and names the cache; hash the exact archive bytes that ship.
-export const stageWslRuntimeArchive = Effect.fn("stageWslRuntimeArchive")(function* (input: {
-  readonly sourceArchivePath: string;
-  readonly archivePath: string;
-  readonly hashPath: string;
-}) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const sourceExists = yield* fs
-    .exists(input.sourceArchivePath)
-    .pipe(Effect.orElseSucceed(() => false));
-  if (!sourceExists) {
-    return yield* new WslRuntimeArchiveMissingError({ archivePath: input.sourceArchivePath });
-  }
-  yield* fs.makeDirectory(path.dirname(input.archivePath), { recursive: true });
-  yield* fs.copyFile(input.sourceArchivePath, input.archivePath);
-  const hash = NodeCrypto.createHash("sha256");
-  yield* fs
-    .stream(input.archivePath)
-    .pipe(Stream.runForEach((chunk) => Effect.sync(() => hash.update(chunk))));
-  const digest = hash.digest("hex");
-  yield* fs.writeFileString(input.hashPath, `${digest}\n`);
-  yield* Effect.log(
-    `[desktop-artifact] Staged WSL runtime archive at ${input.archivePath} (${digest}).`,
-  );
-});
-
-// A version here would change every tar header, so each Windows update would download the whole
-// archive again. Installers strip this directory. WSL uses the Windows host's architecture.
-export const wslRuntimeArchiveStem = (arch: typeof BuildArch.Type): string => `t3-linux-${arch}`;
-
-export const parseWslRuntimeArchiveMembers = (listing: string): ReadonlyArray<string> =>
-  listing
-    .split(/\r?\n/)
-    .map((member) => member.replace(/^\.\//, "").replace(/\/$/, ""))
-    .filter((member) => member.length > 0);
-
 export const packWindowsServerAsar = Effect.fn("packWindowsServerAsar")(function* (input: {
   readonly sourceDir: string;
   readonly asarPath: string;
@@ -3502,7 +2725,6 @@ export const stageWindowsServerSidecar = Effect.fn("stageWindowsServerSidecar")(
     { label: "vp install --prod (server sidecar)", verbose: input.verbose },
   );
 
-  yield* pruneOnnxBindings(serverStageDir, "win", input.arch);
   yield* pruneCursorSdkBuilds(serverStageDir);
   yield* bundleWindowsUndici(serverStageDir, input.asarPath);
   yield* Effect.log("[desktop-artifact] Packing server.asar...");
@@ -3671,7 +2893,6 @@ export const validateWindowsPackagedPayload = Effect.fn(
   readonly stageDistDir: string;
   readonly appExecutableName: string;
   readonly targetArch: typeof BuildArch.Type;
-  readonly expectWslRuntime?: boolean;
   readonly fileLimit?: number;
   readonly verbose?: boolean;
 }) {
@@ -3768,104 +2989,6 @@ export const validateWindowsPackagedPayload = Effect.fn(
     });
   }
 
-  const wslArchivePath = path.join(resourcesDir, WSL_RUNTIME_ARCHIVE_NAME);
-  const wslArchiveHashPath = path.join(resourcesDir, WSL_RUNTIME_ARCHIVE_HASH_NAME);
-  const [hasWslArchive, hasWslArchiveHash] = yield* Effect.all([
-    isFile(wslArchivePath),
-    isFile(wslArchiveHashPath),
-  ]);
-  if (input.expectWslRuntime === true && (!hasWslArchive || !hasWslArchiveHash)) {
-    return yield* new WindowsPackagedPayloadValidationError({
-      reason: "wsl-runtime-missing",
-      packagedAppDir,
-      missingFiles: [
-        ...(hasWslArchive ? [] : [WSL_RUNTIME_ARCHIVE_NAME]),
-        ...(hasWslArchiveHash ? [] : [WSL_RUNTIME_ARCHIVE_HASH_NAME]),
-      ],
-    });
-  }
-  if (hasWslArchive !== hasWslArchiveHash) {
-    return yield* new WindowsPackagedPayloadValidationError({
-      reason: "wsl-runtime-missing",
-      packagedAppDir,
-      missingFiles: [hasWslArchive ? WSL_RUNTIME_ARCHIVE_HASH_NAME : WSL_RUNTIME_ARCHIVE_NAME],
-    });
-  }
-  if (hasWslArchive && hasWslArchiveHash) {
-    const invalidWslRuntime = (cause: unknown) =>
-      new WindowsPackagedPayloadValidationError({
-        reason: "wsl-runtime-invalid",
-        packagedAppDir,
-        cause,
-      });
-    const recordedHash = yield* fs
-      .readFileString(wslArchiveHashPath)
-      .pipe(Effect.mapError(invalidWslRuntime));
-    const expectedHash = recordedHash.trim().toLowerCase();
-    if (!/^[0-9a-f]{64}$/.test(expectedHash)) {
-      return yield* invalidWslRuntime(new Error("invalid WSL runtime SHA-256 sidecar"));
-    }
-    const archiveHash = NodeCrypto.createHash("sha256");
-    yield* fs.stream(wslArchivePath).pipe(
-      Stream.runForEach((chunk) => Effect.sync(() => archiveHash.update(chunk))),
-      Effect.mapError(invalidWslRuntime),
-    );
-    const actualHash = archiveHash.digest("hex");
-    if (actualHash !== expectedHash) {
-      return yield* invalidWslRuntime(
-        new Error(`WSL runtime SHA-256 mismatch: expected ${expectedHash}, got ${actualHash}`),
-      );
-    }
-
-    const listing = yield* spawnAndCollectOutput(
-      ChildProcess.make("tar", ["-tzf", WSL_RUNTIME_ARCHIVE_NAME], {
-        cwd: resourcesDir,
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "pipe",
-      }),
-    ).pipe(Effect.mapError(invalidWslRuntime));
-    if (listing.exitCode !== 0) {
-      return yield* invalidWslRuntime(
-        new Error(`tar could not list WSL runtime archive: ${listing.stderr.trim()}`),
-      );
-    }
-    const members = parseWslRuntimeArchiveMembers(listing.stdout);
-    // The WSL installer finds t3 under the archive's single stem-named directory.
-    const stem = wslRuntimeArchiveStem(input.targetArch);
-    const topLevel = new Set(members.map((member) => member.split("/")[0]));
-    if (topLevel.size !== 1 || !topLevel.has(stem)) {
-      return yield* invalidWslRuntime(
-        new Error(
-          `WSL runtime archive must contain a single top-level directory ${stem}, found ${[...topLevel].join(", ") || "nothing"}`,
-        ),
-      );
-    }
-    const requiredMembers = [`${stem}/t3`, `${stem}/client`, `${stem}/node_modules`];
-    const missingMembers = requiredMembers.filter((member) => !members.includes(member));
-    const ptyCandidates = [
-      `${stem}/node_modules/node-pty/build/Release/pty.node`,
-      `${stem}/node_modules/node-pty/prebuilds/linux-${input.targetArch}/pty.node`,
-    ];
-    if (!ptyCandidates.some((member) => members.includes(member))) {
-      missingMembers.push(...ptyCandidates);
-    }
-    if (missingMembers.length > 0) {
-      return yield* new WindowsPackagedPayloadValidationError({
-        reason: "wsl-runtime-invalid",
-        packagedAppDir,
-        missingFiles: missingMembers,
-        cause: new Error("WSL runtime archive is not a Linux CLI release archive"),
-      });
-    }
-    const bundleEntry = members.find((member) => member.endsWith("/bin.mjs"));
-    if (bundleEntry !== undefined) {
-      return yield* invalidWslRuntime(
-        new Error(`WSL runtime archive contains a server bundle entry ${bundleEntry}`),
-      );
-    }
-  }
-
   const fileCount = yield* countPayloadFiles(packagedAppDir);
   if (fileCount > fileLimit) {
     return yield* new WindowsPackagedPayloadValidationError({
@@ -3925,144 +3048,6 @@ export const validateMacPackagedPayload = Effect.fn("desktopArtifact.validateMac
   },
 );
 
-export class LinuxPackagedAppMissingError extends Schema.TaggedError<LinuxPackagedAppMissingError>()(
-  "LinuxPackagedAppMissingError",
-  { stageDistDir: Schema.String },
-) {
-  override get message(): string {
-    return `Expected electron-builder to leave resources/app.asar under ${this.stageDistDir}/linux*-unpacked.`;
-  }
-}
-
-export class LinuxPackagedPayloadValidationError extends Schema.TaggedError<LinuxPackagedPayloadValidationError>()(
-  "LinuxPackagedPayloadValidationError",
-  {
-    packagedAppDir: Schema.String,
-    targetArch: Schema.String,
-    missingFiles: Schema.Array(Schema.String),
-    wrongArchitectureFiles: Schema.Array(Schema.String),
-    cause: Schema.optionalKey(Schema.Defect()),
-  },
-) {
-  override get message(): string {
-    const problems = [
-      ...this.missingFiles.map((file) => `missing ${file}`),
-      ...this.wrongArchitectureFiles.map((file) => `not built for ${this.targetArch}: ${file}`),
-    ];
-    return problems.length === 0
-      ? `Linux packaged payload at ${this.packagedAppDir} could not be validated.`
-      : `Linux packaged payload at ${this.packagedAppDir} is invalid:\n  ${problems.join("\n  ")}`;
-  }
-}
-
-const LINUX_ELF_MACHINES = { x64: 0x3e, arm64: 0xb7 } as const;
-
-/** Returns ELF e_machine, or undefined when the file is not ELF. */
-const readElfMachine = Effect.fn("desktopArtifact.readElfMachine")(function* (filePath: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const header = yield* Effect.scoped(
-    fs.open(filePath).pipe(Effect.flatMap((file) => file.readAlloc(20))),
-  );
-  if (Option.isNone(header)) return undefined;
-  const bytes = header.value;
-  if (
-    bytes.length < 20 ||
-    bytes[0] !== 0x7f ||
-    bytes[1] !== 0x45 ||
-    bytes[2] !== 0x4c ||
-    bytes[3] !== 0x46
-  ) {
-    return undefined;
-  }
-  // EI_DATA 2 is big-endian.
-  return bytes[5] === 2 ? (bytes[18]! << 8) | bytes[19]! : bytes[18]! | (bytes[19]! << 8);
-});
-
-export const validateLinuxPackagedPayload = Effect.fn(
-  "desktopArtifact.validateLinuxPackagedPayload",
-)(function* (input: { readonly stageDistDir: string; readonly verbose?: boolean }) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const hostArch = yield* HostProcess.Architecture;
-  const appDirs = (yield* fs.readDirectory(input.stageDistDir)).filter(
-    (entry) => entry.startsWith("linux") && entry.endsWith("-unpacked"),
-  );
-  if (appDirs.length === 0) {
-    return yield* new LinuxPackagedAppMissingError({ stageDistDir: input.stageDistDir });
-  }
-  for (const appDir of appDirs) {
-    const packagedAppDir = path.join(input.stageDistDir, appDir);
-    // electron-builder names the x64 output linux-unpacked and others linux-<arch>-unpacked.
-    const targetArch =
-      appDir === "linux-unpacked" ? "x64" : appDir.slice("linux-".length, -"-unpacked".length);
-    const expectedMachine =
-      targetArch === "x64" || targetArch === "arm64" ? LINUX_ELF_MACHINES[targetArch] : undefined;
-    const resourcesDir = path.join(packagedAppDir, "resources");
-    const asarPath = path.join(resourcesDir, "app.asar");
-    const invalid = (fields: {
-      readonly missingFiles?: readonly string[];
-      readonly wrongArchitectureFiles?: readonly string[];
-      readonly cause?: unknown;
-    }) =>
-      new LinuxPackagedPayloadValidationError({
-        packagedAppDir,
-        targetArch,
-        missingFiles: fields.missingFiles ?? [],
-        wrongArchitectureFiles: fields.wrongArchitectureFiles ?? [],
-        ...(fields.cause === undefined ? {} : { cause: fields.cause }),
-      });
-    if (expectedMachine === undefined) {
-      return yield* invalid({ cause: new Error(`Unsupported Linux architecture ${targetArch}`) });
-    }
-
-    const unpackedFiles = yield* Effect.try({
-      try: () => collectUnpackedAsarFiles(getRawHeader(asarPath).header),
-      catch: (cause) => invalid({ cause }),
-    });
-    const missingFiles: string[] = [];
-    const wrongArchitectureFiles: string[] = [];
-    const checkFile = Effect.fn(function* (relativePath: string, mustBeElf: boolean) {
-      const filePath = path.join(resourcesDir, ...relativePath.split("/"));
-      const stat = yield* fs.stat(filePath).pipe(Effect.orElseSucceed(() => null));
-      if (stat?.type !== "File") {
-        missingFiles.push(relativePath);
-        return;
-      }
-      const machine = yield* readElfMachine(filePath).pipe(
-        Effect.mapError((cause) => invalid({ cause })),
-      );
-      if (machine === undefined ? !mustBeElf : machine === expectedMachine) return;
-      // node-gyp-build picks prebuilds/<platform>-<arch>/ at runtime, so packages ship every arch's.
-      const machineArch = Object.entries(LINUX_ELF_MACHINES).find(([, m]) => m === machine)?.[0];
-      if (machineArch !== undefined && relativePath.includes(`/prebuilds/linux-${machineArch}/`)) {
-        return;
-      }
-      wrongArchitectureFiles.push(relativePath);
-    });
-    for (const unpackedFile of unpackedFiles) {
-      yield* checkFile(`app.asar.unpacked/${unpackedFile}`, false);
-    }
-    for (const helper of LINUX_REQUIRED_RESOURCE_EXECUTABLES) {
-      yield* checkFile(helper, true);
-    }
-    if (missingFiles.length > 0 || wrongArchitectureFiles.length > 0) {
-      return yield* invalid({ missingFiles, wrongArchitectureFiles });
-    }
-
-    // The probe runs the server on the host Node, which cannot load another arch's natives.
-    if (targetArch === hostArch) {
-      yield* verifyPackagedBundleIsSelfContained({ asarPath, verbose: input.verbose ?? false });
-    } else {
-      yield* Effect.log(
-        `[desktop-artifact] Skipped the bundle self-check for ${targetArch} on a ${hostArch} host.`,
-      );
-    }
-  }
-  yield* Effect.log(
-    `[desktop-artifact] Validated Linux payload (${String(appDirs.length)} app bundle(s)).`,
-  );
-});
-
 const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(function* (
   options: ResolvedBuildOptions,
 ) {
@@ -4070,19 +3055,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
   const hostPlatform = yield* HostProcess.Platform;
-  if (hostPlatform === "linux" && options.platform === "linux") {
-    yield* preflightLinuxDesktopBuild(options.arch);
-  }
   if (hostPlatform === "darwin" && options.platform === "mac") {
     yield* preflightMacDesktopBuild(options.arch);
   }
   if (hostPlatform === "win32" && options.platform === "win") {
     yield* preflightWindowsDesktopBuild({
       arch: options.arch,
-      bundlesWslRuntime: bundlesWslRuntime({
-        platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
-      }),
     });
   }
   const workspaceConfig = yield* readWorkspaceConfig();
@@ -4244,16 +3222,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   yield* Effect.log("[desktop-artifact] Staging release app...");
   yield* fs.copy(distDirs.desktopDist, path.join(stageAppDir, "desktop/main/dist-electron"));
   yield* fs.copy(distDirs.desktopResources, stageResourcesDir);
-  if (options.platform === "linux") {
-    const extensionDir = path.join(stageAppDir, "desktop/main/gnome-extension");
-    yield* fs.makeDirectory(extensionDir, { recursive: true });
-    for (const file of gnomeCaptureBundle.files) {
-      yield* fs.copyFile(
-        path.join(repoRoot, "desktop/main/gnome-extension", file),
-        path.join(extensionDir, file),
-      );
-    }
-  }
   if (options.platform === "mac" && options.target === "dmg") {
     yield* stageDesktopDmgBackground(
       stageResourcesDir,
@@ -4271,43 +3239,17 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
-  if (options.platform === "linux") {
-    for (const backend of ["kde", "hyprland"] as const)
-      yield* stageLinuxCaptureHelper({
-        backend,
-        repoRoot,
-        stageResourcesDir,
-        arch: options.arch,
-        verbose: options.verbose,
-      });
-  }
-  yield* stageBrowserSecret({
-    repoRoot,
-    stageResourcesDir,
-    platform: options.platform,
-    arch: options.arch,
-    verbose: options.verbose,
-  });
-  yield* stageAppleSpeech({
-    repoRoot,
-    stageResourcesDir,
-    platform: options.platform,
-    arch: options.arch,
-    verbose: options.verbose,
-  });
 
   yield* assertPlatformBuildResources(
     options.platform,
     stageResourcesDir,
     {
       macIconPng: path.join(repoRoot, iconAssets.macIconPng),
-      linuxIconPng: path.join(repoRoot, iconAssets.linuxIconPng),
       windowsIconIco: path.join(repoRoot, iconAssets.windowsIconIco),
     },
     options.verbose,
   );
 
-  // electron-builder is filtering out stageResourcesDir directory in the AppImage for production
   const stageProdResourcesDir = path.join(stageAppDir, "desktop/main/prod-resources");
   yield* fs.copy(stageResourcesDir, stageProdResourcesDir);
 
@@ -4396,7 +3338,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
             provisioningProfilePath: macPasskeySigning.provisioningProfilePath,
           }
         : undefined,
-      bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
       options.arch,
       options.platform === "mac" ? yield* macOfficeUnpackPatterns(repoRoot, stageAppDir) : [],
     ),
@@ -4434,10 +3375,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     }),
     { label: "vp install --prod", verbose: options.verbose },
   );
-  yield* stageClerkPasskeyNativeBinaries(stageAppDir, options.platform, options.arch);
   yield* stageKeyringNativeBinaries(stageAppDir, options.platform, options.arch);
   if (options.platform !== "win") {
-    yield* pruneOnnxBindings(stageAppDir, options.platform, options.arch);
     yield* pruneCursorSdkBuilds(stageAppDir);
   }
 
@@ -4464,25 +3403,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     ),
     path.join(stageProdResourcesDir, "cursor-sdk"),
   );
-  if (
-    options.wslRuntime !== undefined &&
-    bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime })
-  ) {
-    // Only the file name carries the archive's version.
-    const expectedName = `t3-${appVersion}-linux-${options.arch}.tar.gz`;
-    if (path.basename(options.wslRuntime) !== expectedName) {
-      return yield* new WslRuntimeArchiveNameError({
-        archivePath: options.wslRuntime,
-        expectedName,
-      });
-    }
-    yield* stageWslRuntimeArchive({
-      sourceArchivePath: options.wslRuntime,
-      archivePath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from),
-      hashPath: path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_HASH_EXTRA_RESOURCE.from),
-    });
-  }
-
   // electron-builder treats empty signing variables as enabled; scrub them before spawning.
   const buildEnv: NodeJS.ProcessEnv = {
     ...process.env,
@@ -4494,10 +3414,6 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     if (value === "") {
       delete buildEnv[key];
     }
-  }
-  if (options.platform === "linux") {
-    // fpm uses system xz through tar; threading cuts compression time on many-core runners.
-    buildEnv.XZ_DEFAULTS = "-T0";
   }
   if (options.platform === "win") {
     // Windows signs only through Azure Trusted Signing. Off Windows,
@@ -4576,15 +3492,8 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       stageDistDir,
       appExecutableName: `${resolveDesktopProductName(appVersion)}.exe`,
       targetArch: options.arch,
-      expectWslRuntime: bundlesWslRuntime({
-        platform: options.platform,
-        runtimeArchivePath: options.wslRuntime,
-      }),
       verbose: options.verbose,
     });
-  }
-  if (options.platform === "linux") {
-    yield* validateLinuxPackagedPayload({ stageDistDir, verbose: options.verbose });
   }
   // x64 builds on arm64 runners; the arm64 check covers the shared JS bundle.
   if (options.platform === "mac" && options.arch === "arm64" && hostPlatform === "darwin") {
@@ -4659,9 +3568,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
   target: Flag.String("target").pipe(
-    Flag.withDescription(
-      "Artifact target, for example dmg/AppImage/nsis (env: T3CODE_DESKTOP_TARGET).",
-    ),
+    Flag.withDescription("Artifact target, for example dmg/nsis (env: T3CODE_DESKTOP_TARGET)."),
     Flag.optional,
   ),
   arch: Flag.Literals("arch", BuildArch.literals).pipe(
@@ -4705,12 +3612,6 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
   mockUpdateServerPort: Flag.Int("mock-update-server-port").pipe(
     Flag.withSchema(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }))),
     Flag.withDescription("Mock update server port (env: T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT)."),
-    Flag.optional,
-  ),
-  wslRuntime: Flag.String("wsl-runtime").pipe(
-    Flag.withDescription(
-      "Path to the Linux CLI release archive (t3-<version>-linux-x64.tar.gz) to embed as the WSL runtime of a Windows build (env: T3CODE_DESKTOP_WSL_RUNTIME).",
-    ),
     Flag.optional,
   ),
 }).pipe(

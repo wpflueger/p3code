@@ -1,3 +1,4 @@
+import * as SessionStore from "../auth/SessionStore.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -83,7 +84,10 @@ const serveTunnel = (options?: {
         Layer.provideMerge(layerAuth),
       ),
     );
-    const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(services, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(services, SessionStore.SessionStore),
+    };
     const settings = Context.get(services, ServerSettings.ServerSettingsService);
     const origin = new URL(
       HttpServer.formatAddress(Context.get(services, HttpServer.HttpServer).address),
@@ -95,7 +99,11 @@ const serveTunnel = (options?: {
       ],
     ) =>
       Effect.gen(function* () {
-        const session = yield* auth.issueSession({ scopes });
+        const session = yield* auth.sessions.issue({
+          scopes,
+          subject: "desktop-bootstrap",
+          method: "bearer-access-token",
+        });
         const { ticket } = yield* auth.issueWebSocketTicket(session, { use: "media" });
         return { sessionId: session.sessionId, ticket: Redacted.value(ticket) };
       });
@@ -203,7 +211,7 @@ it.effect("closes an open tunnel when its session is revoked", () =>
     );
     yield* Effect.promise(() => new Promise((resolve) => client.once("open", resolve)));
     const clientClosed = new Promise((resolve) => client.once("close", resolve));
-    yield* tunnel.auth.revokeSession(sessionId);
+    yield* tunnel.auth.sessions.revoke(sessionId);
     yield* Effect.promise(() => Promise.all([clientClosed, upstreamClosed.promise]));
   }),
 );

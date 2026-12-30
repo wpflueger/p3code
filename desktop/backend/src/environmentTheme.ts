@@ -57,7 +57,7 @@ const MAX_THEME_FILES = 32;
  * Shared with publishing so it cannot accept files the watcher skips. Fits the longest CSS in any
  * JSON encoding, at up to 6 bytes per character for a `\uXXXX` escape, plus the colors.
  */
-export const MAX_THEME_FILE_BYTES = 6 * THEME_CSS_MAX_LENGTH + 16 * 1024;
+const MAX_THEME_FILE_BYTES = 6 * THEME_CSS_MAX_LENGTH + 16 * 1024;
 // Clients cache every published theme in localStorage, which holds about 5 MB per origin.
 const MAX_THEME_TOTAL_BYTES = 2 * 1024 * 1024;
 
@@ -73,7 +73,7 @@ interface PublishedThemes {
 const INVALID_ID =
   "is not a valid theme id. Use lowercase letters, digits, and hyphens, and not a built-in name.";
 const NOT_PUBLISHED = "could not be published. The themes directory may be full or not writable.";
-export const CSS_LOADS_FILES =
+const CSS_LOADS_FILES =
   "has CSS that loads files. Remove @import, image-set(), and url() that is not data: or #id.";
 
 /** A theme the service will not publish or select. `problem` ends the sentence naming it. */
@@ -96,7 +96,7 @@ export class EnvironmentThemeRefusedError extends Schema.TaggedError<Environment
  * Hold through the settings write so CLI and server publishers share one catalog snapshot.
  * Returns a guard that skips a rollback once a stalled holder has lost the lock to another.
  */
-export const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublishLock")(function* (
+const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublishLock")(function* (
   themesDir: string,
   themeId: string,
 ) {
@@ -203,7 +203,7 @@ const pathIsTaken = (filePath: string): boolean => {
 
 /** Validates and reads one handle; rejects symlinked files, allows symlinked directories.
  * Uses non-blocking opens against FIFOs; Windows lacks these flags and checks symlinks with lstat. */
-export const readThemeFileGuarded = (
+const readThemeFileGuarded = (
   filePath: string,
   maxBytes: number,
   onMissing?: () => void,
@@ -271,7 +271,7 @@ export function findThemeBackground(
   return null;
 }
 
-export const readPublishedThemes = Effect.fn(function* (
+const readPublishedThemes = Effect.fn(function* (
   themesDir: string,
   /** Runs when the directory or a file it listed is gone, as when an ancestor moves mid-read. */
   onPathMissing: Effect.Effect<void> = Effect.void,

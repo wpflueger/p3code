@@ -8,12 +8,11 @@ import type {
   PeerLinkName,
   PeerLinkSummary,
 } from "@t3tools/contracts/peerLink";
-import { resolveEnvironmentMachineKind, type ServerConfig } from "@t3tools/contracts/server";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import * as Option from "effect/Option";
 
 import {
-  connectionErrorText,
   type EnvironmentConnectionPresentation,
   type EnvironmentPresentation,
 } from "./connection/presentation.ts";
@@ -23,34 +22,6 @@ import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 export type LinkRequestItem = Extract<OrchestrationV2TurnItem, { readonly type: "link_request" }>;
-
-/** Whether an environment offers links: it supports them and no managed policy turns them off. */
-export const offersLinkedEnvironments = (
-  config: Pick<ServerConfig, "environment" | "managedPolicy"> | null | undefined,
-): boolean =>
-  config?.environment.capabilities.peerLinks === true &&
-  config.managedPolicy?.limits?.linkedEnvironments !== false;
-
-/** Why an environment's links can't be shown, or null when they can. */
-export function linkedEnvironmentsUnavailable(
-  input: {
-    /** False once the environment was removed from this device. */
-    readonly saved: boolean;
-    readonly connected: boolean;
-    readonly canRead: boolean;
-    readonly config: Parameters<typeof offersLinkedEnvironments>[0];
-  },
-  resolve: M = mSource,
-): string | null {
-  if (!input.saved) return resolve(msg("This environment is no longer saved on this device."));
-  if (!input.connected) return resolve(msg("Connect this environment to manage it."));
-  if (!input.canRead) {
-    return resolve(msg("This connection does not have permission to manage the environment."));
-  }
-  return offersLinkedEnvironments(input.config)
-    ? null
-    : resolve(msg("Linked environments are not available on this environment."));
-}
 
 /**
  * The machines an environment's agents can work on, by name: its unexpired links (the server
@@ -86,11 +57,6 @@ export function linkedEnvironmentName(input: {
 const linkName = (link: PeerLinkName, localLabel: string | null | undefined): string =>
   localLabel ?? link.label;
 
-/** The access a request opens with: the agent's suggestion, else supervised. */
-export const linkRequestDefaultAccess = (
-  item: Pick<LinkRequestItem, "requestedAccess">,
-): AuthMcpClientAccess => item.requestedAccess ?? "approval-required";
-
 const parsedUrl = (url: string) => {
   try {
     return new URL(url);
@@ -106,7 +72,7 @@ const originOf = (url: string) => {
 };
 
 /** Where a link to `address` sends its pairing code, which a username or path in it can hide. */
-export const linkDestination = (address: string): string => originOf(address) ?? address.trim();
+const linkDestination = (address: string): string => originOf(address) ?? address.trim();
 
 /** What the card calls the other environment: where the address asked for leads, never a name it answers with. */
 export const linkRequestTargetName = (
@@ -213,57 +179,6 @@ export function linkableMachines(input: {
       };
     });
   return [...saved, ...connectOnly];
-}
-
-const words = (text: string) =>
-  ` ${text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .join(" ")
-    .trim()} `;
-const NO_MATCH = 4;
-
-/**
- * How well a machine's name matches the agent's hint, which is often the
- * user's own words ("my box"): exact, prefix, substring, then a hint that
- * names it among other words ("the box on hetzner").
- */
-const hintRank = (label: string, hint: string) => {
-  const name = label.trim().toLowerCase();
-  const wanted = hint
-    .trim()
-    .toLowerCase()
-    .replace(/^(?:my|our|the)\s+/, "");
-  if (name === wanted) return 0;
-  if (name.startsWith(wanted)) return 1;
-  if (name.includes(wanted)) return 2;
-  if (words(wanted).includes(words(name))) return 3;
-  return NO_MATCH;
-};
-
-/** The machines best match for the agent's hint first, each rank in catalog order. */
-export function rankMachinesByHint<T extends { readonly label: string }>(
-  machines: ReadonlyArray<T>,
-  hint: string | undefined,
-): ReadonlyArray<T> {
-  if (hint === undefined || hint.trim().length === 0) return machines;
-  return machines
-    .map((machine, index) => ({ machine, index, rank: hintRank(machine.label, hint) }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map(({ machine }) => machine);
-}
-
-/** The machine a card opens on: the one it names, else the hint's best match. */
-export function linkRequestInitialMachine(
-  item: Pick<LinkRequestItem, "environmentId" | "hint">,
-  machines: ReadonlyArray<LinkableMachine>,
-): EnvironmentId | null {
-  if (item.environmentId !== undefined) return item.environmentId;
-  if (item.hint === undefined) return null;
-  const [best] = rankMachinesByHint(machines, item.hint);
-  return best !== undefined && hintRank(best.label, item.hint) < NO_MATCH
-    ? best.environmentId
-    : null;
 }
 
 /** The machine choice for linking by an address typed in. */
@@ -407,52 +322,6 @@ const automaticPairing = (input: LinkPairingInput): LinkPairing => {
   return input.access === "granted" ? { kind: "mint" } : { kind: "manual", denied: true };
 };
 
-/** What a link dialog says about a saved machine it cannot create a code on yet. */
-export function linkPairingNotice(
-  pairing: Extract<LinkPairing, { kind: "checking" | "unavailable" }>,
-  machine: Pick<LinkableMachine, "label" | "saved">,
-  resolve: M = mSource,
-): { readonly title: string; readonly detail: string | null; readonly reconnect: boolean } {
-  const target = machine.label;
-  const error =
-    machine.saved === null ? null : connectionErrorText(machine.saved.connection, resolve);
-  if (pairing.kind === "checking") {
-    return {
-      title: resolve(msg`Checking access on ${{ target }}…`),
-      detail: null,
-      reconnect: false,
-    };
-  }
-  switch (pairing.reason) {
-    case "disabled":
-      return {
-        title: resolve(msg`${{ target }} is turned off in this app.`),
-        detail: resolve(msg("Turn it on to link without a pairing code.")),
-        reconnect: true,
-      };
-    case "connecting":
-      return { title: resolve(msg`Connecting to ${{ target }}…`), detail: null, reconnect: false };
-    case "approval":
-      return {
-        title: resolve(msg`${{ target }} has not approved this device yet.`),
-        detail: error,
-        reconnect: false,
-      };
-    case "failed":
-      return {
-        title: resolve(msg`Could not connect to ${{ target }}.`),
-        detail: error,
-        reconnect: true,
-      };
-    case "offline":
-      return {
-        title: resolve(msg`${{ target }} is not online in T3 Code.`),
-        detail: resolve(msg("Start T3 Code there, then reconnect to link without a pairing code.")),
-        reconnect: true,
-      };
-  }
-}
-
 /** What a link request card shows: the actions while pending, otherwise a one-line outcome. */
 export type LinkRequestDisplay =
   | { readonly kind: "pending" }
@@ -462,58 +331,6 @@ export type LinkRequestDisplay =
       readonly outcome: "linked" | "declined" | "ended" | "failed";
       readonly label: string;
     };
-
-/**
- * `visibility` is the projected row's: a request inherited from another
- * thread (a fork) can only be answered where it was asked. `accessLabel`
- * names an access level the way the client's access picker does.
- */
-export function linkRequestDisplay(
-  item: Pick<LinkRequestItem, "linkStatus" | "url" | "linkedLabel" | "linkedAccess" | "failure">,
-  visibility: "local" | "inherited" | "synthetic",
-  accessLabel: (access: AuthMcpClientAccess) => string,
-  resolve: M = mSource,
-): LinkRequestDisplay {
-  switch (item.linkStatus) {
-    case "pending":
-      return visibility === "local"
-        ? { kind: "pending" }
-        : {
-            kind: "pending-elsewhere",
-            label: resolve(msg("Waiting for an answer in the original thread")),
-          };
-    case "linked": {
-      const target =
-        item.linkedLabel ?? (item.url === undefined ? undefined : linkDestination(item.url));
-      const access = item.linkedAccess === undefined ? undefined : accessLabel(item.linkedAccess);
-      return {
-        kind: "answered",
-        outcome: "linked",
-        label:
-          access === undefined
-            ? target === undefined
-              ? resolve(msg("Linked a machine"))
-              : resolve(msg`Linked ${{ target }}`)
-            : target === undefined
-              ? resolve(msg`Linked a machine · ${{ access }}`)
-              : resolve(msg`Linked ${{ target }} · ${{ access }}`),
-      };
-    }
-    case "declined":
-      return { kind: "answered", outcome: "declined", label: resolve(msg("Declined")) };
-    case "failed":
-      return {
-        kind: "answered",
-        outcome: "failed",
-        label:
-          item.failure === undefined
-            ? resolve(msg("Could not link: the other environment refused"))
-            : resolve(msg`Could not link: ${{ failure: item.failure }}`),
-      };
-    case "cancelled":
-      return { kind: "answered", outcome: "ended", label: resolve(msg("Request ended")) };
-  }
-}
 
 /**
  * Builds the RPC payload for an answer. A link with a blank code returns null,

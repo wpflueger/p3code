@@ -1,23 +1,16 @@
 import {
   authScopeRequiredResponse,
   AuthAccessTokenType,
-  AuthAccessWriteScope,
-  AuthStandardClientScopes,
   AuthGrantScope,
-  mcpClientScopes,
   type AuthEnvironmentScope,
 } from "@t3tools/contracts/auth";
 import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
-import {
-  EnvironmentHttpForbiddenError,
-  EnvironmentScopeRequiredError,
-} from "@t3tools/contracts/environmentConnectHttp";
+import { EnvironmentScopeRequiredError } from "@t3tools/contracts/environmentConnectHttp";
 import {
   EnvironmentAuthInvalidError,
   EnvironmentConnectApprovalPendingError,
   EnvironmentHttpApi,
   EnvironmentInternalError,
-  EnvironmentOperationForbiddenError,
   EnvironmentRequestInvalidError,
   EnvironmentResourceNotFoundError,
   EnvironmentAuthenticatedAuth,
@@ -31,7 +24,6 @@ import {
 import { parseOAuthScope } from "@t3tools/shared/oauthScope";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import * as Cause from "effect/Cause";
-import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -42,27 +34,21 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
-
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
-import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
 import { deriveAuthClientMetadata } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
 import { requestUrl } from "../requestUrl.ts";
-
 const CREDENTIAL_RESPONSE_HEADERS = {
   "cache-control": "no-store",
   pragma: "no-cache",
 } as const;
-
 const appendCredentialResponseHeaders = HttpEffect.appendPreResponseHandler((_request, response) =>
   Effect.succeed(HttpServerResponse.setHeaders(response, CREDENTIAL_RESPONSE_HEADERS)),
 );
-
 const appendDpopChallengeHeader = HttpEffect.appendPreResponseHandler((_request, response) =>
   Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", "DPoP")),
 );
-
 const appendDpopChallengeOnUnauthorized =
   /* Request instrumentation already owns the span; keep this helper in that context. */
   Effect.fnUntraced(function* (error: EnvironmentAuthInvalidError) {
@@ -75,19 +61,16 @@ const appendDpopChallengeOnUnauthorized =
     }
     return yield* error;
   });
-
 const currentEnvironmentTraceId = Effect.currentParentSpan.pipe(
   Effect.map((span) => span.traceId),
   Effect.orElseSucceed(() => "unavailable"),
 );
-
 export const annotateEnvironmentRequest =
   /* Request instrumentation already owns the span; keep this helper in that context. */
   Effect.fnUntraced(function* (endpoint: string) {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const url = requestUrl(request);
     const traceId = yield* currentEnvironmentTraceId;
-
     // A client that drops the connection interrupts the request; that is not a failure.
     yield* Effect.addFinalizer((exit) =>
       exit._tag === "Failure" && !Cause.hasInterruptsOnly(exit.cause)
@@ -106,7 +89,6 @@ export const annotateEnvironmentRequest =
       "url.path": url._tag === "Some" ? url.value.pathname : "unknown",
     });
   });
-
 export function failEnvironmentAuthInvalid(
   reason: EnvironmentAuthInvalidReason,
   dpopFailureReason?: DpopFailureReason,
@@ -126,7 +108,6 @@ export function failEnvironmentAuthInvalid(
     ),
   );
 }
-
 export function failEnvironmentInvalidRequest(
   reason: EnvironmentRequestInvalidReason,
   detail?: string,
@@ -144,8 +125,7 @@ export function failEnvironmentInvalidRequest(
     ),
   );
 }
-
-export function failEnvironmentScopeRequired(requiredScope: AuthEnvironmentScope) {
+function failEnvironmentScopeRequired(requiredScope: AuthEnvironmentScope) {
   return currentEnvironmentTraceId.pipe(
     Effect.flatMap((traceId) =>
       Effect.fail(
@@ -158,21 +138,6 @@ export function failEnvironmentScopeRequired(requiredScope: AuthEnvironmentScope
     ),
   );
 }
-
-function failEnvironmentOperationForbidden(reason: "current_session_revoke_not_allowed") {
-  return currentEnvironmentTraceId.pipe(
-    Effect.flatMap((traceId) =>
-      Effect.fail(
-        new EnvironmentOperationForbiddenError({
-          code: "operation_forbidden",
-          reason,
-          traceId,
-        }),
-      ),
-    ),
-  );
-}
-
 export function failEnvironmentNotFound(reason: EnvironmentResourceNotFoundReason) {
   return currentEnvironmentTraceId.pipe(
     Effect.flatMap((traceId) =>
@@ -180,7 +145,6 @@ export function failEnvironmentNotFound(reason: EnvironmentResourceNotFoundReaso
     ),
   );
 }
-
 /**
  * `<img>` and WebSocket cannot set headers, so media routes (device hub, preview stream)
  * authenticate the way the `/ws` upgrade does: a cookie for browser sessions, or a short-lived
@@ -210,7 +174,6 @@ export const authenticateMediaRequest =
     }
     return session;
   });
-
 export const failEnvironmentInternal =
   /* Request instrumentation already owns the span; keep this helper in that context. */
   Effect.fnUntraced(function* (
@@ -233,7 +196,6 @@ export const failEnvironmentInternal =
       ...(detail === undefined ? {} : { detail }),
     });
   });
-
 // Plaintext LAN servers still need the cookie; TLS arrives through a proxy that sets X-Forwarded-Proto.
 const sessionCookieOptions = (request: HttpServerRequest.HttpServerRequest) => ({
   httpOnly: true,
@@ -241,7 +203,6 @@ const sessionCookieOptions = (request: HttpServerRequest.HttpServerRequest) => (
   sameSite: "lax" as const,
   secure: Option.exists(requestUrl(request), (url) => url.protocol === "https:"),
 });
-
 const appendSessionCookie = (
   request: HttpServerRequest.HttpServerRequest,
   cookieName: string,
@@ -261,7 +222,6 @@ const appendSessionCookie = (
       ),
     ),
   );
-
 export const requireEnvironmentScope = Effect.fn("environment.auth.requireScope")(function* (
   scope: AuthEnvironmentScope,
 ) {
@@ -271,7 +231,6 @@ export const requireEnvironmentScope = Effect.fn("environment.auth.requireScope"
   }
   return session;
 });
-
 export const layerAuthenticatedAuth = Layer.effect(
   EnvironmentAuthenticatedAuth,
   Effect.gen(function* () {
@@ -279,7 +238,6 @@ export const layerAuthenticatedAuth = Layer.effect(
     return (httpEffect) =>
       Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
-        const startTime = yield* Clock.currentTimeNanos;
         const session = yield* serverAuth.authenticateHttpRequest(request).pipe(
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
@@ -292,27 +250,22 @@ export const layerAuthenticatedAuth = Layer.effect(
             failEnvironmentInternal("internal_error", error),
           ),
         );
-        const endTime = yield* Clock.currentTimeNanos;
         const handler = httpEffect.pipe(
           Effect.provideService(EnvironmentAuthenticatedPrincipal, {
             ...session,
             scopes: new Set(session.scopes),
           }),
         );
-        return yield* session.subject === EnvironmentAuth.CLOUD_CONNECT_SUBJECT
-          ? traceAuthenticatedRelayRequest(handler, { startTime, endTime })
-          : handler;
+        return yield* handler;
       }).pipe(Effect.catchTags({ EnvironmentAuthInvalidError: appendDpopChallengeOnUnauthorized }));
   }),
 );
-
 export const layer = HttpApiBuilder.group(
   EnvironmentHttpApi,
   "auth",
   Effect.fnUntraced(function* (handlers) {
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const sessions = yield* SessionStore.SessionStore;
-
     return handlers
       .handle(
         "session",
@@ -344,60 +297,6 @@ export const layer = HttpApiBuilder.group(
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("internal_error", error),
-          ),
-        ),
-      )
-      .handle(
-        "browserSession",
-        Effect.fn("environment.auth.browserSession")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            const request = yield* HttpServerRequest.HttpServerRequest;
-            const previousCredential = EnvironmentAuth.selectRequestCredential(
-              request,
-              sessions.cookieName,
-              sessions.legacyCookieName,
-            );
-            const result = yield* serverAuth.createBrowserSession(
-              args.payload.credential,
-              deriveAuthClientMetadata({ request }),
-              previousCredential &&
-                EnvironmentAuth.isBrowserCookieCredential(previousCredential.source)
-                ? previousCredential.token
-                : undefined,
-            );
-            const cookieName = result.cookieName ?? sessions.cookieName;
-            const selectedCookie = yield* Effect.fromResult(
-              Cookies.set(Cookies.empty, cookieName, result.sessionToken, {
-                ...sessionCookieOptions(request),
-                expires: DateTime.toDate(result.response.expiresAt),
-              }),
-            ).pipe(Effect.catch(() => failEnvironmentInternal("browser_session_cookie_failed")));
-            const sessionCookies = result.expireNormalCookie
-              ? yield* Effect.fromResult(
-                  Cookies.expireCookie(
-                    selectedCookie,
-                    sessions.cookieName,
-                    sessionCookieOptions(request),
-                  ),
-                ).pipe(Effect.catch(() => failEnvironmentInternal("browser_session_cookie_failed")))
-              : selectedCookie;
-
-            yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-              Effect.succeed(HttpServerResponse.mergeCookies(response, sessionCookies)),
-            );
-            yield* appendCredentialResponseHeaders;
-            return result.response;
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
-            failEnvironmentAuthInvalid(
-              EnvironmentAuth.serverAuthCredentialReason(error),
-              EnvironmentAuth.serverAuthDpopFailureReason(error),
-              EnvironmentAuth.serverAuthCredentialFailureReason(error),
-            ),
-          ),
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("browser_session_issuance_failed", error),
           ),
         ),
       )
@@ -466,7 +365,6 @@ export const layer = HttpApiBuilder.group(
                 : undefined,
             );
           },
-          traceRelayRequest,
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
@@ -520,130 +418,6 @@ export const layer = HttpApiBuilder.group(
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("websocket_ticket_issuance_failed", error),
-          ),
-        ),
-      )
-      .handle(
-        "pairingCredential",
-        Effect.fn("environment.auth.pairingCredential")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const delegatedScopes = args.payload.access
-              ? mcpClientScopes(args.payload.access)
-              : (args.payload.scopes ?? AuthStandardClientScopes);
-            if (
-              delegatedScopes.length === 0 ||
-              new Set<AuthEnvironmentScope>(delegatedScopes).size !== delegatedScopes.length
-            ) {
-              return yield* failEnvironmentInvalidRequest("invalid_scope");
-            }
-            for (const delegatedScope of delegatedScopes) {
-              if (!session.scopes.has(delegatedScope)) {
-                return yield* failEnvironmentScopeRequired(delegatedScope);
-              }
-            }
-            const bindToSessionKey =
-              args.payload.purpose !== "peer-link" && args.payload.bindToSessionKey === true;
-            if (bindToSessionKey && !session.proofKeyThumbprint) {
-              return yield* failEnvironmentInvalidRequest("session_key_required");
-            }
-            return yield* serverAuth.issuePairingCredential(
-              args.payload,
-              bindToSessionKey ? session.proofKeyThumbprint : undefined,
-              session.sessionId,
-            );
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
-            failEnvironmentAuthInvalid(
-              EnvironmentAuth.serverAuthCredentialReason(error),
-              EnvironmentAuth.serverAuthDpopFailureReason(error),
-              EnvironmentAuth.serverAuthCredentialFailureReason(error),
-            ),
-          ),
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("pairing_credential_issuance_failed", error),
-          ),
-          Effect.catchTags({
-            ManagedPolicyRefusedError: (error) =>
-              Effect.fail(new EnvironmentHttpForbiddenError({ message: error.message })),
-          }),
-        ),
-      )
-      .handle(
-        "revokePairingLink",
-        Effect.fn("environment.auth.revokePairingLink")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const revoked = yield* serverAuth.revokePairingLink(args.payload.id);
-            return { revoked };
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("pairing_link_revoke_failed", error),
-          ),
-        ),
-      )
-      .handle(
-        "revokeClient",
-        Effect.fn("environment.auth.revokeClient")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const revoked = yield* serverAuth.revokeClientSession(
-              session.sessionId,
-              args.payload.sessionId,
-            );
-            return { revoked };
-          },
-          Effect.catchTags({
-            ServerAuthForbiddenOperationError: () =>
-              failEnvironmentOperationForbidden("current_session_revoke_not_allowed"),
-          }),
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("client_session_revoke_failed", error),
-          ),
-        ),
-      )
-      .handle(
-        "approveConnectDevice",
-        Effect.fn("environment.auth.approveConnectDevice")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const approved = yield* serverAuth.approveConnectDevice(args.payload.pairingLinkId);
-            return { approved };
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("connect_device_approve_failed", error),
-          ),
-        ),
-      )
-      .handle(
-        "revokeConnectDevice",
-        Effect.fn("environment.auth.revokeConnectDevice")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const revoked = yield* serverAuth.revokeConnectDevice(args.payload.proofKeyThumbprint);
-            return { revoked };
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("connect_device_revoke_failed", error),
-          ),
-        ),
-      )
-      .handle(
-        "revokeOtherClients",
-        Effect.fn("environment.auth.revokeOtherClients")(
-          function* (args) {
-            yield* annotateEnvironmentRequest(args.endpoint.identifier);
-            const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const revokedCount = yield* serverAuth.revokeOtherClientSessions(session.sessionId);
-            return { revokedCount };
-          },
-          Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
-            failEnvironmentInternal("client_session_revoke_failed", error),
           ),
         ),
       );

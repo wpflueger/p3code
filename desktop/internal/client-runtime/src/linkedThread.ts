@@ -2,7 +2,6 @@ import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type {
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadHistoryPage,
-  OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
 } from "@t3tools/contracts/orchestrationV2";
 import type { PeerLinkClientPairingResult } from "@t3tools/contracts/peerLink";
@@ -13,14 +12,8 @@ import * as Exit from "effect/Exit";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import { subscriptionRetryDelay } from "./rpc/client.ts";
-import {
-  deriveRunlessWorkStartedAt,
-  deriveThreadStructureRuntime,
-} from "./state/threadExecution.ts";
 import {
   EMPTY_EARLIER_HISTORY_CONTINUATION_BUDGET,
   nextEarlierHistoryContinuationBudget,
@@ -138,95 +131,6 @@ export interface LinkedThreadFailure {
   readonly retryable: boolean;
 }
 
-/**
- * A failed read in the user's words. `via` and `label` name the two environments as the client
- * knows them; the server's own label wins once it has answered with one.
- */
-export function linkedThreadFailure(
-  error: unknown,
-  names: { readonly via: string; readonly label: string },
-  resolve: M = mSource,
-): LinkedThreadFailure {
-  const via = names.via;
-  const serverMessage = hasStringField(error, "message") ? error.message : "";
-  if (!hasStringField(error, "_tag") || error._tag !== "PeerLinkThreadReadError") {
-    // An environment from before this read answers with an unknown method.
-    return {
-      title: resolve(msg`Could not read this thread through ${{ via }}`),
-      detail:
-        serverMessage ||
-        resolve(msg`${{ via }} may need an update before it can read linked threads.`),
-      retryable: true,
-    };
-  }
-  const retryable = isLinkedThreadUnreachable(error);
-  const label = hasStringField(error, "label") ? error.label : names.label;
-  const reason = hasStringField(error, "reason") ? error.reason : "";
-  switch (reason) {
-    case "disabled":
-      return {
-        title: resolve(msg`Linked environments is off on ${{ via }}`),
-        // Older versions turn links off in Labs; newer ones only by policy, which names itself.
-        detail:
-          serverMessage ||
-          resolve(
-            msg`Turn it on in ${{ via }}'s Settings → Labs to read threads on the machines it links to.`,
-          ),
-        retryable,
-      };
-    case "unknown_link":
-      return {
-        title: resolve(msg`${{ via }} is no longer linked to ${{ label }}`),
-        detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections to read its threads from here.`,
-        ),
-        retryable,
-      };
-    case "expired":
-      return {
-        title: resolve(msg`The link from ${{ via }} to ${{ label }} expired`),
-        detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections with a new pairing code.`,
-        ),
-        retryable,
-      };
-    case "rejected":
-      return {
-        title: resolve(msg`${{ label }} refused the read`),
-        detail: serverMessage,
-        retryable,
-      };
-    case "thread_not_found":
-      return {
-        title: resolve(msg`This thread is no longer on ${{ label }}`),
-        detail: resolve(msg("It may have been deleted there.")),
-        retryable,
-      };
-    case "incompatible":
-      return {
-        title: resolve(msg`${{ label }} needs an update`),
-        detail: serverMessage,
-        retryable,
-      };
-    default:
-      return {
-        title: resolve(msg`${{ label }} is not answering ${{ via }}`),
-        detail: serverMessage,
-        retryable,
-      };
-  }
-}
-
-const WORKING_STATUSES = new Set(["preparing", "queued", "starting", "running", "waiting"]);
-
-/** Whether the thread has work under way, for the note that stands where its composer would. */
-export function isLinkedThreadWorking(projection: OrchestrationV2ThreadProjection): boolean {
-  return (
-    WORKING_STATUSES.has(deriveThreadStructureRuntime(projection)?.status ?? "") ||
-    deriveRunlessWorkStartedAt(projection) !== null
-  );
-}
-
 /** How long a view waits before asking again for a thread whose environment did not answer. */
 export const LINKED_THREAD_RETRY_MS = 15_000;
 
@@ -269,24 +173,6 @@ export interface LinkedThreadView {
   /** Loads the turns before the ones shown. Does nothing while a page loads or none is left. */
   readonly loadEarlier: () => void;
 }
-
-/**
- * What a view keeps once its stream shows `next`. A stream that was opened again has read nothing
- * until its snapshot arrives, so the thread read before stays, with the new stream's state beside
- * it. Its earlier turns load again only once that stream has a thread of its own to add them to.
- */
-export const keepLinkedThreadView = (
-  kept: LinkedThreadView | null,
-  next: LinkedThreadView,
-): LinkedThreadView =>
-  next.thread.projection !== null || kept === null || kept.thread.projection === null
-    ? next
-    : {
-        ...next,
-        thread: { ...kept.thread, historyCursor: null },
-        snapshot: kept.snapshot,
-        loadedHistory: kept.loadedHistory,
-      };
 
 /**
  * Follows a linked environment's thread for as long as something consumes the result. The thread

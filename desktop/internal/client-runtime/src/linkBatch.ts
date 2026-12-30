@@ -7,8 +7,6 @@ import {
   peerLinkFailureKind,
 } from "@t3tools/contracts/peerLink";
 import * as Result from "effect/Result";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import type { LinkableMachine } from "./linkRequest.ts";
 
@@ -28,11 +26,6 @@ export type LinkBatchBlock =
 
 /** Whether the linking environment's own links are known yet. */
 export type LinkListState = "loading" | "failed" | "loaded";
-
-export const linkListState = (query: {
-  readonly data: unknown;
-  readonly error: unknown;
-}): LinkListState => (query.data !== null ? "loaded" : query.error !== null ? "failed" : "loading");
 
 export interface LinkBatchCandidate {
   readonly machine: LinkableMachine;
@@ -64,21 +57,6 @@ export const linkBatchCandidates = (
                 ? "no_address"
                 : null,
   }));
-
-export const linkBatchBlockLabel = (blocked: LinkBatchBlock, resolve: M = mSource): string => {
-  switch (blocked) {
-    case "links_unknown":
-      return resolve(msg("Not known yet whether it is linked"));
-    case "linked":
-      return resolve(msg("Already linked"));
-    case "not_connected":
-      return resolve(msg("This app is not connected to it"));
-    case "no_access":
-      return resolve(msg("Your session there cannot create pairing codes"));
-    case "no_address":
-      return resolve(msg("No address another machine can reach"));
-  }
-};
 
 /** Why the link back, from the linked machine to the linking one, is not offered. */
 export type LinkBackBlock =
@@ -139,31 +117,6 @@ export const linkBackOffer = (input: {
   return { kind: "offered" };
 };
 
-export const linkBackBlockLabel = (
-  blocked: LinkBackBlock,
-  names: { readonly source: string; readonly target: string },
-  resolve: M = mSource,
-): string => {
-  switch (blocked) {
-    case "target_links_off":
-      return resolve(
-        msg`${{ target: names.target }} cannot link back: Linked environments is off there.`,
-      );
-    case "target_no_access":
-      return resolve(
-        msg`${{ target: names.target }} cannot link back: your session there cannot create links.`,
-      );
-    case "source_no_access":
-      return resolve(
-        msg`${{ target: names.target }} cannot link back: your session on ${{ source: names.source }} cannot create pairing codes.`,
-      );
-    case "source_no_address":
-      return resolve(
-        msg`${{ target: names.target }} cannot link back: this app has no address for ${{ source: names.source }} it can reach.`,
-      );
-  }
-};
-
 export type LinkBatchFailure = PeerLinkFailureKind | "no_code";
 
 export type LinkAttemptOutcome =
@@ -175,26 +128,11 @@ export type LinkBatchOutcome =
   | { readonly kind: "linked"; readonly back?: LinkAttemptOutcome }
   | { readonly kind: "failed"; readonly failure: LinkBatchFailure; readonly detail: string | null };
 
-export const linkBatchFailureLabel = (failure: LinkBatchFailure, resolve: M = mSource): string => {
-  switch (failure) {
-    case "unreachable":
-      return resolve(msg("Unreachable"));
-    case "code_refused":
-      return resolve(msg("Pairing code refused"));
-    case "wrong_environment":
-      return resolve(msg("Another environment answered"));
-    case "no_code":
-      return resolve(msg("Could not get a pairing code there"));
-    case "other":
-      return resolve(msg("Could not link"));
-  }
-};
-
 /**
  * Only the linking environment's own error passes its message through:
  * anything else may carry the request, and with it the pairing code.
  */
-export const linkFailure = (failure: unknown): LinkAttemptOutcome & { readonly kind: "failed" } => {
+const linkFailure = (failure: unknown): LinkAttemptOutcome & { readonly kind: "failed" } => {
   if (
     typeof failure === "object" &&
     failure !== null &&
@@ -221,7 +159,7 @@ type MintPairingCode = (
  * One link to `machine`: a one-use code minted there with the client's session, handed to
  * `link` with the addresses the client has for it. The code stays in this call.
  */
-export async function linkWithMintedCode(input: {
+async function linkWithMintedCode(input: {
   readonly machine: BatchMachine;
   readonly access: AuthMcpClientAccess;
   readonly mint: MintPairingCode;

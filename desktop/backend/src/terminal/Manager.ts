@@ -2102,7 +2102,14 @@ function toSessionKey(threadId: string, terminalId: string): string {
   return `${threadId}\u0000${terminalId}`;
 }
 
+function isProviderCredential(key: string): boolean {
+  return /^(?:(?:OPENAI|ANTHROPIC|GEMINI|GOOGLE|DATABRICKS|AZURE_OPENAI|MISTRAL|GROQ|XAI|OPENROUTER|DEEPSEEK)_(?:API_KEY|ACCESS_TOKEN|TOKEN|CLIENT_SECRET)|CLAUDE_CODE_OAUTH_TOKEN|CODEX_API_KEY|P3CODE_.*)$/i.test(
+    key,
+  );
+}
+
 function shouldExcludeTerminalEnvKey(key: string): boolean {
+  if (isProviderCredential(key)) return true;
   const normalizedKey = key.toUpperCase();
   if (normalizedKey.startsWith("T3CODE_")) {
     return true;
@@ -2163,10 +2170,11 @@ function createTerminalSpawnEnv(
   }
   // The server inherits its launcher's identity (e.g. Apple_Terminal); shells
   // and tools inside the integrated terminal should see T3 Code instead.
-  spawnEnv.TERM_PROGRAM = "t3code";
+  spawnEnv.TERM_PROGRAM = "p3code";
   spawnEnv.TERM_PROGRAM_VERSION = packageJson.version;
   if (runtimeEnv) {
     for (const [key, value] of Object.entries(runtimeEnv)) {
+      if (isProviderCredential(key)) continue;
       const existingKey =
         platform === "win32"
           ? Object.keys(spawnEnv).find((candidate) => candidate.toLowerCase() === key.toLowerCase())

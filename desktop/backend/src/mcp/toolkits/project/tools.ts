@@ -20,8 +20,6 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
-  OrchestratorMcpThreadImportInput,
-  OrchestratorMcpThreadImportResult,
 } from "@t3tools/contracts/orchestratorMcp";
 import {
   PROJECT_TRACKED_FOLDERS_MAX,
@@ -40,14 +38,11 @@ import * as DocumentText from "../../../provider/DocumentText.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
-import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
-import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
-import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import * as ProjectService from "../../../project/ProjectService.ts";
@@ -58,7 +53,6 @@ import * as SourceControlRepositoryService from "../../../sourceControl/SourceCo
 import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as LaunchNotices from "../../LaunchNotices.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
-
 const shared = {
   success: Project,
   failure: OrchestratorMcpFailure,
@@ -270,31 +264,8 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
 })
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
-
-const ThreadImportTool = Tool.make("t3_thread_import", {
-  ...shared,
-  description:
-    "Create a thread here that continues a conversation handed off from another T3 Code environment. `messages` become its history; `continuationPrompt` starts its first run. A retry with the same `source` returns the same thread.",
-  parameters: OrchestratorMcpThreadImportInput,
-  success: OrchestratorMcpThreadImportResult,
-  dependencies: [
-    ...shared.dependencies,
-    ThreadImportService.ThreadImportService,
-    ProviderRegistry.ProviderRegistry,
-    HandoffImport.HandoffImport,
-    ManagedProjectFolders.ManagedProjectFolders,
-    GitVcsDriver.GitVcsDriver,
-    FileSystem.FileSystem,
-  ],
-})
-  .annotate(Tool.Destructive, true)
-  .annotate(Tool.Idempotent, true)
-  // A linked environment's handoff calls this; nothing else is offered it.
-  .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
-
 export const ProjectToolkit = Toolkit.make(
   ThreadLaunchTool,
-  ThreadImportTool,
   ProjectListTool,
   ProjectReadTool,
   ProjectCreateTool,

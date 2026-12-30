@@ -5,12 +5,6 @@ import { enableCliCompileCache } from "./cliCompileCache.ts";
 // paths dispatch before the full CLI module graph (seconds of evaluation) loads.
 export async function runCliCommand() {
   const command = process.argv[2];
-  if (process.argv.length === 3 && (command === "--version" || command === "-v")) {
-    // SSH setup probes the installed version; it needs neither the socket guards nor Effect.
-    const { printCliVersion } = await import("./cliVersion.ts");
-    printCliVersion();
-    return;
-  }
   // Install the socket guards before importing code that can open outbound connections.
   // Fast paths such as the Cursor SDK worker never reach runCli, so they need these here too.
   const { extendConnectionAttemptTimeout, ignoreMacosTypeOfServiceEinval } =
@@ -36,14 +30,6 @@ export async function runCliCommand() {
       // Exit 2 identifies document rejections; OS and process failures remain retryable.
       process.exitCode = 2;
     }
-  } else if (command === "__service-preflight") {
-    // The launcher checks the staged runtime again on the user's restart path.
-    enableCliCompileCache();
-    const { runServicePreflightCli } = await import("./cli/servicePreflight.ts");
-    runServicePreflightCli(process.argv.slice(3));
-  } else if (command === "__managed-chatgpt-token") {
-    const { runManagedChatGptTokenCli } = await import("./cli/managedChatGptToken.ts");
-    await runManagedChatGptTokenCli(process.argv.slice(3));
   } else if (command === "acp-mcp-bridge" || command === "acp-mcp-call") {
     // Spawned per ACP session and per fallback tool call, so reuse the compiled Effect chunks.
     enableCliCompileCache();
@@ -52,19 +38,6 @@ export async function runCliCommand() {
   } else if (command === "__shell-open") {
     const { runWindowsShellOpenWorker } = await import("./process/windowsShellOpenWorker.ts");
     runWindowsShellOpenWorker();
-  } else if (command === "__peer-name-lookup") {
-    const { runPeerNameLookupWorker } = await import("./peer/peerNameLookupWorker.ts");
-    runPeerNameLookupWorker();
-  } else if (command === "__speech-worker") {
-    const mode = process.argv[3];
-    if (mode === "synthesis") {
-      const { runLocalSynthesisWorker } = await import("./speech/localSynthesisWorker.ts");
-      await runLocalSynthesisWorker();
-      return;
-    }
-    if (mode !== "discover" && mode !== "model") throw new Error("Unknown speech worker mode.");
-    const { runNativeSpeechWorker } = await import("./speech/native.ts");
-    await runNativeSpeechWorker(mode, process.argv[4]);
   } else if (command === "__cursor-sdk-worker") {
     const [NodeServices, { runCursorSdkWorker }] = await Promise.all([
       import("@effect/platform-node/NodeServices"),
@@ -72,6 +45,9 @@ export async function runCliCommand() {
     ]);
     await runCursorSdkWorker(NodeServices.layer);
   } else {
+    if (command !== "--bootstrap-fd" || process.argv[3] !== "3" || process.argv.length !== 4) {
+      throw new Error("Start P3 Code from the desktop application.");
+    }
     enableCliCompileCache();
     // Windows desktop launches without stdin; attach before reading, except on fast paths using pipes.
     const { attachConsoleStdin } = await import("./cli/consoleStdin.ts");

@@ -68,28 +68,8 @@ export interface McpClientCaller {
  */
 export const MODE_LIMIT_HEADER = "t3-mode-limit";
 
-/**
- * `T3-Link-Expires-At: <ISO time>` answers a peer link's request with when its
- * session now ends. Using a link renews it, so the linking side keeps this.
- */
-export const LINK_EXPIRES_AT_HEADER = "t3-link-expires-at";
-
-/**
- * `T3-Sender-Thread: <environmentId>/<threadId>/<title>`, each URI-encoded: the
- * thread another environment makes a request for, so what it sends here can name
- * it. Read only from a linked client.
- */
-export const SENDER_THREAD_HEADER = "t3-sender-thread";
-
 /** A header because older peers reject unknown tool arguments. */
 export const QUESTION_CURSOR_HEADER = "t3-question-cursor";
-
-/**
- * `T3-Link-Label: <URI-encoded name>`: a linked environment's current name. The
- * session keeps the name it had when it paired, so a rename reaches here this way.
- * Read only from a linked client.
- */
-export const LINK_LABEL_HEADER = "t3-link-label";
 
 export interface ClientModes {
   readonly runtimeMode: RuntimeMode;
@@ -265,32 +245,11 @@ export const linkedCallersOnly = (): boolean => {
   return scope?.client?.linked === true;
 };
 
-/** `McpSchema.EnabledWhen` for tools that only serve links, hidden while a policy turns them off. */
-export const hiddenWhileLinksOff = (): boolean => {
-  const fiber = Fiber.getCurrent();
-  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
-  return scope?.linkedEnvironments !== false;
-};
-
 /** `McpSchema.EnabledWhen` for thread group tools. Discovery only: the handler refuses the call too. */
 export const hiddenWhileThreadGroupsOff = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope?.threadGroups === true;
-};
-
-/** `McpSchema.EnabledWhen` for agent feedback tools, for every client including `t3 feedback`. */
-export const hiddenWhileFeedbackOff = (): boolean => {
-  const fiber = Fiber.getCurrent();
-  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
-  return scope?.agentFeedback !== undefined && scope.agentFeedback !== "off";
-};
-
-/** `McpSchema.EnabledWhen` for workflow event types: outside clients only, while Workflows is on. */
-export const hiddenUnlessWorkflowEvents = (): boolean => {
-  const fiber = Fiber.getCurrent();
-  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
-  return scope !== undefined && scope.thread === undefined && scope.workflows === true;
 };
 
 /** `McpSchema.EnabledWhen` for tools that act on the thread's forge, hidden where it has none. */

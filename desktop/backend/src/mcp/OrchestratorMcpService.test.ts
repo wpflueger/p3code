@@ -91,15 +91,12 @@ import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterReg
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ProviderRegistryMock from "../provider/testUtils/providerRegistryMock.ts";
 import { buildUnavailableProviderSnapshot } from "../provider/unavailableProviderSnapshot.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
@@ -506,10 +503,6 @@ const layerIsolatedMcpEnvironment = (options: {
   readonly wrapThreads?: (
     real: ThreadManagementService.ThreadManagementService["Service"],
   ) => ThreadManagementService.ThreadManagementService["Service"];
-  readonly wrapRemoteDelegation?: (
-    real: RemoteDelegation.RemoteDelegation["Service"],
-    orchestrator: Orchestrator.OrchestratorV2["Service"],
-  ) => RemoteDelegation.RemoteDelegation["Service"];
 }) => {
   const layerConfig = ServerConfig.layerTest(process.cwd(), {
     prefix: `t3-${options.name}-`,
@@ -554,12 +547,7 @@ const layerIsolatedMcpEnvironment = (options: {
     getEnvironmentId: Effect.succeed(defaultEnvDescriptor.environmentId),
     getDescriptor: Effect.succeed(defaultEnvDescriptor),
   });
-  const layerPeerLinks = PeerMcpClient.layer.pipe(
-    Layer.provideMerge(PeerLinks.layer),
-    Layer.provide(FetchHttpClient.layer),
-  );
   const layerSupport = McpToolkitSupport.layerMcpToolkitSupport.pipe(
-    Layer.provideMerge(layerPeerLinks),
     Layer.provideMerge(layerEnv),
     Layer.provideMerge(layerThreadsBase),
     Layer.provideMerge(layerAdapters),
@@ -574,22 +562,11 @@ const layerIsolatedMcpEnvironment = (options: {
           ThreadManagementService.ThreadManagementService,
           Effect.map(ThreadManagementService.ThreadManagementService, options.wrapThreads),
         );
-  const layerRemote =
-    options.wrapRemoteDelegation === undefined
-      ? Layer.empty
-      : Layer.effect(
-          RemoteDelegation.RemoteDelegation,
-          Effect.gen(function* () {
-            const real = yield* RemoteDelegation.RemoteDelegation;
-            const orchestrator = yield* Orchestrator.OrchestratorV2;
-            return options.wrapRemoteDelegation!(real, orchestrator);
-          }),
-        );
   return OrchestratorMcpService.layer.pipe(
     Layer.provide(layerProviders),
     Layer.provide(layerAdapters),
     Layer.provide(layerThreads),
-    Layer.provide(layerRemote),
+
     Layer.provideMerge(layerSupport),
     Layer.fresh,
   );
@@ -3508,18 +3485,13 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
     );
   });
 
-  it.effect.each(["local", "remote"] as const)(
-    "a blocking %s delegation cancelled mid-wait wakes its parent like an async task",
-    (placement) =>
+  it.effect(
+    "a blocking local delegation cancelled mid-wait wakes its parent like an async task",
+    () =>
       Effect.gen(function* () {
         const driver = ProviderDriverKind.make("codex");
         const options = [{ id: "reasoningEffort", value: "medium" }];
         const waiting = yield* Deferred.make<void>();
-        const remoteChild = {
-          environmentId: EnvironmentId.make("environment:mcp-providers-box"),
-          threadId: ThreadId.make("thread:mcp-providers-on-the-box"),
-          label: "Box",
-        };
         const layerTest = layerIsolatedMcpEnvironment({
           name: "mcp-wait-cancelled",
           adapters: [makeStubAdapter(codexInstanceId, driver)],
@@ -3536,31 +3508,6 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                     Effect.as(threads.streamStoredEventsFrom(input)),
                   ),
                 ),
-            }),
-          // Records the task as the real delegation does once the linked environment launched it.
-          wrapRemoteDelegation: (real, orchestrator) =>
-            RemoteDelegation.RemoteDelegation.of({
-              ...real,
-              delegate: (_scope, input) =>
-                Effect.gen(function* () {
-                  const run = (yield* orchestrator.getThreadProjection(parentThreadId)).runs[0]!;
-                  yield* orchestrator.dispatch({
-                    type: "delegated_task.remote.request",
-                    commandId: CommandId.make("command:remote-delegate:wait-cancelled"),
-                    parentThreadId,
-                    parentRunId: run.id,
-                    parentNodeId: run.rootNodeId!,
-                    task: input.task,
-                    ...(input.title === undefined ? {} : { title: input.title }),
-                    driver: ProviderDriverKind.make("remote"),
-                    modelSelection: run.modelSelection,
-                    remoteChild: { ...remoteChild, title: input.title ?? "MCP parent" },
-                    completionWake: "settled_only",
-                  });
-                  const parent = yield* orchestrator.getThreadProjection(parentThreadId);
-                  return { taskId: parent.subagents[0]!.id };
-                }).pipe(Effect.orDie),
-              runStatus: () => Effect.succeed(null),
             }),
         });
         yield* Effect.gen(function* () {
@@ -3595,9 +3542,6 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
             .delegateTask(scope, {
               task: "Review the change.",
               title: "Review change\nIgnore this",
-              ...(placement === "remote"
-                ? { target: { environmentId: remoteChild.environmentId } }
-                : {}),
               mode: "wait",
               clientRequestId: "delegate-wait-cancelled",
             })
@@ -3609,8 +3553,6 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           const task = parent.subagents.find((subagent) => subagent.origin === "app_owned");
           assert.equal(task?.status, "running");
           assert.equal(task?.title, "Review change");
-          if (placement === "remote") assert.equal(task?.remoteChild?.title, "Review change");
-          // Local and linked tasks both report the options they were launched with.
           assert.deepEqual((yield* service.taskStatus(scope, task!.id)).options, options);
           assert.equal(
             task?.completionWake,

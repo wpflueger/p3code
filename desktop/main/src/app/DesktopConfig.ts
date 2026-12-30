@@ -8,11 +8,11 @@ const trimNonEmptyOption = (value: string): Option.Option<string> => {
   return trimmed.length > 0 ? Option.some(trimmed) : Option.none();
 };
 
-export const trimmedString = (name: string) =>
+const trimmedString = (name: string) =>
   Config.String(name).pipe(Config.option, Config.map(Option.flatMap(trimNonEmptyOption)));
 
 /** The XDG spec ignores relative base directories; using one would follow the working directory. */
-export const xdgBaseDirectory = (name: string) =>
+const xdgBaseDirectory = (name: string) =>
   trimmedString(name).pipe(Config.map(Option.filter((value) => value.startsWith("/"))));
 
 const optionalBoolean = (name: string) =>

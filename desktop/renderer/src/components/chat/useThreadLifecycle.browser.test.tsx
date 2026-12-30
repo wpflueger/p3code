@@ -69,35 +69,38 @@ type Shortcuts = ReturnType<typeof useThreadLifecycle>["shortcuts"];
 it.each([
   { remote: true, approval: false, link: "Open question" },
   { remote: true, approval: true, link: "Open approval" },
-])("opens the child in its environment ($remote, $link)", async ({ remote, approval, link }) => {
-  setup();
-  const parent = threadInput("parent", "main");
-  const childEnvironmentId = remote ? EnvironmentId.make("remote") : environmentId;
-  state.childThreadInputs = [
-    {
-      id: ThreadId.make("child"),
-      environmentId: childEnvironmentId,
-      title: "Child",
-      hasPendingApprovals: approval,
-      lineage: { sideChat: false },
-    } as EnvironmentThreadShell,
-  ];
-  await using screen = await render(
-    <RestoreBranchHarness
-      thread={parent}
-      currentRouteThreadKeyRef={{ current: parent.routeThreadKey }}
-      refreshGitStatus={() => undefined}
-      focusComposer={() => undefined}
-    />,
-    { router: "/environment:test/parent" },
-  );
-  await screen.getByRole("button", { name: link, exact: true }).click();
-  await vi.waitFor(() =>
-    expect(screen.router?.state.location.pathname).toBe(
-      `/${encodeURIComponent(childEnvironmentId)}/child`,
-    ),
-  );
-});
+])(
+  "navigates only to children in the local environment ($remote, $link)",
+  async ({ remote, approval, link }) => {
+    setup();
+    const parent = threadInput("parent", "main");
+    const childEnvironmentId = remote ? EnvironmentId.make("remote") : environmentId;
+    state.childThreadInputs = [
+      {
+        id: ThreadId.make("child"),
+        environmentId: childEnvironmentId,
+        title: "Child",
+        hasPendingApprovals: approval,
+        lineage: { sideChat: false },
+      } as EnvironmentThreadShell,
+    ];
+    await using screen = await render(
+      <RestoreBranchHarness
+        thread={parent}
+        currentRouteThreadKeyRef={{ current: parent.routeThreadKey }}
+        refreshGitStatus={() => undefined}
+        focusComposer={() => undefined}
+      />,
+      { router: "/environment:test/parent" },
+    );
+    await screen.getByRole("button", { name: link, exact: true }).click();
+    await vi.waitFor(() =>
+      expect(screen.router?.state.location.pathname).toBe(
+        remote ? "/environment:test/parent" : `/${encodeURIComponent(childEnvironmentId)}/child`,
+      ),
+    );
+  },
+);
 
 function RestoreBranchHarness(props: {
   readonly thread: ThreadInput;

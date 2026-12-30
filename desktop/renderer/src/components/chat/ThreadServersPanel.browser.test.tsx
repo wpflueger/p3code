@@ -51,17 +51,6 @@ const servers: ReadonlyArray<DiscoveredLocalServer> = Array.from(
 );
 
 vi.mock("~/env", () => ({ isElectron: true }));
-vi.mock(import("../../state/portForwards"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  canForwardPorts: () => true,
-  useForwardLocality: () => "remote" as const,
-  usePortForwards: () => [],
-  forwardPort: (async (environmentId: string, remotePort: number) => ({
-    environmentId,
-    remotePort,
-    localPort: 45000,
-  })) as never,
-}));
 vi.mock(import("../../state/session"), async (importOriginal) => ({
   ...(await importOriginal()),
   useEnvironmentScope: () => true,
@@ -127,12 +116,12 @@ const panel = (threadId: string) => (
   </RegistryContext.Provider>
 );
 
-it("opens a remote server in the system browser through the forward a modified click starts", async () => {
+it("opens a remote server directly in the system browser on modified click", async () => {
   setup();
   await using _screen = await render(panel("a"));
   await page.getByText("localhost:3000", { exact: true }).click({ modifiers: ["ControlOrMeta"] });
   await vi.waitFor(() =>
-    expect(mocks.shell.openExternal).toHaveBeenCalledWith("http://localhost:45000/"),
+    expect(mocks.shell.openExternal).toHaveBeenCalledWith("http://localhost:3000"),
   );
 });
 

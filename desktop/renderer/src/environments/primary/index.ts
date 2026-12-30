@@ -1,11 +1,7 @@
 export {
-  peekPairingTokenFromUrl,
   PrimaryEnvironmentPairingCredentialRejectedError,
   PrimaryEnvironmentRequestError,
   resolveInitialServerAuthGateState,
-  stripPairingTokenFromUrl,
-  submitServerAuthCredential,
-  takePairingTokenFromUrl,
   __resetServerAuthBootstrapForTests,
 } from "./auth";
 

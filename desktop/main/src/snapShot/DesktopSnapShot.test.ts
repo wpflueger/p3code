@@ -48,7 +48,6 @@ const {
   linuxCaptureMock,
   linuxBackendMock,
   niriShortcutMock,
-  niriShortcutStopMock,
   mediaAccessStatusMock,
   openExternalMock,
   registerShortcutMock,
@@ -456,14 +455,6 @@ accessibilityProcessReadMock.mockImplementation((request) => ({
     request.sourceTitle,
     request.imageSize,
   ),
-}));
-vi.mock("./GnomeCaptureSetup.ts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./GnomeCaptureSetup.ts")>()),
-  GnomeCaptureSetup: class {
-    state = async () => ({ status: "enabled" as const, message: "Extension running" });
-    perform = async () => undefined;
-    close = () => undefined;
-  },
 }));
 
 const decodePendingMetadata = Schema.decodeUnknownEffect(
@@ -941,117 +932,6 @@ it.effect("captures and reads Windows windows in physical pixels on a scaled dis
   );
 });
 
-it.effect.each([
-  { backend: "gnome", screenshot: "PNG" },
-  { backend: "niri", screenshot: "PNG" },
-  { backend: "kde", screenshot: "PNG" },
-  { backend: "gnome", screenshot: "invalid" },
-] as const)(
-  "persists $backend accessibility text with a $screenshot screenshot",
-  ({ backend, screenshot }) => {
-    vi.stubEnv("XDG_SESSION_TYPE", "wayland");
-    flashWindows.length = 0;
-    const window = {
-      title: "Editor",
-      appName: "Text Editor",
-      appIdentifier: "org.gnome.TextEditor.desktop",
-      processId: 123,
-      bounds: {
-        x: backend === "niri" ? 0 : 479,
-        y: backend === "niri" ? 0 : 342,
-        width: 700,
-        height: backend === "kde" ? 549 : 520,
-      },
-      ...(backend === "niri" ? { accessibilityBoundsReliable: false } : {}),
-      ...(backend === "kde" ? { clientBounds: { x: 479, y: 371, width: 700, height: 520 } } : {}),
-    };
-    // The captured pixels differ from the compositor's logical window bounds.
-    const imageSize = screenshot === "PNG" ? { width: 1400, height: 1040 } : window.bounds;
-    const png =
-      screenshot === "PNG"
-        ? Buffer.from(
-            "iVBORw0KGgoAAAANSUhEUgAABXgAAAQQAQAAAABwoA4ZAAAAyElEQVR4nO3BMQEAAADCoPVPbQwfoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgYyx4AAepc/c0AAAAASUVORK5CYII=",
-            "base64",
-          )
-        : Buffer.from([1, 2, 3]);
-    linuxCaptureMock.mockResolvedValueOnce({ png, window });
-    activeWindowMock.mockClear();
-    getSourcesMock.mockClear();
-    accessibilityByPidMock.mockReset().mockResolvedValue({
-      children: async () => [
-        {
-          role: "window",
-          name: "Editor",
-          bounds: { x: 0, y: 0, width: 700, height: 520 },
-          active: true,
-          children: async () => [
-            {
-              role: "button",
-              name: "Save",
-              bounds: { x: 10, y: 20, width: 80, height: 24 },
-              focused: true,
-              actions: ["press"],
-              children: async () => [],
-            },
-          ],
-          tree: async () => ({ name: "Editor", value: "Verified text", children: [] }),
-        },
-      ],
-    });
-    let metadata = "";
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const service = yield* DesktopSnapShot.make;
-        yield* service.configure(enabledSettings());
-        yield* service.capture;
-        assert.lengthOf(activeWindowMock.mock.calls, 0);
-        assert.lengthOf(getSourcesMock.mock.calls, 0);
-        assert.deepEqual(accessibilityByPidMock.mock.calls, [[123, { timeout: 0 }]]);
-        const saved = yield* decodePendingMetadata(metadata);
-        assert.equal(saved.source.appName, "Text Editor");
-        assert.equal(saved.source.appIdentifier, window.appIdentifier);
-        assert.include(saved.source.accessibleText, "Verified text");
-        assert.deepInclude(saved.source.accessibility, {
-          format: "element-tree",
-          coordinateSpace: "captured-image",
-          imageSize: { width: imageSize.width, height: imageSize.height },
-          truncated: false,
-        });
-        assert.deepInclude(
-          saved.source.accessibility?.format === "element-tree"
-            ? saved.source.accessibility.root
-            : undefined,
-          {
-            role: "window",
-            name: "Editor",
-            bounds: { x: 0, y: 0, width: imageSize.width, height: imageSize.height },
-            state: { active: true },
-          },
-        );
-        assert.isNull(
-          saved.source.accessibility?.format === "element-tree"
-            ? saved.source.accessibility.root.children[0]?.bounds
-            : undefined,
-        );
-        assert.lengthOf(flashWindows, 0);
-      }),
-    ).pipe(
-      Effect.provide(
-        layerTest("linux", {
-          makeDirectory: () => Effect.void,
-          rename: () => Effect.void,
-          writeFile: () => Effect.void,
-          writeFileString: (_, text) =>
-            Effect.sync(() => {
-              metadata = text;
-            }),
-        }),
-      ),
-      Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())),
-    );
-  },
-);
-
 it("does not let a failed transition fail landing or capture completion", async () => {
   flashWindows.length = 0;
   transitionScriptState.rejectFlight = true;
@@ -1314,135 +1194,6 @@ it.effect("capture fails closed while snapshots are disabled", () => {
     }),
   ).pipe(Effect.provide(layerTest("win32")));
 });
-
-it.effect(
-  "keeps saved preferences but rechecks access and shortcut delivery after changing desktops",
-  () => {
-    vi.stubEnv("XDG_SESSION_TYPE", "wayland");
-    vi.stubEnv("NIRI_SOCKET", "/test/niri.sock");
-    vi.stubEnv("FLATPAK_ID", "");
-    vi.stubEnv("SNAP", "");
-    registerShortcutMock.mockReset().mockReturnValue(true);
-    niriShortcutMock.mockReset().mockResolvedValue(niriShortcutStopMock);
-    const settings: ClientSettings = {
-      ...DEFAULT_CLIENT_SETTINGS,
-      snapShotEnabled: true,
-      snapShotShortcut: {
-        key: "2",
-        ctrlKey: true,
-        shiftKey: true,
-        altKey: false,
-        metaKey: false,
-        modKey: false,
-      },
-      snapShotPlaySound: false,
-      snapShotAnimations: false,
-    };
-    return Effect.gen(function* () {
-      for (const [desktop, backend] of [
-        ["GNOME", "gnome-extension"],
-        ["niri", "niri"],
-        ["KDE", "kde"],
-        ["Hyprland", "hyprland"],
-        ["GNOME", "gnome-extension"],
-      ] as const) {
-        vi.stubEnv("XDG_CURRENT_DESKTOP", desktop);
-        linuxBackendMock.mockResolvedValue(backend);
-        yield* Effect.scoped(
-          Effect.gen(function* () {
-            const service = yield* DesktopSnapShot.make;
-            yield* service.initialize;
-            const state = yield* service.state;
-            assert.equal(state.linuxDesktop, desktop.toLowerCase());
-            assert.equal(state.linuxBackend, backend);
-            assert.deepEqual(state.shortcut, settings.snapShotShortcut);
-            assert.isFalse(state.shortcutVerified);
-            assert.equal(state.gnomeExtension?.status, desktop === "GNOME" ? "enabled" : undefined);
-            assert.equal(state.kdeHelper?.status, desktop === "KDE" ? "not-installed" : undefined);
-            assert.equal(
-              state.hyprlandHelper?.status,
-              desktop === "Hyprland" ? "not-installed" : undefined,
-            );
-            assert.equal(
-              Boolean(state.shortcutBinding),
-              desktop === "niri" || desktop === "Hyprland",
-            );
-            const trigger =
-              desktop === "niri"
-                ? niriShortcutMock.mock.calls.at(-1)![1]
-                : portalShortcutInstances.at(-1)!.onCapture;
-            yield* Effect.promise(async () => {
-              await trigger();
-            });
-            assert.isTrue((yield* service.state).shortcutVerified);
-          }),
-        ).pipe(Effect.provide(layerTest("linux", {}, Option.some(settings))));
-      }
-    }).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          linuxBackendMock.mockResolvedValue("picker");
-          vi.unstubAllEnvs();
-        }),
-      ),
-    );
-  },
-);
-
-it.effect(
-  "preserves an approved portal session for cosmetic changes and retires it when keys change",
-  () => {
-    vi.stubEnv("XDG_SESSION_TYPE", "wayland");
-    const settings = {
-      ...DEFAULT_CLIENT_SETTINGS,
-      snapShotEnabled: true,
-      snapShotShortcut: {
-        key: "2",
-        ctrlKey: true,
-        shiftKey: true,
-        altKey: false,
-        metaKey: false,
-        modKey: false,
-      },
-    };
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const service = yield* DesktopSnapShot.make;
-        yield* service.configure(settings);
-        const first = portalShortcutInstances[0]!;
-        yield* Effect.promise(first.onCapture);
-        yield* service.configure({
-          ...settings,
-          snapShotPlaySound: false,
-          snapShotFlash: false,
-        });
-        assert.equal(portalShortcutInstances.length, 1);
-        assert.equal(first.close.mock.calls.length, 0);
-        assert.isTrue((yield* service.state).shortcutVerified);
-        yield* service.configure({
-          ...settings,
-          snapShotShortcut: { ...settings.snapShotShortcut, key: "8" },
-        });
-        assert.equal(first.close.mock.calls.length, 1);
-        assert.equal(portalShortcutInstances.length, 2);
-        assert.isFalse((yield* service.state).shortcutVerified);
-        yield* Effect.promise(first.onCapture);
-        assert.isFalse((yield* service.state).shortcutVerified);
-        const current = portalShortcutInstances[1]!;
-        yield* Effect.promise(current.onCapture);
-        assert.isTrue((yield* service.state).shortcutVerified);
-        yield* service.configure({ ...settings, snapShotEnabled: false });
-        assert.equal(current.close.mock.calls.length, 1);
-        yield* Effect.promise(current.onCapture);
-        assert.isFalse((yield* service.state).shortcutVerified);
-        assert.isFalse((yield* service.state).shortcutRegistered);
-      }),
-    ).pipe(
-      Effect.provide(layerTest("linux")),
-      Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())),
-    );
-  },
-);
 
 it.effect("waits for initialization before serving early shortcut state reads", () =>
   Effect.gen(function* () {

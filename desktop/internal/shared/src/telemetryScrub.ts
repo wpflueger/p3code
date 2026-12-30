@@ -81,7 +81,7 @@ const redactAll = (text: string, patterns: ReadonlyArray<RegExp>) => {
  * the result at `maxChars` characters. `cut` says whether any text was dropped
  * to fit, by the scan window or the cap.
  */
-export function scrubFeedbackText(
+function scrubFeedbackText(
   text: string,
   sensitive: ReadonlyArray<string>,
   maxChars = FEEDBACK_TEXT_MAX_CHARS,
@@ -158,18 +158,12 @@ export function scrubModelId(model: string): string | undefined {
   return redactAll(id, [TOKEN_PREFIX, JWT, EMAIL]) === id ? id : undefined;
 }
 
-/** Error names and tags can be set by libraries and can contain arbitrary text. */
-export function scrubErrorTag(name: unknown): string {
-  if (typeof name !== "string" || !/^[A-Za-z_$][\w$.]{0,63}$/u.test(name)) return "Error";
-  return redactAll(name, [TOKEN_PREFIX, JWT]) === name ? name : "Error";
-}
-
 // A stack location: V8 writes `at fn (location)` or `at location`, and Safari and Firefox write
 // `fn@location`.
 const STACK_LOCATION = /^(?:at (?:.*\()?|[^\s@]*@)(\S+?):(\d{1,7})(?::\d+)?\)?$/u;
 // The shapes ingest keeps: a workspace source file or a bundle chunk.
 const APP_FILE =
-  /(?:^|\/)((?:apps|packages)\/[a-z0-9-]{1,40}\/src\/[A-Za-z0-9_./-]{1,160}|(?:dist|assets)\/[A-Za-z0-9._-]{1,120})$/u;
+  /(?:^|\/)(desktop(?:\/internal)?\/[a-z0-9-]{1,40}\/src\/[A-Za-z0-9_./-]{1,160}|(?:dist|assets)\/[A-Za-z0-9._-]{1,120})$/u;
 
 /**
  * The T3 Code frames of an error's stack as `file:line`, never its message. A message can hold

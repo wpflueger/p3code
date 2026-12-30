@@ -28,19 +28,13 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
-import * as Option from "effect/Option";
-
 import type { OrchestratorV2Error } from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerLinks from "../peer/PeerLinks.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
 import { fencingLinkOrigin } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
-
 const delegatedTaskPrefix = "thread:delegated-task:";
-
 const launchHash = /^[0-9a-f]{64}$/;
-
 const encodedDelegatedTaskId = (threadId: ThreadId) => {
   if (!threadId.startsWith(delegatedTaskPrefix)) return null;
   const rest = threadId.slice(delegatedTaskPrefix.length);
@@ -49,22 +43,18 @@ const encodedDelegatedTaskId = (threadId: ThreadId) => {
   const encoded = encodeURIComponent(rest);
   return encoded === rest ? null : ThreadId.make(`${delegatedTaskPrefix}${encoded}`);
 };
-
 // Reads only: a copied id with raw colons names the stored encoded id; a partly encoded one stays ambiguous.
 export const readableDelegatedTaskId = (threadId: ThreadId) => {
   const rest = threadId.slice(delegatedTaskPrefix.length);
   return rest.includes(":") && !rest.includes("%") ? encodedDelegatedTaskId(threadId) : null;
 };
-
 const suggestedThreadId = (threadId: ThreadId) => {
   if (launchHash.test(threadId)) return ThreadId.make(`mcp:launch:${threadId}`);
   if (!threadId.startsWith(delegatedTaskPrefix)) return ThreadId.make(`mcp:${threadId}`);
   return encodedDelegatedTaskId(threadId);
 };
-
 // Attached-thread context ids are the thread id behind a `thread_` kind prefix.
 const attachedThreadContextPrefix = "thread_";
-
 // A pasted link (bare, Markdown, or hosted) names its thread; only this environment's can be read here.
 const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) => {
   if (!hasThreadLinks(threadId)) {
@@ -88,7 +78,6 @@ const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) =>
       : threadLinkCandidates(link, environmentId);
   return refs.filter((ref) => ref.environmentId === environmentId).map((ref) => ref.threadId);
 };
-
 /**
  * Agents paste bare uuids for `mcp:<uuid>` threads, bare hashes for `mcp:launch:<hash>` threads, unencoded delegated-task ids, `thread_` attached-thread context ids, and thread links.
  * The id is never rewritten, so permission checks keyed on it still hold; the miss
@@ -106,18 +95,6 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
       code: "thread_not_found",
       message: `\`${threadId}\` is this environment's id, not a thread id. In \`t3-thread://v2/<environmentId>/<threadId>\`, pass the final segment as \`threadId\`.`,
     });
-  }
-  const peerLinks = yield* Effect.serviceOption(PeerLinks.PeerLinks);
-  if (Option.isSome(peerLinks)) {
-    const linked = yield* peerLinks.value
-      .get(EnvironmentId.make(threadId))
-      .pipe(Effect.orElseSucceed(() => Option.none()));
-    if (Option.isSome(linked)) {
-      return yield* new OrchestratorMcpFailure({
-        code: "thread_not_found",
-        message: `\`${threadId}\` is a linked environment's id, not a thread id. Pass it as \`environmentId\`, and pass the final segment of \`t3-thread://v2/<environmentId>/<threadId>\` as \`threadId\`.`,
-      });
-    }
   }
   let suggested: ThreadId | null = null;
   for (const candidate of candidateThreadIds(threadId, scope.environmentId)) {
@@ -150,13 +127,11 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
     message: `${message}${mcpHint}${linksHint}`,
   });
 });
-
 export const unavailable = () =>
   new OrchestratorMcpFailure({
     code: "orchestration_error",
     message: "The operation could not be completed.",
   });
-
 export const dispatchFailure = (
   error: OrchestratorV2Error | ThreadManagement.ThreadManagementProviderInstanceDisabledError,
 ) =>
@@ -182,19 +157,16 @@ export const dispatchFailure = (
               message: Array.from(error.detail).slice(0, 1000).join(""),
             })
           : unavailable();
-
 export interface CallerLimits {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
 }
-
 export interface Caller {
   readonly scope: McpInvocationContext.McpInvocationScope;
   readonly threads: ThreadManagement.ThreadManagementService["Service"];
   readonly caller: OrchestrationV2ThreadShell | undefined;
   readonly limits: CallerLimits;
 }
-
 export const readCaller = Effect.fn("mcp.readCaller")(function* () {
   const scope = yield* McpInvocationContext.McpInvocationContext;
   if (!scope.capabilities.has("orchestration")) {
@@ -205,7 +177,6 @@ export const readCaller = Effect.fn("mcp.readCaller")(function* () {
   }
   return yield* loadCaller();
 });
-
 export const loadCaller = Effect.fn("mcp.loadCaller")(function* () {
   const scope = yield* McpInvocationContext.McpInvocationContext;
   const threads = yield* ThreadManagement.ThreadManagementService;
@@ -233,7 +204,6 @@ export const loadCaller = Effect.fn("mcp.loadCaller")(function* () {
     limits: { runtimeMode: caller.runtimeMode, interactionMode: caller.interactionMode },
   } satisfies Caller;
 });
-
 // A peer link's approved access, not the caller's own modes, refused a target running above it.
 const refusedByLinkAccess = (
   client: McpInvocationContext.McpClientCaller | undefined,
@@ -244,7 +214,6 @@ const refusedByLinkAccess = (
   isRuntimeModeAbove(target.runtimeMode, client.access) &&
   (client.narrowedTo === undefined ||
     isRuntimeModeAbove(client.narrowedTo.runtimeMode, client.access));
-
 export const assertTargetWithinLimits = (
   limits: CallerLimits,
   target: Pick<OrchestrationV2ThreadShell, "id" | "runtimeMode" | "interactionMode">,
@@ -263,7 +232,6 @@ export const assertTargetWithinLimits = (
         }),
     ),
   );
-
 /** Sends refuse provider-run subagents before any dispatch or claim, so the refusal can name the parent. */
 export const assertSendableThread = (
   target: Pick<OrchestrationV2ThreadShell, "id" | "lineage" | "creationSource">,
@@ -281,7 +249,6 @@ export const assertSendableThread = (
         }),
       )
     : Effect.void;
-
 /** Background subagents retain credentials until provider exit; archived threads and other instances cannot act. */
 export const isLiveCallerShell = (
   shell: Pick<
@@ -295,7 +262,6 @@ export const isLiveCallerShell = (
   shell.providerInstanceId === providerInstanceId &&
   (shell.activeRunId !== null ||
     hasPendingBackgroundSubagent(shell.pendingBackgroundTasks, providerInstanceId));
-
 /** Thread callers need a live run or its background subagent in an unarchived thread. OAuth clients rely on their session and ceiling. */
 export function assertLiveCaller({ caller, scope }: Caller) {
   if (caller === undefined) return Effect.void;
@@ -308,12 +274,10 @@ export function assertLiveCaller({ caller, scope }: Caller) {
         }),
       );
 }
-
 export const assertFullAccess = (context: Caller, message: string) =>
   context.limits.runtimeMode === "full-access" && context.limits.interactionMode === "default"
     ? Effect.void
     : Effect.fail(new OrchestratorMcpFailure({ code: "capability_denied", message }));
-
 /**
  * For work whose definition picks its own modes: the caller must hold the broadest modes a
  * thread may run in here, full access or an administrator's ceiling below it.
@@ -330,7 +294,6 @@ export const assertBroadestAccess = (context: Caller, what: string) => {
         }),
       );
 };
-
 /** A linked caller may be an agent in a thread of its own, which cannot supply a target here. */
 export const targetRequired = (
   scope: McpInvocationContext.McpInvocationScope,
@@ -343,21 +306,18 @@ export const targetRequired = (
         ? `Pass ${target} explicitly for calls to a linked environment.`
         : `Pass ${target}: this MCP client is not running inside a T3 thread.`,
   });
-
 export const resolveProjectId = (context: Caller, projectId: ProjectId | undefined) =>
   projectId !== undefined
     ? Effect.succeed(projectId)
     : context.caller !== undefined
       ? Effect.succeed(context.caller.projectId)
       : Effect.fail(targetRequired(context.scope, "projectId"));
-
 const resolveThreadId = (context: Caller, threadId: ThreadId | undefined) =>
   threadId !== undefined
     ? Effect.succeed(threadId)
     : context.caller !== undefined
       ? Effect.succeed(context.caller.id)
       : Effect.fail(targetRequired(context.scope, "threadId"));
-
 export const readThread = Effect.fn("mcp.readThread")(function* <
   K extends ProjectionRecordField = never,
 >(threadId?: ThreadId, fields: ReadonlyArray<K> = [], filter?: ProjectionRecordFilter) {
@@ -389,11 +349,9 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
     );
   return { ...context, projection };
 });
-
 // Return recoverable handles before common MCP client timeouts and T3 Connect's ~100 s idle drop.
 export const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 export const MAX_WAIT_TIMEOUT_MS = 45_000;
-
 export const validateThreadWaitTimeoutMs = (
   timeoutMs: number | undefined,
 ): Effect.Effect<number, OrchestratorMcpFailure> => {
@@ -416,7 +374,6 @@ export const validateThreadWaitTimeoutMs = (
   }
   return Effect.succeed(timeoutMs);
 };
-
 /** A fixed-length id, so a long key fits in the scratch folder name derived from it. */
 export const launchCommandId = Effect.fn("mcp.launchCommandId")(function* (
   namespace: string,
@@ -428,7 +385,6 @@ export const launchCommandId = Effect.fn("mcp.launchCommandId")(function* (
   const digest = yield* crypto.digest(Digest.sha256, bytes).pipe(Effect.mapError(unavailable));
   return CommandId.make(`mcp:launch:${Hex.encode(digest)}`);
 });
-
 export const newCommandId = Effect.fn("mcp.newCommandId")(function* () {
   const random = yield* SecureRandom.SecureRandom;
   return CommandId.make(`mcp:${yield* random.uuidV4()}`);

@@ -1,5 +1,4 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-
 import { useAtomValue } from "@effect/atom-react";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
@@ -35,7 +34,6 @@ import {
 } from "@t3tools/shared/preview";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-
 import {
   BROWSER_HISTORY_MAX_ENTRIES_PER_PROJECT,
   recordVisitForThread,
@@ -73,11 +71,9 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { browserMiniPlayerSource, usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { startPanelOpen, useRightPanelStore } from "~/rightPanelStore";
-
 import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "~/keybindings";
 import { randomUUID } from "~/lib/utils";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { PreviewAnnotationSpeech } from "./PreviewAnnotationSpeech";
 import { previewBridge } from "./previewBridge";
 import { subscribePreviewAction } from "./previewActionBus";
 import { isHiddenFromPanel } from "./agentOpenedPreviews";
@@ -133,13 +129,11 @@ import { observeResize } from "~/lib/observeResize";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-
 type SavedCaptureArtifact = Pick<
   DesktopPreviewScreenshotArtifact | SavedBrowserRecording,
   "id" | "path" | "mimeType" | "sizeBytes"
 > &
   Pick<SavedBrowserRecording, "blob">;
-
 interface Props {
   threadRef: ScopedThreadRef;
   tabId?: string | null;
@@ -150,7 +144,6 @@ interface Props {
     image: ComposerImageAttachment | null,
   ) => void;
 }
-
 function previewProfileName(
   profiles: ReadonlyArray<{ readonly id: string; readonly name: string }>,
   profileId: string,
@@ -160,9 +153,7 @@ function previewProfileName(
     profiles.find((profile) => profile.id === profileId)?.name ?? resolve(msg("Removed profile"))
   );
 }
-
 const localApi = typeof window === "undefined" ? null : ensureLocalApi();
-
 function ServerTabFileNotShown(props: {
   readonly threadRef: ScopedThreadRef;
   readonly tabId: string;
@@ -186,13 +177,11 @@ function ServerTabFileNotShown(props: {
     />
   );
 }
-
 function focusPreviewWebview(runtimeTabId: string) {
   document
     .querySelector<HTMLElement>(`[data-preview-viewport="${CSS.escape(runtimeTabId)}"] webview`)
     ?.focus();
 }
-
 function focusPreviewPage(runtimeTabId: string) {
   const active = document.activeElement;
   if (
@@ -204,7 +193,6 @@ function focusPreviewPage(runtimeTabId: string) {
   }
   focusPreviewWebview(runtimeTabId);
 }
-
 export function PreviewView({
   threadRef,
   tabId: requestedTabId,
@@ -222,8 +210,7 @@ export function PreviewView({
     Boolean(onSendAnnotation);
   const activeRecordingTabIds = useActiveBrowserRecordingTabIds();
   const pickActiveRef = useRef<{ cancelled: boolean } | null>(null);
-  const [annotationVoice, setAnnotationVoice] =
-    useState<DesktopPreviewAnnotationVoiceConfig | null>(null);
+  const [, setAnnotationVoice] = useState<DesktopPreviewAnnotationVoiceConfig | null>(null);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const previewState = useThreadPreviewState(threadRef);
   const recentHistoryEntries = useThreadRecentHistory(
@@ -244,9 +231,7 @@ export function PreviewView({
   const serverBrowser = useEnvironmentSupportsServerBrowser(threadRef.environmentId);
   const desktopLoadsLoopback = useDesktopLoadsLoopback(threadRef.environmentId);
   const adjust = useAtomCommand(previewEnvironment.adjust, "preview appearance or zoom");
-
   usePreviewSession(threadRef);
-
   const tabId = requestedTabId ?? previewState.activeTabId;
   const runtimeTabId = tabId
     ? previewRuntimeTabId(threadRef, previewState.serverEpoch, tabId)
@@ -340,7 +325,6 @@ export function PreviewView({
   const panelRect = useBrowserSurfaceStore((state) =>
     runtimeTabId ? (state.byTabId[runtimeTabId]?.rect ?? null) : null,
   );
-
   /** Resolves to the profile of the tab that loaded the URL, or null when nothing opened. */
   const navigateToResolvedUrl = async (resolvedUrl: string, keepEditableFocus = false) => {
     if (isServerTab && serverSurfaceRef.current) {
@@ -375,11 +359,9 @@ export function PreviewView({
       ? (result.value.profileId ?? DEFAULT_BROWSER_PROFILE_ID)
       : null;
   };
-
   // Incognito visits stay out of the project's persisted history.
   const isHistoryProfile = (profileId: string | null) =>
     profileId !== null && profileId !== INCOGNITO_BROWSER_PROFILE_ID;
-
   const handleSubmitUrl = async (next: string) => {
     try {
       const resolved = resolveAddressBarInput(next, resolveSearchUrlTemplate(getClientSettings()));
@@ -396,7 +378,6 @@ export function PreviewView({
       });
     }
   };
-
   const handleOpenServerUrl = async (next: string) => {
     try {
       const resolved =
@@ -416,17 +397,14 @@ export function PreviewView({
       });
     }
   };
-
   const handleRefresh = () => {
     if (isServerTab) serverSurfaceRef.current?.reload();
     else if (previewBridge && runtimeTabId) void previewBridge.refresh(runtimeTabId);
   };
-
   const handleStopLoading = () => {
     if (isServerTab) serverSurfaceRef.current?.stopLoading();
     else if (previewBridge && runtimeTabId) void previewBridge.stopLoading(runtimeTabId);
   };
-
   const adjustServerTab = async (change: Omit<PreviewAdjustInput, "threadId" | "tabId">) => {
     if (!tabId) return;
     const result = await adjust({
@@ -444,7 +422,6 @@ export function PreviewView({
     }
     updatePreviewServerSnapshot(threadRef, result.value);
   };
-
   const serverZoomFactor = snapshot?.zoomFactor ?? DEFAULT_PREVIEW_ZOOM_FACTOR;
   const stepServerZoom = (direction: -1 | 0 | 1) => {
     const index = PREVIEW_ZOOM_LEVELS.indexOf(serverZoomFactor);
@@ -459,7 +436,6 @@ export function PreviewView({
           ]!;
     if (next !== serverZoomFactor) void adjustServerTab({ zoomFactor: next });
   };
-
   const canFindInPage =
     previewBridge !== null &&
     runtimeTabId !== null &&
@@ -474,28 +450,23 @@ export function PreviewView({
     }
     setFind((previous) => ({ tabId: runtimeTabId, requestId: (previous?.requestId ?? 0) + 1 }));
   };
-
   // Otherwise focus falls to the body and the next find shortcut misses the preview.
   const closeFind = () => {
     setFind(null);
     if (runtimeTabId) focusPreviewPage(runtimeTabId);
   };
-
   const handleZoomIn = () => {
     if (serverOwnsRendering) stepServerZoom(1);
     else if (previewBridge && runtimeTabId) void previewBridge.zoomIn(runtimeTabId);
   };
-
   const handleZoomOut = () => {
     if (serverOwnsRendering) stepServerZoom(-1);
     else if (previewBridge && runtimeTabId) void previewBridge.zoomOut(runtimeTabId);
   };
-
   const handleResetZoom = () => {
     if (serverOwnsRendering) stepServerZoom(0);
     else if (previewBridge && runtimeTabId) void previewBridge.resetZoom(runtimeTabId);
   };
-
   const handleToggleDeviceToolbar = () => {
     if (!runtimeTabId || !tabId) return;
     const target = { threadRef, tabId, runtimeTabId };
@@ -503,7 +474,6 @@ export function PreviewView({
       void commitBrowserViewportChange(target, FILL_PREVIEW_VIEWPORT).catch(() => undefined);
       return;
     }
-
     void commitBrowserViewportChange(
       target,
       browserResponsiveViewportForToggle({
@@ -516,24 +486,20 @@ export function PreviewView({
       }),
     ).catch(() => undefined);
   };
-
   const handleBack = () => {
     if (isServerTab) serverSurfaceRef.current?.history(-1);
     else if (previewBridge && runtimeTabId) void previewBridge.goBack(runtimeTabId);
   };
-
   const handleForward = () => {
     if (isServerTab) serverSurfaceRef.current?.history(1);
     else if (previewBridge && runtimeTabId) void previewBridge.goForward(runtimeTabId);
   };
-
   const handleOpenInBrowser = () => {
     if (!localApi || !url) return;
     // A desktop tab's localhost is the environment's; the system browser needs its own route there.
     const externalUrl = isServerTab ? url : resolveExternalServerUrl(threadRef.environmentId, url);
     void localApi.shell.openExternal(externalUrl).catch(() => undefined);
   };
-
   const moveTarget = alternatePreviewRuntime(
     threadRef.environmentId,
     primaryEnvironmentId,
@@ -578,13 +544,11 @@ export function PreviewView({
     openPanel(() => useRightPanelStore.getState().openBrowser(threadRef, result.value.tabId));
     await closePreviewSession({ closePreview, snapshot, tabId, threadRef });
   };
-
   const handlePictureInPicture = () => {
     if (!tabId) return;
     usePreviewMiniPlayerStore.getState().open(threadRef, browserMiniPlayerSource(tabId));
     useRightPanelStore.getState().close(threadRef);
   };
-
   const desktopCall = (op: ((tabId: string) => Promise<void>) | undefined) => () => {
     if (op && runtimeTabId) void op(runtimeTabId).catch(() => undefined);
   };
@@ -632,7 +596,6 @@ export function PreviewView({
           ...(canFindInPage ? { find: handleFind } : {}),
         }
       : null;
-
   const handleNativePictureInPicture = () => {
     if (!previewBridge || !runtimeTabId) return;
     const operation = desktopOverlay?.pictureInPicture
@@ -646,7 +609,6 @@ export function PreviewView({
       });
     });
   };
-
   /** Resolves with null once the composer has the capture, or why it could not be staged. */
   const attachArtifactToChat = async (
     bridge: NonNullable<typeof previewBridge>,
@@ -696,7 +658,6 @@ export function PreviewView({
     // The composer reports why its intake declined the file; this only keeps the toast honest.
     return (await staging) ? null : gt`The chat isn't ready to accept input right now.`;
   };
-
   const showSavedCaptureToast = (
     bridge: NonNullable<typeof previewBridge>,
     captureThreadRef: ScopedThreadRef,
@@ -712,7 +673,6 @@ export function PreviewView({
       title: savedTitle,
     };
     let toastId: ReturnType<typeof toastManager.add>;
-
     const captureToast = () =>
       stackedThreadToast({
         type: status.type,
@@ -753,7 +713,6 @@ export function PreviewView({
     };
     const failureDescription = (error: unknown) =>
       thrownErrorMessage(error, messages) ?? gt`An error occurred.`;
-
     function attachToChat() {
       if (attaching) return;
       attaching = true;
@@ -770,7 +729,6 @@ export function PreviewView({
         },
       );
     }
-
     function copyPath() {
       // A copy failure gets its own notice so it never replaces the attach result.
       const reportCopyFailure = (description: string) =>
@@ -795,10 +753,8 @@ export function PreviewView({
         (error) => reportCopyFailure(failureDescription(error)),
       );
     }
-
     toastId = toastManager.add(captureToast());
   };
-
   const handleCapture = (record: boolean) => {
     if (!previewBridge || !runtimeTabId || !tabId) return;
     const bridge = previewBridge;
@@ -841,7 +797,6 @@ export function PreviewView({
       },
     );
   };
-
   const handlePickElement = () => {
     if (!previewBridge || !runtimeTabId) return;
     if (pickActiveRef.current) {
@@ -943,7 +898,6 @@ export function PreviewView({
       }
     }).then(finishPick);
   };
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the preview bridge whether an element pick may send annotations
   useEffect(() => {
     if (!pickActive || !previewBridge || !runtimeTabId) return;
@@ -951,7 +905,6 @@ export function PreviewView({
       .setAnnotationSendEnabled(runtimeTabId, canSendAnnotation)
       .catch(() => undefined);
   }, [canSendAnnotation, pickActive, runtimeTabId]);
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels an in-progress element pick on the preview bridge when the tab changes or on unmount
   useEffect(() => {
     return () => {
@@ -965,7 +918,6 @@ export function PreviewView({
       setAnnotationVoice(null);
     };
   }, [runtimeTabId]);
-
   // Subscribe only while visible; ChatView always owns URL-aware toggle-panel handling.
   const view = useOwnerWindow();
   const onPreviewAction = useEffectEvent(
@@ -1020,7 +972,6 @@ export function PreviewView({
       unsubscribeMenu?.();
     };
   }, [visible, view]);
-
   const desktopSlotShown = Boolean(
     runtimeTabId && snapshot && !isServerTab && !showEmptyState && previewBridge,
   );
@@ -1047,22 +998,12 @@ export function PreviewView({
       ) : null}
     </>
   );
-
   return (
     <div
       className="flex min-h-0 flex-1 flex-col bg-background"
       data-thread-key={scopedThreadKey(threadRef)}
       data-preview-view
     >
-      {pickActive && runtimeTabId && annotationVoice ? (
-        <PreviewAnnotationSpeech
-          key={annotationVoice.sessionId}
-          threadRef={threadRef}
-          tabId={runtimeTabId}
-          config={annotationVoice}
-          keybindings={keybindings}
-        />
-      ) : null}
       <PreviewChromeRow
         url={url}
         loading={loading || serverStreamPending}
@@ -1142,7 +1083,6 @@ export function PreviewView({
           ) : null
         }
       />
-
       <div ref={serverBodyRef} className="relative min-h-0 flex-1 overflow-hidden">
         {runtimeTabId && snapshot && isServerTab ? (
           <>

@@ -64,7 +64,6 @@ import { useThreadTitle } from "../../state/threadTitles";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { environmentPresentations } from "../../state/presentation";
-import { useLinkedEnvironments } from "../../state/peerLinks";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
@@ -96,9 +95,7 @@ import {
   thoughtPreviewMarkdown,
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
-
 const NO_TARGET = Atom.make(null);
-
 export function useThreadReadTarget(
   entry: TimelineWorkEntry,
   sourceEnvironmentId: EnvironmentId,
@@ -128,10 +125,8 @@ export function useThreadReadTarget(
     checkLinkedRoute: remote && !connected,
   };
 }
-
 const THREAD_READ_STATUSES = ["inProgress", "completed", "failed", "declined", "stopped"] as const;
 type ThreadReadStatus = (typeof THREAD_READ_STATUSES)[number];
-
 // The label arrives resolved (or still English), so its status is found by resolving each one.
 function threadReadStatus(
   label: string,
@@ -153,7 +148,6 @@ function threadReadStatus(
   }
   return null;
 }
-
 export function threadReadLabel(
   label: string,
   entry: TimelineWorkEntry,
@@ -180,7 +174,6 @@ export function threadReadLabel(
     ),
   };
 }
-
 export function ThreadReadLabel({
   label,
   linked,
@@ -188,10 +181,6 @@ export function ThreadReadLabel({
   label: NonNullable<ReturnType<typeof threadReadLabel>>;
   linked: boolean;
 }) {
-  const links = useLinkedEnvironments(
-    linked && label.checkLinkedRoute ? label.sourceEnvironmentId : null,
-    linked && label.checkLinkedRoute ? label.environmentId : undefined,
-  );
   const dir = textDirection(label.title);
   const linkProps = {
     className:
@@ -205,16 +194,6 @@ export function ThreadReadLabel({
     <span className="min-w-0 truncate" dir={dir}>
       {label.title}
     </span>
-  ) : label.useLinkedRoute || links.has(label.environmentId) ? (
-    <Link
-      {...linkProps}
-      to="/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId"
-      params={{
-        viaEnvironmentId: label.sourceEnvironmentId,
-        linkedEnvironmentId: label.environmentId,
-        linkedThreadId: label.threadId,
-      }}
-    />
   ) : (
     <Link
       {...linkProps}
@@ -258,12 +237,9 @@ export function ThreadReadLabel({
     </span>
   );
 }
-
 const toolCallExpandedBodyClassName =
   "max-h-64 cursor-text overflow-auto whitespace-pre-wrap break-words font-mono text-secondary-label text-(length:--font-size-code,var(--text-2xs)) leading-relaxed select-text";
-
 const stopRowToggle = (e: { stopPropagation: () => void }) => e.stopPropagation();
-
 function ReasoningTraceEntry({
   entry,
   isStreaming,
@@ -317,7 +293,6 @@ function ReasoningTraceEntry({
     </>
   );
 }
-
 export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<TimelineWorkEntry> }) {
   const { isWorking, latestRunId } = use(TimelineRowActivityCtx);
   const isStreaming = (entry: TimelineWorkEntry) =>
@@ -330,14 +305,12 @@ export function ReasoningTraceContent({ entries }: { entries: ReadonlyArray<Time
     </WorkLogDetails>
   );
 }
-
 type WorkEntryRowProps = {
   workEntry: TimelineWorkEntry;
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
   groupAnchorKey?: string;
 };
-
 /** The threads a row names: what a notice is about, who answered, or what a tool call acted on. */
 function rowRelatedThreads(
   item: OrchestrationV2TurnItem | undefined,
@@ -350,7 +323,6 @@ function rowRelatedThreads(
       : threadActionReference(item, environmentId);
   return reference ? [reference] : [];
 }
-
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
@@ -372,7 +344,6 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
     />
   );
 });
-
 export function ViewedImagesTimelineRow({
   row,
 }: {
@@ -405,7 +376,6 @@ export function ViewedImagesTimelineRow({
     </div>
   );
 }
-
 function WorkEntryLogRow(props: WorkEntryRowProps) {
   const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;
   const ctx = use(TimelineRowCtx);
@@ -738,7 +708,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         },
       }
     : undefined;
-
   return (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
@@ -985,7 +954,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     </WorkLogRow>
   );
 }
-
 function QuestionAnswerHistory({
   answer,
   questions,
@@ -1055,7 +1023,6 @@ function QuestionAnswerHistory({
     </div>
   );
 }
-
 function NotifiedSubagentOpenButton(props: {
   readonly threadId: ThreadId;
   readonly onOpenThread: (

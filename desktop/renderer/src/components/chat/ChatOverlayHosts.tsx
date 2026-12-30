@@ -1,14 +1,10 @@
 import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
 import { useAtomValue } from "@effect/atom-react";
 import { T, Var } from "gt-react";
 import * as Atom from "effect/reactivity/Atom";
-
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { useRightPanelStore } from "~/rightPanelStore";
-import { DeviceSetup } from "../device/DeviceSetup";
 import { PullRequestThreadDialog } from "../PullRequestThreadDialog";
 import {
   AlertDialog,
@@ -20,14 +16,10 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
-import { Dialog } from "../ui/dialog";
-import { WizardPopup } from "../ui/wizard";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
-import { useDeviceState } from "../../state/device";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
 import { registerChatOverlay } from "./threadOverlayRetention";
-
 /**
  * Open state for overlays the chat view hosts. It lives in atoms rather than
  * ChatView state so opening or closing one renders only its host, not the
@@ -35,7 +27,6 @@ import { registerChatOverlay } from "./threadOverlayRetention";
  * shows only its own thread's entry, and leaving that thread's route drops it.
  */
 type ThreadOverlayAtom<T> = Atom.Writable<{ readonly threadKey: string; readonly value: T } | null>;
-
 export function makeThreadOverlayAtom<T>(label: string): ThreadOverlayAtom<T> {
   const atom = Atom.make<{ readonly threadKey: string; readonly value: T } | null>(null).pipe(
     Atom.keepAlive,
@@ -47,11 +38,9 @@ export function makeThreadOverlayAtom<T>(label: string): ThreadOverlayAtom<T> {
   });
   return atom;
 }
-
 export function closeThreadOverlay<T>(atom: ThreadOverlayAtom<T>): void {
   appAtomRegistry.set(atom, null);
 }
-
 export function useThreadOverlay<T>(
   atom: ThreadOverlayAtom<T>,
   threadKey: string | null,
@@ -59,19 +48,16 @@ export function useThreadOverlay<T>(
   const entry = useAtomValue(atom);
   return threadKey !== null && entry?.threadKey === threadKey ? entry.value : null;
 }
-
 const pullRequestThreadDialogAtom = makeThreadOverlayAtom<{
   readonly initialReference: string | null;
   readonly key: number;
 }>("pull-request-thread-dialog");
-
 export function openPullRequestThreadDialog(threadKey: string, reference?: string): void {
   appAtomRegistry.set(pullRequestThreadDialogAtom, {
     threadKey,
     value: { initialReference: reference ?? null, key: Date.now() },
   });
 }
-
 export function PullRequestThreadDialogHost(props: {
   readonly threadKey: string | null;
   readonly environmentId: EnvironmentId;
@@ -102,53 +88,10 @@ export function PullRequestThreadDialogHost(props: {
     />
   );
 }
-
-const deviceSetupDialogAtom = makeThreadOverlayAtom<true>("device-setup-dialog");
-
-export function openDeviceSetupDialog(threadKey: string): void {
-  appAtomRegistry.set(deviceSetupDialogAtom, { threadKey, value: true });
-}
-
-function DeviceSetupDialogContent(props: { readonly threadRef: ScopedThreadRef }) {
-  const { state } = useDeviceState(props.threadRef.environmentId);
-  return (
-    <DeviceSetup
-      environmentId={props.threadRef.environmentId}
-      state={state}
-      onComplete={() => {
-        useRightPanelStore.getState().open(props.threadRef, "device");
-        closeThreadOverlay(deviceSetupDialogAtom);
-      }}
-    />
-  );
-}
-
-export function DeviceSetupDialogHost(props: {
-  readonly threadKey: string | null;
-  readonly threadRef: ScopedThreadRef | null;
-}) {
-  const open = useThreadOverlay(deviceSetupDialogAtom, props.threadKey) !== null;
-  const { threadRef } = props;
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) closeThreadOverlay(deviceSetupDialogAtom);
-      }}
-    >
-      <WizardPopup>
-        {open && threadRef ? <DeviceSetupDialogContent threadRef={threadRef} /> : null}
-      </WizardPopup>
-    </Dialog>
-  );
-}
-
 const branchRestoreConfirmAtom = makeThreadOverlayAtom<true>("branch-restore-confirm");
-
 export function openBranchRestoreConfirm(threadKey: string): void {
   appAtomRegistry.set(branchRestoreConfirmAtom, { threadKey, value: true });
 }
-
 export function BranchRestoreConfirmHost(props: {
   readonly threadKey: string | null;
   readonly threadBranch: string;
@@ -200,18 +143,14 @@ export function BranchRestoreConfirmHost(props: {
     </AlertDialog>
   );
 }
-
 interface PendingRevert {
   readonly turnCount: number;
   readonly messageId: MessageId;
 }
-
 const revertConfirmAtom = makeThreadOverlayAtom<PendingRevert>("revert-confirm");
-
 export function openRevertConfirm(threadKey: string, pending: PendingRevert): void {
   appAtomRegistry.set(revertConfirmAtom, { threadKey, value: pending });
 }
-
 export function RevertConfirmHost(props: {
   readonly threadKey: string;
   readonly environmentId: EnvironmentId;

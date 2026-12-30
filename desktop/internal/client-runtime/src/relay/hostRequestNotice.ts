@@ -7,8 +7,6 @@ export interface HostRequestNoticeState {
   readonly approval: { readonly requestId: string; readonly at: number } | null;
 }
 
-export const HOST_REQUEST_MUTE_MS = 24 * 60 * 60_000;
-
 export function hostRequestNotice(
   { mutedUntil, review, approval }: HostRequestNoticeState,
   requests: readonly RelayHostRequest[],

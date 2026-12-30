@@ -28,11 +28,9 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as RpcClientError from "effect/rpc/RpcClientError";
-
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
 import type { RpcSession } from "../rpc/session.ts";
-
 export class EnvironmentRpcUnavailableError extends Schema.TaggedError<EnvironmentRpcUnavailableError>()(
   "EnvironmentRpcUnavailableError",
   {
@@ -42,13 +40,11 @@ export class EnvironmentRpcUnavailableError extends Schema.TaggedError<Environme
     outcomeUnknown: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
-
 interface EnvironmentRpcRequestObservation {
   readonly environmentId: string;
   readonly environmentLabel: string;
   readonly method: string;
 }
-
 class EnvironmentRpcRequestObserver extends Context.Reference<{
   readonly observe: (
     request: EnvironmentRpcRequestObservation,
@@ -58,20 +54,15 @@ class EnvironmentRpcRequestObserver extends Context.Reference<{
     observe: () => Effect.succeed(Effect.void),
   }),
 }) {}
-
 export type EnvironmentRpcTag = keyof WsRpcProtocolClient & string;
 type RpcMethod<TTag extends EnvironmentRpcTag> = WsRpcProtocolClient[TTag];
-
 export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.providerAuthSubscribe
-  | typeof WS_METHODS.providerInstallSubscribe
   | typeof ORCHESTRATION_V2_WS_METHODS.subscribeShell
   | typeof ORCHESTRATION_V2_WS_METHODS.subscribeThread
-  | typeof WS_METHODS.peerLinksSubscribeThread
   | typeof ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput
   | typeof ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion
   | typeof ORCHESTRATION_V2_WS_METHODS.searchThreadStream
-  | typeof WS_METHODS.subscribeAuthAccess
   | typeof WS_METHODS.subscribeServerConfig
   | typeof WS_METHODS.subscribeServerLifecycle
   | typeof WS_METHODS.scheduledTasksSubscribe
@@ -84,7 +75,6 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.subscribePreviewEvents
   | typeof WS_METHODS.subscribeHtmlPreviewTheme
   | typeof WS_METHODS.subscribeDiscoveredLocalServers
-  | typeof WS_METHODS.subscribeDeviceState
   | typeof WS_METHODS.subscribeResourceTelemetry
   | typeof WS_METHODS.pullRequestsSubscribeRefreshes
   | typeof WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes
@@ -94,25 +84,16 @@ export type EnvironmentSubscriptionRpcTag =
   | typeof WS_METHODS.subscribeProjectClones
   | typeof WS_METHODS.terminalAttach
   | typeof WS_METHODS.terminalObserve;
-
-export type EnvironmentStreamCommandRpcTag =
-  | typeof WS_METHODS.chatGptHandoffSubscribe
-  | typeof WS_METHODS.cloudInstallRelayClient
-  | typeof WS_METHODS.serverUpdateServerWithProgress
-  | typeof WS_METHODS.gitRunStackedAction;
-
+export type EnvironmentStreamCommandRpcTag = typeof WS_METHODS.gitRunStackedAction;
 export type EnvironmentStreamRpcTag =
   | EnvironmentSubscriptionRpcTag
   | EnvironmentStreamCommandRpcTag;
-
 export type EnvironmentUnaryRpcTag = Exclude<EnvironmentRpcTag, EnvironmentStreamRpcTag>;
-
 export interface EnvironmentRpcSubscriptionObservation {
   readonly environmentId: string;
   readonly method: EnvironmentSubscriptionRpcTag;
   readonly input: unknown;
 }
-
 export class EnvironmentRpcSubscriptionObserver extends Context.Reference<{
   readonly observe: (
     subscription: EnvironmentRpcSubscriptionObservation,
@@ -122,17 +103,13 @@ export class EnvironmentRpcSubscriptionObserver extends Context.Reference<{
     observe: () => Effect.succeed(Effect.void),
   }),
 }) {}
-
 export const isRpcClientError = Schema.is(RpcClientError.RpcClientError);
-
 /** The socket dropped before the reply arrived, so the server may or may not have applied it. */
 export const isLostTransportCause = (cause: Cause.Cause<unknown>) =>
   // Closing the session interrupts the request, which can beat the protocol error.
   Cause.hasInterruptsOnly(cause) ||
   cause.reasons.some((reason) => reason._tag === "Fail" && isRpcClientError(reason.error));
-
 const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
-
 export function scopeRequiredError(scope: AuthEnvironmentScope): EnvironmentAuthorizationError {
   const text = msg`This connection requires ${{ scope }}.`;
   return withI18nMessage(
@@ -143,43 +120,34 @@ export function scopeRequiredError(scope: AuthEnvironmentScope): EnvironmentAuth
     text,
   );
 }
-
 /** A subscription never retries an authorization failure on its own. */
 export const isAuthorizationFailure = (cause: Cause.Cause<unknown>) =>
   cause.reasons.some(
     (reason) => reason._tag === "Fail" && isEnvironmentAuthorizationError(reason.error),
   );
-
 const MAX_EXPECTED_FAILURE_RETRY_DELAY_MS = 30_000;
 const STREAM_FAILURE_RETRY_DELAY = Duration.seconds(1);
-
 export const subscriptionRetryDelay = (base: Duration.Input, retries: number) =>
   Duration.millis(
     Math.min(Duration.toMillis(base) * 2 ** retries, MAX_EXPECTED_FAILURE_RETRY_DELAY_MS),
   );
-
 export type EnvironmentRpcInput<TTag extends EnvironmentRpcTag> = Parameters<RpcMethod<TTag>>[0];
-
 export type EnvironmentRpcSuccess<TTag extends EnvironmentUnaryRpcTag> =
   RpcMethod<TTag> extends (input: any, options?: any) => Effect.Effect<infer A, any, any>
     ? A
     : never;
-
 export type EnvironmentRpcFailure<TTag extends EnvironmentUnaryRpcTag> =
   RpcMethod<TTag> extends (input: any, options?: any) => Effect.Effect<any, infer E, any>
     ? E
     : never;
-
 export type EnvironmentRpcStreamValue<TTag extends EnvironmentStreamRpcTag> =
   RpcMethod<TTag> extends (input: any, options?: any) => Stream.Stream<infer A, any, any>
     ? A
     : never;
-
 export type EnvironmentRpcStreamFailure<TTag extends EnvironmentStreamRpcTag> =
   RpcMethod<TTag> extends (input: any, options?: any) => Stream.Stream<any, infer E, any>
     ? E
     : never;
-
 export const currentSession = Effect.fn("EnvironmentRpc.currentSession", {
   attributes: routineSpan,
 })(function* () {
@@ -199,14 +167,12 @@ export const currentSession = Effect.fn("EnvironmentRpc.currentSession", {
     ),
   );
 });
-
 export const getInitialServerConfig = Effect.fn("EnvironmentRpc.getInitialServerConfig")(
   function* () {
     const session = yield* currentSession();
     return yield* session.initialConfig;
   },
 );
-
 /** Installed by the shared command boundary. A missing boundary denies protected writes. */
 export class RpcPermissionGuard extends Context.Reference<{
   readonly authorize: (
@@ -222,7 +188,6 @@ export class RpcPermissionGuard extends Context.Reference<{
     },
   }),
 }) {}
-
 const authorizeRequest = Effect.fn("EnvironmentRpc.authorize")(function* (
   method: string,
   input: unknown,
@@ -232,7 +197,6 @@ const authorizeRequest = Effect.fn("EnvironmentRpc.authorize")(function* (
   const guard = yield* RpcPermissionGuard;
   yield* guard.authorize(supervisor.target.environmentId, method, input);
 });
-
 // Indexing this with a generic tag gives one method. Casting `session.client[tag]` instead makes the
 // type-aware lint rules resolve the union of every unary method, which takes seconds.
 type UnaryRpcMethods = {
@@ -240,7 +204,6 @@ type UnaryRpcMethods = {
     input: EnvironmentRpcInput<TTag>,
   ) => Effect.Effect<EnvironmentRpcSuccess<TTag>, EnvironmentRpcFailure<TTag>>;
 };
-
 export const requestInSession = Effect.fn("EnvironmentRpc.request", { attributes: routineSpan })(
   function* <TTag extends EnvironmentUnaryRpcTag>(
     session: RpcSession,
@@ -264,7 +227,6 @@ export const requestInSession = Effect.fn("EnvironmentRpc.request", { attributes
     return yield* method(input).pipe(Effect.ensuring(completeObservation));
   },
 );
-
 // The session-bound request owns the existing EnvironmentRpc.request span.
 export const requestGuarded = Effect.fnUntraced(function* <TTag extends EnvironmentUnaryRpcTag>(
   tag: TTag,
@@ -272,7 +234,6 @@ export const requestGuarded = Effect.fnUntraced(function* <TTag extends Environm
 ) {
   return yield* requestInSession(yield* currentSession(), tag, input);
 });
-
 export function runStreamGuarded<TTag extends EnvironmentStreamCommandRpcTag>(
   tag: TTag,
   input: EnvironmentRpcInput<TTag>,
@@ -287,8 +248,7 @@ export function runStreamGuarded<TTag extends EnvironmentStreamCommandRpcTag>(
     currentSession().pipe(Effect.map((session) => runStreamInSession(session, tag, input))),
   );
 }
-
-export function runStreamInSession<TTag extends EnvironmentStreamCommandRpcTag>(
+function runStreamInSession<TTag extends EnvironmentStreamCommandRpcTag>(
   session: RpcSession,
   tag: TTag,
   input: EnvironmentRpcInput<TTag>,
@@ -306,7 +266,6 @@ export function runStreamInSession<TTag extends EnvironmentStreamCommandRpcTag>(
     }),
   );
 }
-
 interface SubscriptionOptions<TTag extends EnvironmentSubscriptionRpcTag> {
   /** Reports defects; the subscription then waits for the next session or resubscribe. */
   readonly onDefect?: (
@@ -322,7 +281,6 @@ interface SubscriptionOptions<TTag extends EnvironmentSubscriptionRpcTag> {
   /** Start subscribing while the socket is synchronizing initial config, before `session` publishes. */
   readonly includeOpeningSession?: boolean;
 }
-
 function subscribeDynamicMapped<TTag extends EnvironmentSubscriptionRpcTag, A>(
   tag: TTag,
   makeInput: (session: RpcSession) => Effect.Effect<EnvironmentRpcInput<TTag>>,
@@ -532,7 +490,6 @@ function subscribeDynamicMapped<TTag extends EnvironmentSubscriptionRpcTag, A>(
     }),
   );
 }
-
 function subscribeDynamic<TTag extends EnvironmentSubscriptionRpcTag>(
   tag: TTag,
   makeInput: (session: RpcSession) => Effect.Effect<EnvironmentRpcInput<TTag>>,
@@ -544,7 +501,6 @@ function subscribeDynamic<TTag extends EnvironmentSubscriptionRpcTag>(
 > {
   return subscribeDynamicMapped(tag, makeInput, (_session, _input, stream) => stream, options);
 }
-
 /** Tags each value before `switchMap` can buffer it across a session change. */
 export function subscribeDynamicWithSession<TTag extends EnvironmentSubscriptionRpcTag>(
   tag: TTag,
@@ -562,7 +518,6 @@ export function subscribeDynamicWithSession<TTag extends EnvironmentSubscription
     options,
   );
 }
-
 /**
  * Tags each value with the input of the attempt that produced it. Every
  * `makeInput` call starts an attempt, including a resubscribe on the same
@@ -584,7 +539,6 @@ export function subscribeDynamicWithInput<TTag extends EnvironmentSubscriptionRp
     options,
   );
 }
-
 export function subscribe<TTag extends EnvironmentSubscriptionRpcTag>(
   tag: TTag,
   input: EnvironmentRpcInput<TTag>,
@@ -596,7 +550,6 @@ export function subscribe<TTag extends EnvironmentSubscriptionRpcTag>(
 > {
   return subscribeDynamic(tag, () => Effect.succeed(input), options);
 }
-
 export const subscribeVcsBranch = (
   input: EnvironmentRpcInput<typeof WS_METHODS.subscribeVcsBranch>,
 ) =>
@@ -629,7 +582,6 @@ export const subscribeVcsBranch = (
         ),
       ),
   );
-
 export const refreshVcsBranch = Effect.fn("EnvironmentRpc.refreshVcsBranch")(function* (
   input: EnvironmentRpcInput<typeof WS_METHODS.vcsRefreshBranch>,
 ) {
@@ -649,15 +601,7 @@ export const refreshVcsBranch = Effect.fn("EnvironmentRpc.refreshVcsBranch")(fun
   }
   // Older hosts retain their existing status stream without adding per-row wake scans.
 });
-
 export const request = <TTag extends Exclude<EnvironmentUnaryRpcTag, ClientGuardedRpcTag>>(
   tag: TTag,
   input: EnvironmentRpcInput<TTag>,
 ) => requestGuarded(tag, input);
-
-export const runStream = <
-  TTag extends Exclude<EnvironmentStreamCommandRpcTag, ClientGuardedRpcTag>,
->(
-  tag: TTag,
-  input: EnvironmentRpcInput<TTag>,
-) => runStreamGuarded(tag, input);

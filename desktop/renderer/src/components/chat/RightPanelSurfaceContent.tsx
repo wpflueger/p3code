@@ -12,7 +12,6 @@ import type {
 } from "@t3tools/contracts/threadPullRequest";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense, useState } from "react";
-import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
@@ -40,22 +39,16 @@ import {
   loadPullRequestDetailPanel,
   ThreadPullRequestsPanel,
 } from "./rightPanelSurfacePreload";
-
 const PreviewPanel = lazyPanel(async () => ({
   default: (await import("../preview/PreviewPanel")).PreviewPanel,
 }));
 const DiffPanel = lazyPanel(() => import("../DiffPanel"));
-const DevicePanel = lazyPanel(async () => ({
-  default: (await import("../device/DevicePanel")).DevicePanel,
-}));
 const FilePreviewPanel = lazyPanel(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
-
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
   "visible" | "threadRef" | "surface"
 >;
-
 interface RightPanelPullRequestProps {
   readonly capabilityKnown: boolean;
   readonly supported: boolean;
@@ -65,7 +58,6 @@ interface RightPanelPullRequestProps {
   readonly branchPullRequest: ThreadLinkedPullRequest | null | undefined;
   readonly onBack: (() => void) | undefined;
 }
-
 interface RightPanelFileProps {
   readonly onAttachFile?: ((readFile: () => Promise<File>) => Promise<void>) | undefined;
   readonly projectId?: ProjectId | undefined;
@@ -76,7 +68,6 @@ interface RightPanelFileProps {
   readonly onOpenFile: (relativePath: string, tabMode?: FileTabMode) => void;
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
-
 interface RightPanelSurfaceContentProps {
   readonly surface: RightPanelSurface | null;
   /** Every open tab of this panel; a kept document leaves when its tab closes. */
@@ -109,12 +100,9 @@ interface RightPanelSurfaceContentProps {
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
 }
-
 type FilePanelSurface = Extract<RightPanelSurface, { kind: "files" | "file" }>;
-
 const isAttachmentSurface = (surface: FilePanelSurface): boolean =>
   surface.kind === "file" && surface.attachment !== undefined;
-
 /**
  * The selected tab's content, and behind it the file panels of recently selected Office
  * documents. Their viewer parses and lays out the whole file, so a document that unmounted on
@@ -202,7 +190,6 @@ export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
     </>
   );
 }
-
 function FilePanel(
   props: RightPanelSurfaceContentProps & {
     readonly surface: FilePanelSurface;
@@ -247,7 +234,6 @@ function FilePanel(
     />
   );
 }
-
 function SelectedSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -425,35 +411,7 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
         />
       );
     case "linked-thread":
-      return (
-        <LinkedThreadPane
-          key={surface.id}
-          panelRef={threadRef}
-          surface={surface}
-          visible={visible && props.activeSurfaceId === surface.id}
-          onBackToSubagents={props.onBackToSubagents}
-          onOpenInMainView={
-            props.onOpenInMainView ? () => props.onOpenInMainView?.(surface) : undefined
-          }
-          onClose={() => onCloseSurface(surface)}
-        />
-      );
     case "device":
-      return (
-        <Suspense fallback={null}>
-          <DevicePanel
-            mode="embedded"
-            threadRef={threadRef}
-            key={surface.id}
-            surface={surface}
-            visible={visible}
-            onDismissSetup={() => {
-              props.onCloseSurface(surface);
-              useRightPanelStore.getState().show(threadRef);
-            }}
-          />
-        </Suspense>
-      );
     case "files":
     case "file":
       return null;

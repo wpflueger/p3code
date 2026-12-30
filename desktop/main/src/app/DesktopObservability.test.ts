@@ -26,19 +26,6 @@ const decodeDesktopBackendChildLogRecord = Schema.decodeEffect(
   Schema.fromJsonString(DesktopBackendChildLogRecord),
 );
 
-const TraceRecordLine = Schema.Struct({
-  name: Schema.String,
-  attributes: Schema.Record(Schema.String, Schema.Unknown),
-  events: Schema.Array(
-    Schema.Struct({
-      name: Schema.String,
-      attributes: Schema.Record(Schema.String, Schema.Unknown),
-    }),
-  ),
-});
-
-const decodeTraceRecordLine = Schema.decodeUnknownSync(Schema.fromJsonString(TraceRecordLine));
-
 const environmentInput = (baseDir: string) =>
   ({
     dirname: "/repo/desktop/main/dist-electron",
@@ -62,7 +49,7 @@ const layerEnvironmentFor = (
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          T3CODE_HOME: baseDir,
+          P3CODE_HOME: baseDir,
           VITE_DEV_SERVER_URL: isDevelopment ? "http://127.0.0.1:5733" : undefined,
           ...env,
         }),
@@ -180,16 +167,7 @@ describe("DesktopObservability", () => {
       assert.equal(end.annotations.phase, "END");
       assert.equal(end.annotations.details, "code=1");
 
-      const traceRecords = (yield* fileSystem.readFileString(tracePath))
-        .trim()
-        .split("\n")
-        .filter((line) => line.length > 0)
-        .map((line) => decodeTraceRecordLine(line));
-      assert.isFalse(
-        traceRecords.some(
-          (record) => record.name === "desktop.observability.backendOutput.writeOutputChunk",
-        ),
-      );
+      assert.isFalse(yield* fileSystem.exists(tracePath));
     }).pipe(
       Effect.scoped,
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeHttpClient.layerUndici, layerEmptyEnv)),

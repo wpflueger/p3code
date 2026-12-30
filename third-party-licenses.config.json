@@ -91,42 +91,6 @@
       ]
     },
     {
-      "bundles": ["device-tools"],
-      "includeInBundles": ["mobile", "web"],
-      "license": "MIT",
-      "name": "agent-device",
-      "sourceUrl": "https://github.com/callstack/agent-device",
-      "generatedNotices": [
-        {
-          "licenseId": "MIT",
-          "copyrights": ["Copyright (c) 2026 Callstack"]
-        }
-      ]
-    },
-    {
-      "bundles": ["device-tools"],
-      "includeInBundles": ["mobile", "web"],
-      "license": "MIT AND Apache-2.0 AND BSD-3-Clause",
-      "name": "expo-device-hub",
-      "sourceUrl": "https://github.com/expo/expo-device-hub",
-      "generatedNotices": [
-        {
-          "licenseId": "MIT",
-          "copyrights": ["Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"]
-        },
-        {
-          "licenseId": "Apache-2.0",
-          "preamble": [
-            "This distribution includes software from the original serve-sim project, created and open-sourced by Evan Bacon:\nhttps://github.com/EvanBacon/serve-sim\n\nOriginal work copyright 2026 Evan Bacon. This fork contains modifications by Expo and other contributors."
-          ]
-        },
-        {
-          "licenseId": "BSD-3-Clause",
-          "copyrights": ["Copyright (c) 2011, The WebRTC project authors. All rights reserved."]
-        }
-      ]
-    },
-    {
       "bundles": ["android", "assets", "ios", "mobile", "web"],
       "license": "MIT",
       "name": "libghostty-vt",
@@ -148,40 +112,9 @@
       "generatedNotices": [
         {
           "licenseId": "Apache-2.0",
-          "copyrights": ["Copyright 2009, 2010, 2013 Andr\u00e9 Berg"]
+          "copyrights": ["Copyright 2009, 2010, 2013 André Berg"]
         }
       ]
-    },
-    {
-      "bundles": ["mobile"],
-      "license": "MIT",
-      "name": "react-native-uitextview",
-      "noticeFile": "apps/mobile/modules/t3-source-text/LICENSE",
-      "sourceUrl": "https://github.com/bluesky-social/react-native-uitextview",
-      "version": "2.2.0"
-    },
-    {
-      "bundles": ["mobile"],
-      "license": "MIT",
-      "name": "Expo text editor implementation",
-      "noticeFile": "apps/mobile/modules/t3-composer-editor/LICENSE",
-      "sourceUrl": "https://github.com/expo/expo"
-    },
-    {
-      "bundles": ["ios", "android", "mobile"],
-      "license": "Apache-2.0",
-      "name": "wasm2c runtime (WABT)",
-      "version": "1.0.42",
-      "noticeFile": "apps/mobile/modules/t3-highlights/Vendor/wasm2c/LICENSE",
-      "sourceUrl": "https://github.com/WebAssembly/wabt/tree/1.0.42/wasm2c"
-    },
-    {
-      "bundles": ["ios", "android", "mobile"],
-      "license": "MIT",
-      "name": "SIMD Everywhere",
-      "version": "0.8.2",
-      "noticeFile": "apps/mobile/modules/t3-highlights/Vendor/simde/LICENSE",
-      "sourceUrl": "https://github.com/simd-everywhere/simde/tree/v0.8.2"
     },
     {
       "bundles": ["ios", "android", "mobile"],
@@ -571,14 +504,6 @@
         "licenseId": "MIT",
         "copyrights": ["Copyright (c) 2026 React Navigation Contributors"]
       }
-    },
-    {
-      "name": "@expo/sdk-runtime-versions",
-      "noticeFile": "apps/mobile/modules/t3-composer-editor/LICENSE"
-    },
-    {
-      "name": "@expo/ws-tunnel",
-      "noticeFile": "apps/mobile/modules/t3-composer-editor/LICENSE"
     },
     {
       "name": "stream-buffers",

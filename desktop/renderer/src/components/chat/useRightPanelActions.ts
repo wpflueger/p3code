@@ -1,13 +1,11 @@
 import { useMessages, msg } from "gt-react";
 import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
-
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { resolveWorkspaceFilePath } from "@t3tools/shared/path";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
-import type { DeviceServiceState } from "@t3tools/contracts/device";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import type { ServerSettings } from "@t3tools/contracts/settings";
@@ -41,9 +39,7 @@ import { useOwnerWindow } from "../../lib/ownerWindow";
 import { subscribePreviewAction } from "../preview/previewActionBus";
 import { dockFloatingPreviewInPanel, panelBrowserTabId } from "../preview/agentOpenedPreviews";
 import type { threadPullRequestPanelTarget } from "../pullRequest/pullRequestDetail.logic";
-import { readLoadedDeviceState } from "../../state/device";
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import { openDeviceSetupDialog } from "./ChatOverlayHosts";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
@@ -73,16 +69,6 @@ interface RightPanelActionsInput {
   readonly activeProjectCwd: string | null;
   readonly onDiffPanelOpen: (() => void) | undefined;
 }
-
-export function needsDeviceSetup(
-  loadedState: Pick<DeviceServiceState, "onboardingCompleted" | "hostStatus"> | null,
-  serverSettings: Pick<ServerSettings, "enableDeviceSupport" | "deviceOnboardingCompleted"> | null,
-): boolean {
-  return loadedState !== null
-    ? !loadedState.onboardingCompleted || loadedState.hostStatus === "disabled"
-    : !serverSettings?.enableDeviceSupport || !serverSettings.deviceOnboardingCompleted;
-}
-
 /**
  * Opening, closing, and arranging the right panel's surfaces: browser, diff, files, pull
  * requests, device, and terminal tabs.
@@ -93,7 +79,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
-    serverSettings,
     pullRequestPanelTarget,
     threadPanelPresentation,
     isServerThread,
@@ -113,7 +98,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     activeProjectCwd,
     onDiffPanelOpen,
   } = input;
-
   // The window that shows this chat, whose panel and focus these actions move.
   const view = useOwnerWindow();
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
@@ -186,14 +170,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().open(activeThreadRef, "subagents");
   };
   const addSubagentsSurfaceStable = useStableCallback(addSubagentsSurface);
-  const addDeviceSurface = () => {
-    if (!activeThreadRef) return;
-    if (needsDeviceSetup(readLoadedDeviceState(activeThreadRef.environmentId), serverSettings)) {
-      openDeviceSetupDialog(scopedThreadKey(activeThreadRef));
-      return;
-    }
-    useRightPanelStore.getState().open(activeThreadRef, "device");
-  };
+  const addDeviceSurface = () => {};
   const addDeviceSurfaceStable = useStableCallback(addDeviceSurface);
   const openFileSurface = (relativePath: string, tabMode?: FileTabMode) => {
     if (!activeThreadRef || !activeProject) return;
@@ -356,7 +333,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
           }, view),
     [embedded, togglePreviewPanelStable, view],
   );
-
   const shortcuts = {
     "rightPanel.toggle": () => toggleRightPanel(),
     "rightPanel.toggleMaximized": ({ event }) => {
@@ -365,7 +341,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     "threadPanel.toggle": () => toggleThreadPanel(),
     "diff.toggle": () => onToggleDiff(),
   } satisfies ChatShortcutCommands;
-
   return {
     shortcuts,
     activateRightPanelSurfaceStable,

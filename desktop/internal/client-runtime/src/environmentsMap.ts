@@ -1,5 +1,4 @@
 import type { ConnectionRouteKind, EnvironmentConnectionPhase } from "./connection/index.ts";
-import { linkBackOffer } from "./linkBatch.ts";
 import { peerLinkHealth, type PeerLinkHealth } from "./state/peerLinks.ts";
 import { AuthMcpClientAccess } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -275,7 +274,7 @@ export function buildFleetGraph(input: {
   return { nodes: [...nodes.values()], edges: [...edges.values()] };
 }
 
-export const isLinkEdge = (edge: FleetEdge): edge is FleetLinkEdge => edge.kind === "link";
+const isLinkEdge = (edge: FleetEdge): edge is FleetLinkEdge => edge.kind === "link";
 export const isRouteEdge = (edge: FleetEdge): edge is FleetRouteEdge => edge.kind === "route";
 
 /** Two machines linked to each other at the same access: two links the map draws as one line. */
@@ -289,7 +288,7 @@ export interface FleetTwoWayLink {
  * Every two-way link, under the id of each of its two links. Links at different access levels
  * say different things, so they stay two lines.
  */
-export function fleetTwoWayLinks(graph: FleetGraph): ReadonlyMap<string, FleetTwoWayLink> {
+function fleetTwoWayLinks(graph: FleetGraph): ReadonlyMap<string, FleetTwoWayLink> {
   const links = new Map(graph.edges.filter(isLinkEdge).map((edge) => [edge.id, edge]));
   const pairs = new Map<string, FleetTwoWayLink>();
   for (const forward of links.values()) {
@@ -304,83 +303,8 @@ export function fleetTwoWayLinks(graph: FleetGraph): ReadonlyMap<string, FleetTw
 }
 
 /** The link whose line stands for `edge`: itself, or the other half of its two-way link. */
-export const fleetDrawnLinkId = (pairs: ReadonlyMap<string, FleetTwoWayLink>, edgeId: string) =>
+const fleetDrawnLinkId = (pairs: ReadonlyMap<string, FleetTwoWayLink>, edgeId: string) =>
   pairs.get(edgeId)?.forward.id ?? edgeId;
-
-/** Worst first: expired, failing, not answering, expiring soon, fine. */
-export const linkTroubleRank = (health: PeerLinkHealth) =>
-  health.kind === "expired"
-    ? 0
-    : health.kind === "failing"
-      ? 1
-      : health.kind === "unreachable"
-        ? 2
-        : health.expiresInDays === null
-          ? 4
-          : 3;
-
-/** The health a two-way link's one label wears: that of the direction in more trouble. */
-export const worseLinkHealth = (left: PeerLinkHealth, right: PeerLinkHealth) =>
-  linkTroubleRank(right) < linkTroubleRank(left) ? right : left;
-
-/**
- * Whether the map offers to link a one-way link's target back to its source: the same rule
- * the link dialogs use, read from what the map knows of the two machines.
- */
-export function fleetLinkBackOffered(graph: FleetGraph, edge: FleetLinkEdge): boolean {
-  const source = graph.nodes.find((node) => node.id === edge.from);
-  const target = graph.nodes.find((node) => node.id === edge.to);
-  if (source?.kind !== "environment" || target?.kind !== "environment") return false;
-  const offer = linkBackOffer({
-    source: {
-      environmentId: source.environmentId,
-      connected: source.phase === "connected",
-      writable: source.canWriteAccess,
-      urls: source.hasLinkAddress ? [""] : [],
-    },
-    target: {
-      connected: target.phase === "connected",
-      offersLinks: target.linking !== "off",
-      writable: target.canWriteAccess,
-      links:
-        target.outgoing === "loaded"
-          ? graph.edges
-              .filter(isLinkEdge)
-              .filter((other) => other.from === target.id)
-              .map((other) => other.link)
-          : null,
-    },
-  });
-  return offer.kind === "offered";
-}
-
-/**
- * The setup in two numbers. `links` is null when the total is not known: a list still loading,
- * none read, or one failed among several. A failed or unread list is not "no links".
- */
-export function fleetSummary(graph: FleetGraph): {
-  readonly machines: number;
-  readonly links: number | null;
-  readonly loading: boolean;
-} {
-  const connected = graph.nodes.filter(
-    (node) => node.kind === "environment" && node.phase === "connected",
-  ) as FleetEnvironmentNode[];
-  const loading = connected.some((node) => node.outgoing === "loading");
-  const known =
-    !loading &&
-    connected.some((node) => node.outgoing === "loaded") &&
-    !connected.some((node) => node.outgoing === "error");
-  return {
-    machines: graph.nodes.length - 1,
-    links: known ? graph.edges.filter(isLinkEdge).length : null,
-    loading,
-  };
-}
-
-/** Whether a link wants the user's attention: anything but reachable with time left. */
-export const linkNeedsAttention = (health: PeerLinkHealth) =>
-  health.kind !== "reachable" || health.expiresInDays !== null;
 
 const ACCESS_ORDER = AuthMcpClientAccess.literals;
 /**
@@ -428,8 +352,6 @@ const FLEET_FOLD_ENVIRONMENTS_OVER = 12;
 const FLEET_FOLD_MIN = 3;
 /** An open stack draws this many machines at most, then one card for the rest. */
 export const FLEET_STACK_SHOWN_MAX = 24;
-
-export const fleetMoreNodeId = (stackId: string) => `more:${stackId}`;
 
 function foldGroup(node: FleetNode): FleetFoldGroup | null {
   if (node.kind === "connect") return "not-added";
@@ -547,49 +469,6 @@ export type FleetFocus =
 export interface FleetNeighborhood {
   readonly nodes: ReadonlySet<string>;
   readonly edges: ReadonlySet<string>;
-}
-
-/**
- * What a node reaches and what reaches it, one hop only, plus how this client gets there. A link
- * does not chain: A linked to B and B linked to C gives A's agents nothing on C, so following
- * links further would lie.
- */
-export function fleetNeighborhood(
-  graph: FleetGraph,
-  stacks: ReadonlyArray<FleetStack>,
-  focus: FleetFocus,
-): FleetNeighborhood {
-  const nodes = new Set<string>();
-  const edges = new Set<string>();
-  const sources = new Set<string>();
-  const stack = focus.kind === "stack" ? stacks.find((entry) => entry.id === focus.id) : undefined;
-  const stackEdges = new Set(stack?.edgeIds);
-  // A two-way link is one line: either of its links brings the other with it.
-  const pair = focus.kind === "edge" ? fleetTwoWayLinks(graph).get(focus.id) : undefined;
-  for (const edge of graph.edges) {
-    const touches =
-      focus.kind === "stack"
-        ? stackEdges.has(edge.id)
-        : focus.kind === "edge"
-          ? edge.id === focus.id || edge.id === pair?.forward.id || edge.id === pair?.back.id
-          : edge.from === focus.id || edge.to === focus.id;
-    if (!touches) continue;
-    edges.add(edge.id);
-    nodes.add(edge.from).add(edge.to);
-    if (edge.kind === "link" && (focus.kind !== "node" || edge.to === focus.id)) {
-      sources.add(edge.from);
-    }
-  }
-  // The client reaches the focus through whichever environment holds the link to it.
-  for (const edge of graph.edges) {
-    if (edge.kind !== "route" || !sources.has(edge.to)) continue;
-    edges.add(edge.id);
-    nodes.add(edge.from);
-  }
-  if (focus.kind === "node" && graph.nodes.some((node) => node.id === focus.id)) {
-    nodes.add(focus.id);
-  }
-  return { nodes, edges };
 }
 
 /** What linking `sourceId` to `targetId` would take, or why the map does not offer it. */
@@ -714,23 +593,8 @@ export function fleetLinkOffer(
 }
 
 /** Some of a stack's linked machines do not answer: its card grows a line to say how many do. */
-export const fleetStackPartial = (stack: FleetStack) =>
+const fleetStackPartial = (stack: FleetStack) =>
   stack.kind === "targets" && stack.reachable < stack.memberIds.length;
-
-/** Changes exactly when the layout would: membership, labels, routes, wiring and open stacks. */
-export function fleetShapeKey(graph: FleetGraph, stacks: ReadonlyArray<FleetStack>): string {
-  return [
-    ...graph.nodes.map((node) => `${node.kind}\u0000${node.id}\u0000${node.label}`),
-    ...graph.edges.map((edge) =>
-      edge.kind === "link" ? `${edge.id}\u0000${edge.link.access}` : edge.id,
-    ),
-    // Which environments fold follows their state, which nothing above carries.
-    ...stacks.map(
-      (stack) =>
-        `${stack.id}\u0000${stack.expanded}\u0000${fleetStackPartial(stack)}\u0000${stack.kind === "environments" ? stack.memberIds.join() : ""}`,
-    ),
-  ].join("\n");
-}
 
 export interface FleetRect {
   readonly x: number;
@@ -1724,33 +1588,6 @@ function layoutFleetGraphAt(
   };
 }
 
-/** What the arrow keys move between: every machine drawn, and each stack's controls. */
-export function fleetFocusRects(layout: FleetLayout): ReadonlyMap<string, FleetRect> {
-  const rects = new Map(layout.nodes);
-  for (const [id, geometry] of layout.stacks) {
-    rects.set(id, geometry.face);
-    if (geometry.more !== null) rects.set(fleetMoreNodeId(id), geometry.more);
-  }
-  return rects;
-}
-
-/** The machines drawn on their own that a selection box touches. */
-export function fleetNodesInBox(layout: FleetLayout, box: FleetRect): string[] {
-  const inside: string[] = [];
-  for (const [id, rect] of layout.nodes) {
-    if (
-      id !== FLEET_CLIENT_NODE_ID &&
-      rect.x < box.x + box.width &&
-      box.x < rect.x + rect.width &&
-      rect.y < box.y + box.height &&
-      box.y < rect.y + rect.height
-    ) {
-      inside.push(id);
-    }
-  }
-  return inside;
-}
-
 /** What pressing or dropping an environment's link handle starts. */
 export type FleetLinkAction =
   /** The batch flow, opened on these machines. Which of them it can link is its own to say. */
@@ -1839,102 +1676,16 @@ export function fleetSearch(graph: FleetGraph, query: string): string[] {
 
 export type FleetDirection = "up" | "down" | "left" | "right";
 
-/** The nearest item in that direction, for arrow keys. Sideways distance counts double. */
-export function nextFleetNode(
-  rects: ReadonlyMap<string, FleetRect>,
-  fromId: string,
-  direction: FleetDirection,
-): string | null {
-  const from = rects.get(fromId);
-  if (!from) return null;
-  const horizontal = direction === "left" || direction === "right";
-  const sign = direction === "left" || direction === "up" ? -1 : 1;
-  const center = (rect: FleetRect) => ({
-    x: rect.x + rect.width / 2,
-    y: rect.y + rect.height / 2,
-  });
-  const origin = center(from);
-  let best: { readonly id: string; readonly score: number } | null = null;
-  for (const [id, rect] of rects) {
-    if (id === fromId) continue;
-    const point = center(rect);
-    const along = sign * (horizontal ? point.x - origin.x : point.y - origin.y);
-    const across = Math.abs(horizontal ? point.y - origin.y : point.x - origin.x);
-    if (along < 1) continue;
-    const score = along + across * 2;
-    if (best === null || score < best.score) best = { id, score };
-  }
-  return best?.id ?? null;
-}
-
 export interface FleetViewTransform {
   readonly x: number;
   readonly y: number;
   readonly scale: number;
 }
-
-const FLEET_MIN_SCALE = 0.3;
-const FLEET_MAX_SCALE = 2;
 /** A small setup is enlarged to fill the canvas, but not until two machines look like a poster. */
 const FLEET_FIT_MAX_SCALE = 1.15;
 
-/** The canvas width a layout is made for: steps, so dragging a window edge relays it rarely. */
-export const fleetLayoutWidth = (canvasWidth: number) => Math.floor(canvasWidth / 16) * 16;
-
 /** The margin the fit leaves around the map: a narrow canvas spends less of itself on it. */
 const fleetFitPadding = (canvasWidth: number) => (canvasWidth < 720 ? 16 : 28);
-
-const fitScale = (available: number, extent: number, padding: number) =>
-  Math.max(0.01, (available - padding * 2) / Math.max(1, extent));
-
-/** Centers the whole map in the viewport at the largest scale that shows all of it. */
-export function fitFleetLayout(
-  layout: Pick<FleetLayout, "width" | "height">,
-  viewport: { readonly width: number; readonly height: number },
-): FleetViewTransform {
-  const padding = fleetFitPadding(viewport.width);
-  const scale = Math.min(
-    FLEET_FIT_MAX_SCALE,
-    fitScale(viewport.width, layout.width, padding),
-    fitScale(viewport.height, layout.height, padding),
-  );
-  return {
-    scale,
-    x: (viewport.width - layout.width * scale) / 2,
-    y: (viewport.height - layout.height * scale) / 2,
-  };
-}
-
-/** How tall the canvas wants to be at this width: the fitted map plus padding, within bounds. */
-export function fleetCanvasHeight(
-  layout: Pick<FleetLayout, "width" | "height">,
-  width: number,
-  bounds: { readonly min: number; readonly max: number },
-): number {
-  const padding = fleetFitPadding(width);
-  const scale = Math.min(FLEET_FIT_MAX_SCALE, fitScale(width, layout.width, padding));
-  const wanted = Math.ceil(layout.height * scale + padding * 2);
-  return Math.max(bounds.min, Math.min(bounds.max, wanted));
-}
-
-/** Zooms by `factor`, keeping the map point under `anchor` where it is. */
-export function zoomFleetView(
-  view: FleetViewTransform,
-  factor: number,
-  anchor: FleetPoint,
-  fitScale = view.scale,
-): FleetViewTransform {
-  // A fit of a very large setup sits below the manual minimum: zooming out stops at the fit
-  // instead of jumping up, and can return to it after zooming in.
-  const floor = Math.min(FLEET_MIN_SCALE, fitScale, view.scale);
-  const scale = Math.max(floor, Math.min(FLEET_MAX_SCALE, view.scale * factor));
-  const ratio = scale / view.scale;
-  return {
-    scale,
-    x: anchor.x - (anchor.x - view.x) * ratio,
-    y: anchor.y - (anchor.y - view.y) * ratio,
-  };
-}
 
 /** A view that is not the fit: set by hand, or kept in place while a stack opened or closed. */
 export interface FleetHeldView {
@@ -1946,59 +1697,4 @@ export interface FleetHeldView {
   readonly glide: boolean;
   /** What closing the stack again returns to, while nothing else has moved the view since. */
   readonly undo: { readonly key: string; readonly held: FleetHeldView | null } | null;
-}
-
-/**
- * The view after a stack opened or closed. Its card stays where it was on screen and the scale
- * holds, so nothing is fitted again. The canvas grows to show what the stack added, up to its
- * bound; past that the user pans. Only a stack wider than the canvas at this scale shrinks the
- * view, and then just to its width. Toggling it back returns the view it had before.
- */
-export function anchorFleetView(input: {
-  readonly key: string;
-  /** The shape, the view held on it and the canvas before the change. */
-  readonly from: {
-    readonly key: string;
-    readonly held: FleetHeldView | null;
-    readonly view: FleetViewTransform;
-    readonly size: { readonly width: number; readonly height: number };
-    readonly face: FleetPoint;
-  };
-  /** The stack and the map after it. */
-  readonly stack: Pick<FleetStackGeometry, "rect" | "face" | "tray">;
-  readonly layout: Pick<FleetLayout, "width" | "height">;
-  readonly bounds: { readonly min: number; readonly max: number };
-}): FleetHeldView {
-  const { from, stack, layout, bounds } = input;
-  const { size } = from;
-  if (from.held?.undo?.key === input.key) {
-    const { held } = from.held.undo;
-    // With no view held before, a stale entry eases the scene back to the fit.
-    return held === null
-      ? { key: "", view: from.view, height: size.height, glide: true, undo: null }
-      : { ...held, glide: true };
-  }
-  const padding = fleetFitPadding(size.width);
-  const top = from.face.y * from.view.scale + from.view.y;
-  const scale = Math.min(from.view.scale, fitScale(size.width, stack.rect.width, padding));
-  const view =
-    scale < from.view.scale
-      ? { scale, x: padding - stack.face.x * scale, y: top - stack.face.y * scale }
-      : {
-          scale,
-          x: from.view.x + (from.face.x - stack.face.x) * scale,
-          y: from.view.y + (from.face.y - stack.face.y) * scale,
-        };
-  const wanted = Math.ceil(view.y + layout.height * scale + padding);
-  const opened = stack.tray !== null;
-  return {
-    key: input.key,
-    view,
-    height: Math.max(
-      bounds.min,
-      Math.min(bounds.max, opened ? Math.max(size.height, wanted) : Math.min(size.height, wanted)),
-    ),
-    glide: true,
-    undo: { key: from.key, held: from.held },
-  };
 }

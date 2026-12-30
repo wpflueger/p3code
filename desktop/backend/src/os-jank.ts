@@ -331,7 +331,7 @@ export const refreshWindowsPath = Effect.fn("refreshWindowsPath")(function* () {
   return true;
 });
 
-export const expandHomePath = Effect.fn(function* (input: string) {
+const expandHomePath = Effect.fn(function* (input: string) {
   const { join } = yield* Path.Path;
   const home = yield* HostProcess.HomeDirectory;
   if (input === "~") {

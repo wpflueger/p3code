@@ -54,7 +54,6 @@ import { CaptureShortcutConfig, niriCaptureConfigPath } from "./CaptureShortcutC
 import type { PortalCaptureShortcut } from "./PortalCaptureShortcut.ts";
 import {
   CaptureSetupRequiredError,
-  isGnomeCaptureSession,
   niriCaptureBinding,
   portalShortcutTrigger,
 } from "./linuxCaptureSession.ts";
@@ -796,12 +795,6 @@ export const make = Effect.gen(function* () {
   // Shell discovery can replace XDG_CURRENT_DESKTOP after startup, so read the live env per state.
   const hostEnv = yield* HostProcess.Environment;
   let shortcutVerified = false;
-  const gnomeSetupPaths = {
-    bundle: environment.isPackaged
-      ? path.join(environment.resourcesPath, "gnome-extension")
-      : path.join(environment.appRoot, "desktop/main/gnome-extension"),
-    dataHome: path.dirname(environment.linuxApplicationsDir),
-  };
   const kdeCapturePaths = {
     bundle: environment.isPackaged
       ? path.join(environment.resourcesPath, "kde-capture", KDE_CAPTURE_EXECUTABLE)
@@ -812,8 +805,6 @@ export const make = Effect.gen(function* () {
         ),
     dataHome: path.dirname(environment.linuxApplicationsDir),
   };
-  const hasGnomeSetup = () =>
-    captureMode(environment.platform) === "portal" && isGnomeCaptureSession(process.env);
   const hyprlandCapturePaths = {
     bundle: environment.isPackaged
       ? path.join(environment.resourcesPath, "hyprland-capture", HYPRLAND_CAPTURE_EXECUTABLE)
@@ -1505,28 +1496,7 @@ export const make = Effect.gen(function* () {
         owner,
       );
     } else if (action !== "retry-shortcut") {
-      if (!hasGnomeSetup())
-        return yield* new DesktopSnapShotSetupError({
-          action,
-          reason: "unsupported-session",
-        });
-      yield* Effect.tryPromise({
-        try: async () => {
-          const { GnomeCaptureSetup } = await import("./GnomeCaptureSetup.ts");
-          const setup = new GnomeCaptureSetup(gnomeSetupPaths);
-          try {
-            await setup.perform(action);
-          } finally {
-            setup.close();
-          }
-        },
-        catch: (error) =>
-          new DesktopSnapShotSetupError({
-            action,
-            reason: "setup-failed",
-            cause: error,
-          }),
-      });
+      return yield* new DesktopSnapShotSetupError({ action, reason: "unsupported-session" });
     }
     if (action === "retry-shortcut") {
       const currentPortal = portalShortcut;
@@ -1681,17 +1651,7 @@ export const make = Effect.gen(function* () {
                       name === "gnome" || name === "kde" || name === "niri" || name === "hyprland",
                   )
               : undefined;
-          const gnomeExtension = hasGnomeSetup()
-            ? yield* Effect.promise(async () => {
-                const { GnomeCaptureSetup } = await import("./GnomeCaptureSetup.ts");
-                const setup = new GnomeCaptureSetup(gnomeSetupPaths);
-                try {
-                  return await setup.state();
-                } finally {
-                  setup.close();
-                }
-              })
-            : undefined;
+          const gnomeExtension = undefined;
           const kdeHelper =
             state.linuxBackend === "kde"
               ? yield* Effect.promise(() => new KdeCaptureSetup(kdeCapturePaths).state())

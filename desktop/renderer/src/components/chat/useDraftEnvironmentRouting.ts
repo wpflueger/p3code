@@ -33,7 +33,7 @@ import { useComposerDraftStore, DraftId } from "../../composerDraftStore";
 import { type EnvironmentPresentation, useEnvironmentProviders } from "../../state/environments";
 import { currentClientMetadata } from "../../connection/platform";
 import { readProject, readProjects, subscribeProjects, useProjects } from "../../state/entities";
-import { useLinkedEnvironments } from "../../state/peerLinks";
+import { getLinkedEnvironments } from "../../state/peerLinks";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { DraftSessionState } from "../../composerDraftStore";
@@ -179,7 +179,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
         .map((candidate) => candidate.environmentId)
     : [];
   const draftEnvironmentId = automaticEnvironment ? (draftThread?.environmentId ?? null) : null;
-  const linkedEnvironments = useLinkedEnvironments(draftEnvironmentId);
+  const linkedEnvironments = getLinkedEnvironments(draftEnvironmentId);
   const loadBalancingCandidates = environmentsReadingEveryThread({
     threadContexts: referencedThreadContexts,
     candidateEnvironmentIds: eligibleEnvironmentIds,

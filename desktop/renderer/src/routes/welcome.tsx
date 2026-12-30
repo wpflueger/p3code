@@ -1,6 +1,5 @@
 import {
   createFileRoute,
-  redirect,
   useCanGoBack,
   useLocation,
   useNavigate,
@@ -28,9 +27,8 @@ const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
 export const Route = createFileRoute("/welcome")({
   beforeLoad: ({ context }) => {
     const { authGateState } = context;
-    if (authGateState.status !== "authenticated" && authGateState.status !== "hosted-static") {
-      throw redirect({ to: "/pair", replace: true });
-    }
+    if (authGateState.status !== "authenticated")
+      throw new Error("Unable to authenticate the P3 desktop. Restart the application.");
   },
   // `setup` names an agent to start setting up, as a chat banner's Set up button asks.
   validateSearch: (raw: Record<string, unknown>): { setup?: ProviderInstanceId | undefined } => ({

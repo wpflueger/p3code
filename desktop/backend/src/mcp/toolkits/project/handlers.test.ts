@@ -821,7 +821,7 @@ it.effect("a launch binds only an existing checkout that is one of the project's
     yield* fileSystem.makeDirectory(outside);
 
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
-    const { projectId, modelSelection, built, call } = yield* clientLaunchHarness({
+    const { projectId, built, call } = yield* clientLaunchHarness({
       runtimeModeCeiling: "auto",
       launched,
       workspaceRoot: repo,
@@ -872,20 +872,6 @@ it.effect("a launch binds only an existing checkout that is one of the project's
       { type: "existing_worktree", worktreePath: repo },
       { type: "existing_worktree", worktreePath: worktree },
     ]);
-
-    const imported = yield* call("t3_thread_import", {
-      source: {
-        environmentId: EnvironmentId.make("elsewhere"),
-        threadId: ThreadId.make("thread-there"),
-        handoffId: "handoff-alias",
-      },
-      projectId,
-      title: "Moved",
-      modelSelection,
-      messages: [],
-      worktreePath: alias,
-    });
-    expect(imported.at(-1)?.result).toMatchObject({ projectId, created: true });
 
     yield* fileSystem.remove(worktree, { recursive: true });
     yield* fileSystem.makeDirectory(worktree);
@@ -1050,29 +1036,6 @@ it.effect("a defaulted worktree launch stays shared only when Git says HEAD has 
       }
     }
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-);
-
-it.effect("a client that is not a linked environment cannot import a thread", () =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const { projectId, modelSelection, call } = yield* clientLaunchHarness({
-        runtimeModeCeiling: "full-access",
-        launched: [],
-      });
-      const result = yield* call("t3_thread_import", {
-        source: {
-          environmentId: EnvironmentId.make("elsewhere"),
-          threadId: ThreadId.make("thread-there"),
-          handoffId: "handoff-1",
-        },
-        projectId,
-        title: "Moved",
-        modelSelection,
-        messages: [],
-      });
-      expect(result.at(-1)?.result).toMatchObject({ code: "capability_denied" });
-    }),
-  ),
 );
 
 it.effect("a client launches with the fallback for an exhausted default", () =>

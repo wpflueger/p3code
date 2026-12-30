@@ -50,7 +50,6 @@ const isMissingInput = (fd: number, io: Pick<ConsoleStdinIo, "fstatSync" | "isat
 
 /** Call before reading process.stdin. Returns the reopened fd for children, or undefined without changing stdin. */
 export function attachConsoleStdin(overrides?: Partial<ConsoleStdinIo>): number | undefined {
-  consoleStdinFd = undefined;
   const io: ConsoleStdinIo = {
     platform: overrides?.platform ?? HostProcess.Platform.defaultValue(),
     env: overrides?.env ?? process.env,
@@ -102,10 +101,5 @@ export function attachConsoleStdin(overrides?: Partial<ConsoleStdinIo>): number 
     handle.readStop();
   });
   io.setStdin(stdin);
-  consoleStdinFd = fd;
   return fd;
 }
-
-let consoleStdinFd: number | undefined;
-
-export const interactiveStdin = (): number | "inherit" => consoleStdinFd ?? "inherit";

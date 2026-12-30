@@ -20,11 +20,9 @@ import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import {
-  AuthAccessReadScope,
   AuthEnvironmentScope,
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
-  type AuthAccessStreamEvent,
 } from "@t3tools/contracts/auth";
 import {
   AuthSessionId,
@@ -103,7 +101,6 @@ import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as TestClock from "effect/testing/TestClock";
 import * as Headers from "effect/http/Headers";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -124,23 +121,17 @@ import {
 } from "../../../desktop/internal/client-runtime/src/state/shellReducer.ts";
 import * as Statement from "effect/sql/Statement";
 
-import { layerTestAnalytics, makeTestAnalytics } from "../testkit/AnalyticsFixtures.ts";
-import { AnalyticsService } from "./telemetry/AnalyticsService.ts";
 import {
   applyThreadStreamItem,
   initialThreadStreamState,
 } from "../../../desktop/internal/client-runtime/src/state/threadStream.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
-import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
-import * as PairingGrantStore from "./auth/PairingGrantStore.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
-import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
-import * as ServerSelfUpdate from "./cloud/selfUpdate.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
@@ -150,7 +141,6 @@ import * as RpcInstrumentation from "./observability/RpcInstrumentation.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as SecretResolver from "./secrets/SecretResolver.ts";
 import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
-import * as ServerSettings from "./serverSettings.ts";
 
 import { CodexProviderCapabilities } from "./orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
@@ -436,7 +426,6 @@ const makeLayerConfigSources = () => {
   );
   const platform = Layer.mergeAll(
     FeatureFlags.layer,
-    ServerSelfUpdate.layerRefusedUpdates,
     McpProviderSessions.layer,
     EventLoopMonitor.layer,
     Keybindings.layer,
@@ -444,7 +433,6 @@ const makeLayerConfigSources = () => {
     ProviderInstanceRegistry.layerEmpty,
     ExternalLauncher.layer,
     SessionStore.layer,
-    PairingGrantStore.layer,
     Layer.succeed(
       HostResources.HostResources,
       HostResources.HostResources.of({
@@ -470,21 +458,6 @@ const makeLayerConfigSources = () => {
         consumeResetCredit: () => Effect.succeed({ outcome: "noCredit" as const }),
       }),
     ),
-    Layer.succeed(
-      RemoteOpenTargets.RemoteOpenTargets,
-      RemoteOpenTargets.RemoteOpenTargets.of({
-        resolveTargets: () => Effect.succeed([]),
-        resolveSettledTargets: () => Effect.succeed([]),
-      }),
-    ),
-    Layer.succeed(
-      DirectEndpoints.DirectEndpoints,
-      DirectEndpoints.DirectEndpoints.of({
-        subscribeChanges: Effect.succeed(Stream.empty),
-        resolveAvailable: () => Effect.succeed([]),
-        resolve: () => Effect.succeed([]),
-      }),
-    ),
   ).pipe(Layer.provideMerge(base));
   return Layer.mergeAll(
     SecretResolver.layer,
@@ -505,9 +478,8 @@ const makeLayerConfigSources = () => {
 
 const layerConfigSources = makeLayerConfigSources();
 
-const layerServerConfigRpcServices = (id: string, analytics = makeTestAnalytics()) =>
+const layerServerConfigRpcServices = (id: string) =>
   Layer.mergeAll(
-    Layer.succeed(AnalyticsService, analytics),
     Layer.succeed(
       ServerEnvironment.ServerEnvironment,
       ServerEnvironment.ServerEnvironment.of({
@@ -1678,7 +1650,6 @@ const serveWebSocketRoute = (subject: string) =>
         markDisconnected: () => Effect.void,
         awaitInvalidation: () => Effect.never,
       }),
-      layerTestAnalytics,
     ).pipe(Layer.provide(Layer.fresh(layerConfigSources)));
     const route = Ws.makeWsRoute(() => RpcServer.make(RpcGroup.make(), WS_RPC_SERVER_OPTIONS));
     const context = yield* Layer.build(
@@ -1781,531 +1752,6 @@ it.live.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
       const blocked = yield* takePongs.pipe(Effect.timeoutOption("2 seconds"));
       assert.deepEqual(Option.getOrUndefined(blocked), ["permessage-deflate", "plain"]);
     }).pipe(Effect.scoped),
-);
-
-it.effect.each([
-  "pending",
-  "cached",
-  "omit-keybindings",
-  "expired-editors",
-  "expired-targets",
-  "direct-pending",
-  "direct-cached",
-  "direct-settled",
-  "direct-reversed-completion",
-  "direct-failed",
-  "direct-interrupted",
-] as const)(
-  "%s endpoint discovery preserves initial config and updates through discovery and ACK",
-  (discovery) =>
-    Effect.gen(function* () {
-      const keybindings = yield* Keybindings.Keybindings;
-      const settings = yield* ServerSettings.ServerSettingsService;
-      const keybindingsSubscribed = yield* Deferred.make<void>();
-      const settingsSubscribed = yield* Deferred.make<void>();
-      const keybindingsChanges = keybindings.subscribeChanges.pipe(
-        Effect.tap(() => Deferred.succeed(keybindingsSubscribed, undefined)),
-      );
-      const settingsChanges = settings.subscribeChanges.pipe(
-        Effect.tap(() => Deferred.succeed(settingsSubscribed, undefined)),
-      );
-      const initialKeybindings = (yield* keybindings.getSnapshot).keybindings;
-      const discoveryStarted = yield* Deferred.make<void>();
-      const finishDiscovery = yield* Deferred.make<void>();
-      const remoteDiscoveryStarted = yield* Deferred.make<void>();
-      const finishRemoteDiscovery = yield* Deferred.make<void>();
-      const targets = [{ kind: "mdns" as const, host: "test.local" }];
-      const omitKeybindings = discovery === "omit-keybindings";
-      const direct = discovery.startsWith("direct-");
-      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:3773/" }];
-      const fresherBound = [
-        ...bound,
-        { kind: "lan" as const, httpBaseUrl: "http://192.168.1.20:3773/" },
-      ];
-      const tailnet = { kind: "tailnet" as const, httpBaseUrl: "https://test.ts.net/" };
-      const endpoints = [...bound, tailnet];
-      const mergedEndpoints = [...fresherBound, tailnet];
-      const directStarted = yield* Deferred.make<void>();
-      const finishDirect = yield* Deferred.make<void>();
-      const directStopped = yield* Deferred.make<void>();
-      const availableStarted = yield* Deferred.make<void>();
-      const finishAvailable = yield* Deferred.make<void>();
-      let resolveAvailableCalls = 0;
-      const responses = yield* Queue.unbounded<ServerConfigStreamEvent>();
-      const configRpcServices = Layer.mergeAll(
-        layerServerConfigRpcServices("config-test"),
-        overrideService(ExternalLauncher.ExternalLauncher, {
-          // An expired cache answers stale at once; only the settled read sees its refresh.
-          resolveAvailableEditors: () =>
-            Deferred.succeed(discoveryStarted, undefined).pipe(
-              Effect.andThen(
-                discovery === "expired-editors" ? Effect.void : Deferred.await(finishDiscovery),
-              ),
-              Effect.as(discovery === "expired-editors" ? [] : (["file-manager"] as const)),
-            ),
-          resolveSettledAvailableEditors: () =>
-            Deferred.await(finishDiscovery).pipe(Effect.as(["file-manager"] as const)),
-          resolveFileManagerRevealKind: () => Effect.succeed("file-explorer"),
-          resolveSettledFileManagerRevealKind: () => Effect.succeed("file-explorer"),
-        }),
-        Layer.succeed(
-          RemoteOpenTargets.RemoteOpenTargets,
-          RemoteOpenTargets.RemoteOpenTargets.of({
-            resolveTargets: () =>
-              Deferred.succeed(remoteDiscoveryStarted, undefined).pipe(
-                Effect.andThen(
-                  discovery === "cached" || direct || discovery === "expired-targets"
-                    ? Effect.void
-                    : Deferred.await(finishRemoteDiscovery),
-                ),
-                Effect.as(discovery === "expired-targets" ? [] : targets),
-              ),
-            resolveSettledTargets: () =>
-              (discovery === "cached" || direct
-                ? Effect.void
-                : Deferred.await(finishRemoteDiscovery)
-              ).pipe(Effect.as(targets)),
-          }),
-        ),
-        Layer.succeed(
-          DirectEndpoints.DirectEndpoints,
-          DirectEndpoints.DirectEndpoints.of({
-            subscribeChanges: Effect.succeed(Stream.empty),
-            resolveAvailable: () =>
-              Effect.suspend(() => {
-                resolveAvailableCalls += 1;
-                return discovery === "direct-reversed-completion"
-                  ? Deferred.succeed(availableStarted, undefined).pipe(
-                      Effect.andThen(Deferred.await(finishAvailable)),
-                      Effect.as(bound),
-                    )
-                  : Effect.succeed(discovery === "direct-cached" ? endpoints : bound);
-              }),
-            resolve: () =>
-              direct
-                ? Deferred.succeed(directStarted, undefined).pipe(
-                    Effect.andThen(
-                      discovery === "direct-cached" || discovery === "direct-settled"
-                        ? Effect.void
-                        : discovery === "direct-reversed-completion"
-                          ? Deferred.await(availableStarted)
-                          : Deferred.await(finishDirect),
-                    ),
-                    Effect.andThen(
-                      discovery === "direct-failed"
-                        ? Effect.die("probe failed")
-                        : Effect.succeed(
-                            discovery === "direct-reversed-completion"
-                              ? mergedEndpoints
-                              : endpoints,
-                          ),
-                    ),
-                    Effect.tap(() =>
-                      discovery === "direct-reversed-completion"
-                        ? Deferred.succeed(finishAvailable, undefined)
-                        : Effect.void,
-                    ),
-                    Effect.onExit(() => Deferred.succeed(directStopped, undefined)),
-                  )
-                : Effect.succeed(bound),
-          }),
-        ),
-        // Signal subscription on either accessor so the test also fails, rather
-        // than hangs, against a handler that subscribes after the snapshot.
-        Layer.succeed(Keybindings.Keybindings, {
-          ...keybindings,
-          streamChanges: Stream.unwrap(keybindingsChanges),
-          subscribeChanges: keybindingsChanges,
-        }),
-        Layer.succeed(ServerSettings.ServerSettingsService, {
-          ...settings,
-          streamChanges: Stream.unwrap(settingsChanges),
-          subscribeChanges: settingsChanges,
-        }),
-      );
-      const server = yield* RpcServer.makeNoSerialization(
-        RpcGroup.make(WsSubscribeServerConfigRpc),
-        {
-          ...WS_RPC_SERVER_OPTIONS,
-          onFromServer: (response) =>
-            response._tag === "Chunk"
-              ? Effect.forEach(response.values, (event) => Queue.offer(responses, event), {
-                  discard: true,
-                })
-              : Effect.void,
-        },
-      ).pipe(
-        Effect.provide(
-          makeServerConfigRpcLayer("config-test").pipe(Layer.provide(configRpcServices)),
-        ),
-      );
-      const requestId = RpcMessage.RequestId("config");
-      const acknowledge = server.write(0, { _tag: "Ack", requestId });
-      yield* server.write(0, {
-        _tag: "Request",
-        id: requestId,
-        tag: WS_METHODS.subscribeServerConfig,
-        payload: omitKeybindings ? { omitKeybindings: true } : {},
-        headers: Headers.empty,
-      });
-      yield* Deferred.await(discoveryStarted);
-      assert.isTrue(yield* Deferred.isDone(remoteDiscoveryStarted));
-
-      const snapshot = yield* Queue.take(responses);
-      assert.equal(snapshot.type, "snapshot");
-      if (snapshot.type !== "snapshot") return yield* Effect.die("Missing initial snapshot");
-      assert.deepEqual(snapshot.config.availableEditors, []);
-      assert.deepEqual(
-        snapshot.config.remoteOpenTargets,
-        discovery === "cached" || direct ? targets : [],
-      );
-      assert.deepEqual(
-        snapshot.config.directEndpoints,
-        discovery === "direct-reversed-completion"
-          ? mergedEndpoints
-          : discovery === "direct-cached" || discovery === "direct-settled"
-            ? endpoints
-            : bound,
-      );
-      if (discovery === "direct-settled") {
-        assert.equal(resolveAvailableCalls, 0);
-      }
-      assert.isFalse(snapshot.config.settings.defaultAutoPull);
-      assert.deepEqual(snapshot.config.keybindings, omitKeybindings ? [] : initialKeybindings);
-      const duringDiscovery = yield* settings.updateSettings({ defaultAutoPull: true });
-      const duringAck = yield* keybindings.upsertKeybindingRule({
-        key: "mod+alt+y",
-        command: "terminal.toggle",
-      });
-      yield* acknowledge;
-      if (!omitKeybindings) yield* Deferred.await(keybindingsSubscribed);
-      yield* Deferred.await(settingsSubscribed);
-
-      // Later updates expose a dropped buffered event as a value mismatch, not a timeout.
-      const latestSettings = yield* settings.updateSettings({ enableProviderUpdateChecks: false });
-      const latestKeybindings = yield* keybindings.upsertKeybindingRule({
-        key: "mod+alt+z",
-        command: "terminal.split",
-      });
-      const expectedSettings = [duringDiscovery, latestSettings].map((value) =>
-        ServerSettings.redactServerSettingsForClient(value, { secretReferences: true }),
-      );
-      const expectedKeybindings = omitKeybindings
-        ? []
-        : [duringAck.keybindings, latestKeybindings.keybindings];
-      // The two sources can interleave, but each must retain its own publication order.
-      const expectedUpdateCount = expectedSettings.length + expectedKeybindings.length;
-      for (let i = 0; i < expectedUpdateCount; i++) {
-        const event = yield* Queue.take(responses);
-        if (event.type === "settingsUpdated") {
-          assert.deepEqual(event.payload.settings, expectedSettings.shift());
-        } else {
-          assert.equal(event.type, "keybindingsUpdated");
-          if (event.type !== "keybindingsUpdated")
-            return yield* Effect.die("Unexpected config event");
-          assert.deepEqual(event.payload.keybindings, expectedKeybindings.shift());
-          assert.deepEqual(event.payload.issues, []);
-        }
-        yield* acknowledge;
-      }
-      assert.isEmpty(expectedSettings);
-      assert.isEmpty(expectedKeybindings);
-      if (discovery === "pending" || discovery === "expired-targets") {
-        yield* Deferred.await(remoteDiscoveryStarted);
-        yield* Deferred.succeed(finishRemoteDiscovery, undefined);
-        const resolved = yield* Queue.take(responses);
-        assert.equal(resolved.type, "snapshot");
-        if (resolved.type !== "snapshot") return yield* Effect.die("Missing remote targets");
-        assert.deepEqual(resolved.config.remoteOpenTargets, targets);
-        assert.deepEqual(
-          resolved.config.settings,
-          ServerSettings.redactServerSettingsForClient(latestSettings, { secretReferences: true }),
-        );
-        assert.deepEqual(resolved.config.keybindings, latestKeybindings.keybindings);
-        yield* acknowledge;
-      }
-      if (direct) {
-        yield* Deferred.await(directStarted);
-        if (discovery === "direct-pending") {
-          yield* Deferred.succeed(finishDirect, undefined);
-          const resolved = yield* Queue.take(responses);
-          assert.equal(resolved.type, "snapshot");
-          if (resolved.type !== "snapshot") return yield* Effect.die("Missing direct endpoints");
-          assert.deepEqual(resolved.config.directEndpoints, endpoints);
-          assert.deepEqual(
-            resolved.config.settings,
-            ServerSettings.redactServerSettingsForClient(latestSettings, {
-              secretReferences: true,
-            }),
-          );
-          assert.deepEqual(resolved.config.keybindings, latestKeybindings.keybindings);
-          yield* acknowledge;
-        } else if (discovery === "direct-failed") {
-          yield* Deferred.succeed(finishDirect, undefined);
-          yield* Deferred.await(directStopped);
-          yield* settings.updateSettings({ defaultAutoPull: false });
-          const event = yield* Queue.take(responses);
-          assert.equal(event.type, "settingsUpdated");
-          yield* acknowledge;
-        }
-      }
-      yield* Deferred.succeed(finishDiscovery, undefined);
-      const resolvedEditors = yield* Queue.take(responses);
-      assert.equal(resolvedEditors.type, "snapshot");
-      if (resolvedEditors.type !== "snapshot") return yield* Effect.die("Missing editors");
-      assert.deepEqual(resolvedEditors.config.availableEditors, ["file-manager"]);
-      assert.equal(resolvedEditors.config.shellRevealInFileManagerKind, "file-explorer");
-      assert.deepEqual(
-        resolvedEditors.config.keybindings,
-        omitKeybindings ? [] : latestKeybindings.keybindings,
-      );
-      yield* acknowledge;
-      yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
-      if (direct) yield* Deferred.await(directStopped);
-    }).pipe(Effect.provide(Layer.fresh(layerConfigSources))),
-);
-
-it.effect(
-  "subscribeServerConfig with discoveryDeltas emits compact discoveryUpdated events and delivers late scratch-root recovery",
-  () =>
-    Effect.gen(function* () {
-      const finishEditors = yield* Deferred.make<void>();
-      const finishRemote = yield* Deferred.make<void>();
-      const finishDirect = yield* Deferred.make<void>();
-      const finishScratch = yield* Deferred.make<void>();
-      const targets = [{ kind: "mdns" as const, host: "test.local" }];
-      const bound = [{ kind: "lan" as const, httpBaseUrl: "http://192.168.1.10:3773/" }];
-      const endpoints = [
-        ...bound,
-        { kind: "tailnet" as const, httpBaseUrl: "https://test.ts.net/" },
-      ];
-      const responses = yield* Queue.unbounded<ServerConfigStreamEvent>();
-      const off = { configuredTier: "off", effectiveTier: "off" } as const;
-      const configRpcServices = Layer.mergeAll(
-        layerServerConfigRpcServices("config-delta-test", {
-          ...makeTestAnalytics(),
-          statusChanges: Stream.make(off),
-        }),
-        overrideService(ExternalLauncher.ExternalLauncher, {
-          resolveAvailableEditors: () =>
-            Deferred.await(finishEditors).pipe(Effect.as(["file-manager"] as const)),
-          resolveSettledAvailableEditors: () =>
-            Deferred.await(finishEditors).pipe(Effect.as(["file-manager"] as const)),
-          resolveFileManagerRevealKind: () => Effect.succeed("file-explorer"),
-          resolveSettledFileManagerRevealKind: () => Effect.succeed("file-explorer"),
-        }),
-        Layer.succeed(
-          RemoteOpenTargets.RemoteOpenTargets,
-          RemoteOpenTargets.RemoteOpenTargets.of({
-            resolveTargets: () => Deferred.await(finishRemote).pipe(Effect.as(targets)),
-            resolveSettledTargets: () => Deferred.await(finishRemote).pipe(Effect.as(targets)),
-          }),
-        ),
-        Layer.succeed(
-          DirectEndpoints.DirectEndpoints,
-          DirectEndpoints.DirectEndpoints.of({
-            subscribeChanges: Effect.succeed(Stream.empty),
-            resolveAvailable: () => Effect.succeed(bound),
-            resolve: () => Deferred.await(finishDirect).pipe(Effect.as(endpoints)),
-          }),
-        ),
-        overrideService(ManagedProjectFolders.ManagedProjectFolders, {
-          scratchRoot: Effect.succeedNone,
-          settledScratchRoot: Deferred.await(finishScratch).pipe(
-            Effect.as(Option.some("/t3/scratch")),
-          ),
-          namedProjectsRoot: process.cwd(),
-        }),
-      );
-      const server = yield* RpcServer.makeNoSerialization(
-        RpcGroup.make(WsSubscribeServerConfigRpc),
-        {
-          ...WS_RPC_SERVER_OPTIONS,
-          onFromServer: (response) =>
-            response._tag === "Chunk"
-              ? Effect.forEach(response.values, (event) => Queue.offer(responses, event), {
-                  discard: true,
-                })
-              : Effect.void,
-        },
-      ).pipe(
-        Effect.provide(
-          makeServerConfigRpcLayer("config-delta-test").pipe(Layer.provide(configRpcServices)),
-        ),
-      );
-      const requestId = RpcMessage.RequestId("config-delta");
-      const acknowledge = server.write(0, { _tag: "Ack", requestId });
-      yield* server.write(0, {
-        _tag: "Request",
-        id: requestId,
-        tag: WS_METHODS.subscribeServerConfig,
-        payload: { discoveryDeltas: true },
-        headers: Headers.empty,
-      });
-
-      const snapshot = yield* Queue.take(responses);
-      assert.equal(snapshot.type, "snapshot");
-      if (snapshot.type !== "snapshot") return yield* Effect.die("Missing initial snapshot");
-      assert.isUndefined(snapshot.config.scratchWorkspaceRoot);
-      const snapshotBytes = JSON.stringify(snapshot).length;
-      yield* acknowledge;
-
-      const change = yield* Queue.take(responses);
-      if (change.type !== "settingsUpdated") return yield* Effect.die("Expected a settings update");
-      assert.deepEqual(change.payload.telemetry, off);
-      yield* acknowledge;
-
-      yield* Deferred.succeed(finishRemote, undefined);
-      const remoteEvent = yield* Queue.take(responses);
-      assert.deepEqual(remoteEvent, {
-        version: 1,
-        type: "discoveryUpdated",
-        payload: { remoteOpenTargets: targets },
-      });
-      yield* acknowledge;
-
-      yield* Deferred.succeed(finishDirect, undefined);
-      const directEvent = yield* Queue.take(responses);
-      assert.deepEqual(directEvent, {
-        version: 1,
-        type: "discoveryUpdated",
-        payload: { directEndpoints: endpoints },
-      });
-      yield* acknowledge;
-
-      yield* Deferred.succeed(finishEditors, undefined);
-      const editorsEvent = yield* Queue.take(responses);
-      assert.deepEqual(editorsEvent, {
-        version: 1,
-        type: "discoveryUpdated",
-        payload: {
-          availableEditors: ["file-manager"],
-          shellRevealInFileManager: true,
-          shellRevealInFileManagerKind: "file-explorer",
-        },
-      });
-      yield* acknowledge;
-
-      const deltaBytes = JSON.stringify([remoteEvent, directEvent, editorsEvent]).length;
-      assert.isBelow(deltaBytes, snapshotBytes * 0.25);
-
-      yield* Deferred.succeed(finishScratch, undefined);
-      const recovered = yield* Queue.take(responses);
-      if (recovered.type !== "snapshot") return yield* Effect.die("Expected a config snapshot");
-      assert.equal(recovered.config.scratchWorkspaceRoot, "/t3/scratch");
-      assert.deepEqual(recovered.config.observability.telemetry, off);
-      assert.isFalse(recovered.config.observability.relayTracingAllowed);
-      yield* acknowledge;
-
-      const refusedUpdates = [{ targetVersion: "1.1.0", reason: "old launcher" }];
-      yield* SubscriptionRef.set(yield* ServerSelfUpdate.RefusedUpdates, refusedUpdates);
-      assert.deepEqual(yield* Queue.take(responses), {
-        version: 1,
-        type: "discoveryUpdated",
-        payload: { refusedUpdates },
-      });
-      yield* acknowledge;
-
-      yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
-    }).pipe(Effect.provide(Layer.fresh(layerConfigSources))),
-);
-
-it.effect("access changes made while the snapshot loads reach the client after it", () =>
-  Effect.gen(function* () {
-    const pairingChanges = yield* PubSub.unbounded<PairingGrantStore.BootstrapCredentialChange>();
-    const sessionChanges = yield* PubSub.unbounded<SessionStore.SessionCredentialChange>();
-    const subscribed = yield* Queue.unbounded<void>();
-    const subscribe = <A>(changes: PubSub.PubSub<A>) =>
-      Stream.unwrap(
-        PubSub.subscribe(changes).pipe(
-          Effect.tap(() => Queue.offer(subscribed, undefined)),
-          Effect.map(Stream.fromSubscription),
-        ),
-      );
-    const revokedElsewhere = AuthSessionId.make("revoked-elsewhere");
-    const responses = yield* Queue.unbounded<AuthAccessStreamEvent>();
-    const server = yield* RpcServer.makeNoSerialization(Ws.AuthAccessWsRpcGroup, {
-      ...WS_RPC_SERVER_OPTIONS,
-      onFromServer: (response) =>
-        response._tag === "Chunk"
-          ? Effect.forEach(
-              response.values,
-              (event) => Queue.offer(responses, event as AuthAccessStreamEvent),
-              {
-                discard: true,
-              },
-            )
-          : Effect.void,
-    }).pipe(
-      Effect.provide(
-        Ws.layerAuthAccessWsRpc(AuthSessionId.make("current")).pipe(
-          Layer.merge(RpcAuthorization.layer([AuthAccessReadScope])),
-          Layer.merge(
-            RpcInstrumentation.makeRpcInstrumentationLayer({
-              userAgent: undefined,
-              surface: undefined,
-            }),
-          ),
-          Layer.provide(
-            Layer.mergeAll(
-              overrideService(EnvironmentAuth.EnvironmentAuth, {
-                listPairingLinks: () => Effect.succeed([]),
-                listConnectDevices: () => Effect.succeed([]),
-                // Another client revokes a session after the snapshot read it.
-                listClientSessions: () =>
-                  PubSub.publish(sessionChanges, {
-                    type: "clientRemoved",
-                    sessionId: revokedElsewhere,
-                  }).pipe(Effect.as([])),
-              }),
-              overrideService(PairingGrantStore.PairingGrantStore, {
-                streamChanges: subscribe(pairingChanges),
-              }),
-              overrideService(SessionStore.SessionStore, {
-                streamChanges: subscribe(sessionChanges),
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
-    const requestId = RpcMessage.RequestId("auth-access");
-    yield* server.write(0, {
-      _tag: "Request",
-      id: requestId,
-      tag: WS_METHODS.subscribeAuthAccess,
-      payload: {},
-      headers: Headers.empty,
-    });
-    const snapshot = yield* Queue.take(responses);
-    assert.equal(snapshot.type, "snapshot");
-    yield* server.write(0, { _tag: "Ack", requestId });
-    yield* Queue.take(subscribed);
-    yield* Queue.take(subscribed);
-
-    // A later change arrives either way, so a dropped revocation fails as a mismatch.
-    yield* PubSub.publish(pairingChanges, { type: "pairingLinkRemoved", id: "later" });
-    const next = yield* Queue.take(responses);
-    assert.deepEqual(next, {
-      version: 1,
-      revision: 2,
-      type: "clientRemoved",
-      payload: { sessionId: revokedElsewhere },
-    });
-    yield* server.write(0, { _tag: "Ack", requestId });
-    assert.equal((yield* Queue.take(responses)).type, "pairingLinkRemoved");
-    yield* server.write(0, { _tag: "Ack", requestId });
-
-    // Device trust has no incremental event, so a change re-sends the whole snapshot.
-    yield* PubSub.publish(pairingChanges, { type: "connectDevicesChanged" });
-    assert.deepEqual(yield* Queue.take(responses), {
-      version: 1,
-      revision: 4,
-      type: "snapshot",
-      payload: { pairingLinks: [], clientSessions: [], connectDevices: [] },
-    });
-    yield* server.write(0, { _tag: "Interrupt", requestId, interruptors: [] });
-  }).pipe(Effect.provide(Layer.fresh(layerConfigSources))),
 );
 
 it.effect("on-demand clients get provider config without workspace snapshots", () =>

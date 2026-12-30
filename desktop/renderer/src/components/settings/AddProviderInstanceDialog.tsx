@@ -30,10 +30,9 @@ import {
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { AlertTriangleIcon, CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-
 import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
@@ -43,9 +42,9 @@ import { useManagedPolicy } from "../../state/managedPolicy";
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
+import { Alert, AlertDescription } from "../ui/alert";
 import { Badge } from "../ui/badge";
-import { Button, InlineButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Dialog } from "../ui/dialog";
 import { Input } from "../ui/input";
@@ -53,8 +52,6 @@ import { RadioGroup } from "../ui/radio-group";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 import { WizardFooter, WizardHeader, WizardPanel, WizardPopup, WizardSteps } from "../ui/wizard";
-import { AcpRegistrySearchStep, useAcpRegistrySearch } from "./AcpRegistrySearchStep";
-import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { providerClients } from "./providerDriverMeta";
@@ -64,7 +61,6 @@ import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthentication
 import { useSecretSources } from "./SecretSourceInput";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./settingsLayout";
-
 const CODEX_DRIVER_KIND = ProviderDriverKind.make("codex");
 const ACP_DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const ACP_DEFINITION = providerClients.get(ACP_DRIVER_KIND)!;
@@ -72,7 +68,6 @@ const PROVIDER_OPTIONS = [
   ...NEW_PROVIDER_DEFINITIONS.filter((option) => option.featured !== false),
   ...NEW_PROVIDER_DEFINITIONS.filter((option) => option.featured === false),
 ];
-
 /** The agent form's fields that must be filled in, apart from the ones that go under Advanced. */
 const pickAcpFields = (...keys: ReadonlyArray<string>) => ({
   driverKind: ACP_DRIVER_KIND,
@@ -83,21 +78,18 @@ const pickAcpFields = (...keys: ReadonlyArray<string>) => ({
 const ACP_COMMAND_FORM = pickAcpFields("commandPath");
 const ACP_ID_FORM = pickAcpFields("agentId");
 const ACP_ID_ADVANCED_FORM = pickAcpFields("commandPath", "authMethodId");
-
 /** What is being added: a built-in provider, or one of the three ways to add another agent. */
 type Choice =
   | { readonly kind: "provider"; readonly driver: ProviderDriverKind }
   | { readonly kind: "agent"; readonly agent: AcpRegistrySearchAgent }
   | { readonly kind: "command" }
   | { readonly kind: "agentId" };
-
 const choiceKey = (choice: Choice): string =>
   choice.kind === "provider"
     ? choice.driver
     : choice.kind === "agent"
       ? `agent:${choice.agent.id}`
       : choice.kind;
-
 interface Draft {
   /** Null while the name is the suggested one. */
   readonly label: string | null;
@@ -107,7 +99,6 @@ interface Draft {
   readonly config: Record<string, unknown> | undefined;
   readonly environment: ReadonlyArray<ProviderInstanceEnvironmentVariable>;
 }
-
 const newDraft = (choice: Choice): Draft => ({
   label: null,
   accentColor: "",
@@ -120,7 +111,6 @@ const newDraft = (choice: Choice): Draft => ({
         : undefined,
   environment: [],
 });
-
 function ProviderOptionGrid({
   options,
   added,
@@ -180,50 +170,6 @@ function ProviderOptionGrid({
     </RadioGroup>
   );
 }
-
-/** Codex runs on the CLI. The ChatGPT connection stays reachable, as the limited choice it is. */
-function CodexAccountChoice({
-  value,
-  environmentLabel,
-  onChange,
-}: {
-  readonly value: "cli" | "chatgpt";
-  readonly environmentLabel: string;
-  readonly onChange: (value: "cli" | "chatgpt") => void;
-}) {
-  const gt = useGT();
-  return value === "cli" ? (
-    <p className="text-xs text-muted-foreground">
-      {gt`Uses the Codex CLI on ${{ environment: environmentLabel }} and its sign-in.`}{" "}
-      <InlineButton onClick={() => onChange("chatgpt")}>
-        <T>Connect a ChatGPT account instead</T>
-      </InlineButton>
-    </p>
-  ) : (
-    <Alert variant="warning" role="note">
-      <AlertTriangleIcon />
-      <AlertTitle>
-        <span className="text-foreground">
-          <T>Use Codex CLI instead</T>
-        </span>
-      </AlertTitle>
-      <AlertDescription>
-        <p className="text-muted-foreground">
-          <T>
-            With a ChatGPT account, T3 Code installs its own copy of Codex and signs it in with your
-            browser.
-          </T>
-        </p>
-      </AlertDescription>
-      <AlertAction>
-        <Button size="xs" variant="outline" onClick={() => onChange("cli")}>
-          <T>Use the Codex CLI</T>
-        </Button>
-      </AlertAction>
-    </Alert>
-  );
-}
-
 function AgentLinks({ agent }: { readonly agent: AcpRegistrySearchAgent }) {
   const gt = useGT();
   return (
@@ -265,7 +211,6 @@ function AgentLinks({ agent }: { readonly agent: AcpRegistrySearchAgent }) {
     </div>
   );
 }
-
 interface AddProviderInstanceDialogProps {
   readonly open: boolean;
   readonly environmentId: EnvironmentId;
@@ -279,7 +224,6 @@ interface AddProviderInstanceDialogProps {
   /** False where `onCreated` opens the new provider's page, which has its own sign-in. */
   readonly signInAfterAdding?: boolean;
 }
-
 export function AddProviderInstanceDialog({
   open,
   environmentId,
@@ -287,7 +231,6 @@ export function AddProviderInstanceDialog({
   onOpenChange,
   onCreated,
   showMoreProviders = false,
-  offerChatGptAccount = true,
   signInAfterAdding = true,
 }: AddProviderInstanceDialogProps) {
   const gt = useGT();
@@ -307,7 +250,6 @@ export function AddProviderInstanceDialog({
   const addedDrivers = new Set<string>(
     deriveProviderInstanceRows(settings, serverProviders).map((row) => row.driver),
   );
-
   const [step, setStep] = useState(0);
   const [choice, setChoice] = useState<Choice>(() => ({
     kind: "provider",
@@ -320,8 +262,6 @@ export function AddProviderInstanceDialog({
     choice.kind === "provider" ? choice.driver : CODEX_DRIVER_KIND,
   );
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [codexAccount, setCodexAccount] = useState<"cli" | "chatgpt">("cli");
-  const [addingChatGptAccount, setAddingChatGptAccount] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -330,20 +270,13 @@ export function AddProviderInstanceDialog({
     readonly instanceId: ProviderInstanceId;
     readonly name: string;
   } | null>(null);
-
   const popupRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   // Closing doesn't stop a save on its way, so its result then goes to a toast.
   const closed = useRef(false);
-
-  const registry = useAcpRegistrySearch(
-    environmentId,
-    agentsAllowed && step === 0 && !addingChatGptAccount,
-  );
-  const isPreparingAgent = registry.preparingId !== null;
-
+  const isPreparingAgent = false;
   const key = choiceKey(choice);
   const driver = choice.kind === "provider" ? choice.driver : ACP_DRIVER_KIND;
   const definition = providerClients.get(driver) ?? ACP_DEFINITION;
@@ -355,7 +288,6 @@ export function AddProviderInstanceDialog({
       [key]: { ...(existing[key] ?? newDraft(choice)), ...patch },
     }));
   };
-
   const taken = takenProviderInstanceIds(settings);
   const suggestedLabel =
     choice.kind === "provider"
@@ -390,20 +322,12 @@ export function AddProviderInstanceDialog({
           ? gt`Enter the command that starts the agent.`
           : gt`Enter the agent's ID as the ACP Registry lists it, such as ${{ example: "devin" }}.`
       : null;
-
   // A policy that owns this driver's launch settings also rules out ChatGPT's own runtime.
   const driverLocks = managedInstanceLocks(managedPolicy, driver, m);
-  const choosesCodexAccount =
-    driver === CODEX_DRIVER_KIND &&
-    offerChatGptAccount &&
-    !driverLocks?.configKeys.has("setupMode");
-  const usesChatGpt = choosesCodexAccount && codexAccount === "chatgpt";
-
   const close = () => {
     closed.current = true;
     onOpenChange(false);
   };
-
   const openDetails = (next: Choice) => {
     // Rendered before focusing: the name field exists only once the step shows.
     flushSync(() => {
@@ -420,19 +344,13 @@ export function AddProviderInstanceDialog({
     nameRef.current?.focus({ preventScroll: true });
     nameRef.current?.select();
   };
-
   const goBack = () => {
     if (isSaving) return;
     setStep(0);
   };
-
   const handleSave = async () => {
     if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
     if (isSaving || created) return;
-    if (usesChatGpt) {
-      setAddingChatGptAccount(true);
-      return;
-    }
     const firstInvalid = () =>
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? null;
     const hasProblem = idProblem !== null || nameProblem !== null || requiredProblem !== null;
@@ -447,7 +365,6 @@ export function AddProviderInstanceDialog({
       (target ?? firstInvalid())?.focus();
       return;
     }
-
     setIsSaving(true);
     setSaveError(null);
     const id = ProviderInstanceId.make(instanceId);
@@ -487,7 +404,6 @@ export function AddProviderInstanceDialog({
     toastManager.add({ type: "success", title: gt`${{ provider: name }} added` });
     if (!closed.current) close();
   };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     void handleSave();
@@ -502,17 +418,6 @@ export function AddProviderInstanceDialog({
     flushSync(() => setSaveError(null));
     form.requestSubmit();
   };
-
-  if (addingChatGptAccount) {
-    return (
-      <AddManagedCodexAccountDialog
-        environmentId={environmentId}
-        onClose={() => onOpenChange(false)}
-        onAccountCreated={(id) => onCreated?.(id, CODEX_DRIVER_KIND)}
-      />
-    );
-  }
-
   const choiceName =
     choice.kind === "provider"
       ? definition.label
@@ -523,7 +428,6 @@ export function AddProviderInstanceDialog({
           : gt`Registry ID`;
   const managedFields = driverLocks && { keys: driverLocks.configKeys, reason: driverLocks.reason };
   const setConfig = (config: Record<string, unknown> | undefined) => updateDraft({ config });
-
   return (
     <Dialog
       open={open}
@@ -581,7 +485,6 @@ export function AddProviderInstanceDialog({
                 }}
               />
             </WizardHeader>
-
             <WizardPanel>
               {step === 0 ? (
                 <div className="grid gap-6">
@@ -595,19 +498,12 @@ export function AddProviderInstanceDialog({
                     />
                   ) : null}
                   {agentsAllowed ? (
-                    <AcpRegistrySearchStep
-                      environmentId={environmentId}
-                      registry={registry}
-                      providerInstances={settings.providerInstances}
-                      onPrepared={(agent) => openDetails({ kind: "agent", agent })}
-                      onManualConfiguration={() => openDetails({ kind: "agentId" })}
-                      onLocalConfiguration={() => openDetails({ kind: "command" })}
-                      searchInputRef={searchRef}
-                    />
+                    <Button type="button" onClick={() => openDetails({ kind: "command" })}>
+                      <T>Run a local command</T>
+                    </Button>
                   ) : null}
                 </div>
               ) : null}
-
               {/* Stays mounted behind step one, so Back loses nothing, not even unfinished rows. */}
               <form
                 key={key}
@@ -633,186 +529,174 @@ export function AddProviderInstanceDialog({
                     <AgentLinks agent={choice.agent} />
                   </div>
                 ) : null}
-                {choosesCodexAccount ? (
-                  <CodexAccountChoice
-                    value={codexAccount}
-                    environmentLabel={environmentLabel}
-                    onChange={setCodexAccount}
-                  />
-                ) : null}
                 <MultipleAccountsNote environmentId={environmentId} driver={driver} />
-
-                {usesChatGpt ? null : (
-                  <>
-                    <SettingsGroup>
-                      <SettingsRow
-                        title={
-                          <label htmlFor="add-provider-label">
-                            {gt({ context: "noun, display name" })`Name`}
-                          </label>
-                        }
-                        status={
-                          shownNameProblem ? (
-                            <span
-                              id="add-provider-label-error"
-                              role="alert"
-                              className="text-destructive"
-                            >
-                              {shownNameProblem}
-                            </span>
-                          ) : undefined
-                        }
-                        control={
-                          <Input
-                            ref={nameRef}
-                            id="add-provider-label"
-                            aria-describedby={
-                              shownNameProblem ? "add-provider-label-error" : undefined
-                            }
-                            aria-invalid={shownNameProblem !== null}
-                            size="sm"
-                            className="w-full @min-[32rem]/settings-row:w-56"
-                            placeholder={gt`e.g. Work`}
-                            value={label}
-                            onChange={(event) => updateDraft({ label: event.target.value })}
-                          />
-                        }
+                <>
+                  <SettingsGroup>
+                    <SettingsRow
+                      title={
+                        <label htmlFor="add-provider-label">
+                          {gt({ context: "noun, display name" })`Name`}
+                        </label>
+                      }
+                      status={
+                        shownNameProblem ? (
+                          <span
+                            id="add-provider-label-error"
+                            role="alert"
+                            className="text-destructive"
+                          >
+                            {shownNameProblem}
+                          </span>
+                        ) : undefined
+                      }
+                      control={
+                        <Input
+                          ref={nameRef}
+                          id="add-provider-label"
+                          aria-describedby={
+                            shownNameProblem ? "add-provider-label-error" : undefined
+                          }
+                          aria-invalid={shownNameProblem !== null}
+                          size="sm"
+                          className="w-full @min-[32rem]/settings-row:w-56"
+                          placeholder={gt`e.g. Work`}
+                          value={label}
+                          onChange={(event) => updateDraft({ label: event.target.value })}
+                        />
+                      }
+                    />
+                    {choice.kind === "command" || choice.kind === "agentId" ? (
+                      // The problem goes under the command, above its arguments.
+                      <div
+                        data-required
+                        className="flex flex-col [&>[data-slot=settings-row]:nth-child(2)]:order-2 [&>[data-slot=settings-row]:nth-child(2)]:border-t [&>[data-slot=settings-row]:nth-child(2)]:border-border/50"
+                      >
+                        <ProviderSettingsForm
+                          definition={choice.kind === "command" ? ACP_COMMAND_FORM : ACP_ID_FORM}
+                          value={draft.config}
+                          idPrefix={`add-provider-${key}`}
+                          onChange={setConfig}
+                          environmentId={environmentId}
+                        />
+                        {attempted && requiredProblem ? (
+                          <p
+                            role="alert"
+                            className="order-1 px-3 pb-3 text-xs text-destructive sm:px-4"
+                          >
+                            {requiredProblem}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <SettingsRow
+                      title={gt`Accent color`}
+                      description={gt`Optional marker shown in the picker.`}
+                      control={
+                        <ProviderAccentColorPicker
+                          displayName={label || definition.label}
+                          value={draft.accentColor || undefined}
+                          onCommit={(accentColor) => updateDraft({ accentColor })}
+                          layout="inline"
+                        />
+                      }
+                    />
+                  </SettingsGroup>
+                  <Collapsible
+                    data-advanced
+                    open={advancedOpen}
+                    onOpenChange={(next) => setAdvancedOpen(next)}
+                  >
+                    <CollapsibleTrigger
+                      render={<Button size="sm" variant="ghost" className="w-fit" />}
+                    >
+                      <ChevronRightIcon
+                        aria-hidden
+                        className={cn("transition-transform", advancedOpen && "rotate-90")}
                       />
-                      {choice.kind === "command" || choice.kind === "agentId" ? (
-                        // The problem goes under the command, above its arguments.
-                        <div
-                          data-required
-                          className="flex flex-col [&>[data-slot=settings-row]:nth-child(2)]:order-2 [&>[data-slot=settings-row]:nth-child(2)]:border-t [&>[data-slot=settings-row]:nth-child(2)]:border-border/50"
-                        >
+                      {gt({ context: "section of optional provider settings" })`Advanced`}
+                    </CollapsibleTrigger>
+                    {/* WizardPanel already animates its height, so the fold opens without its own. */}
+                    <CollapsiblePanel animate={false} keepMounted>
+                      <SettingsGroup className="mt-2">
+                        <SettingsRow
+                          title={
+                            <label htmlFor="add-provider-instance-id">
+                              <T>Instance ID</T>
+                            </label>
+                          }
+                          description={
+                            <span id="add-provider-instance-id-description">
+                              <T>
+                                How settings files refer to this provider. It can't be changed
+                                later.
+                              </T>
+                            </span>
+                          }
+                          status={
+                            shownIdProblem ? (
+                              <span
+                                id="add-provider-instance-id-error"
+                                role="alert"
+                                className="text-destructive"
+                              >
+                                {shownIdProblem}
+                              </span>
+                            ) : undefined
+                          }
+                          control={
+                            <Input
+                              dir="ltr"
+                              id="add-provider-instance-id"
+                              aria-describedby={
+                                shownIdProblem
+                                  ? "add-provider-instance-id-description add-provider-instance-id-error"
+                                  : "add-provider-instance-id-description"
+                              }
+                              aria-invalid={shownIdProblem !== null}
+                              size="sm"
+                              className="w-full @min-[32rem]/settings-row:w-56"
+                              spellCheck={false}
+                              value={instanceId}
+                              onChange={(event) =>
+                                updateDraft({ instanceIdOverride: event.target.value })
+                              }
+                            />
+                          }
+                        />
+                        {choice.kind === "provider" &&
+                        deriveProviderSettingsFields(definition, undefined, m).length > 0 ? (
                           <ProviderSettingsForm
-                            definition={choice.kind === "command" ? ACP_COMMAND_FORM : ACP_ID_FORM}
+                            definition={definition}
+                            value={draft.config}
+                            idPrefix={`add-provider-${key}`}
+                            onChange={setConfig}
+                            managed={managedFields}
+                            environmentId={environmentId}
+                          />
+                        ) : null}
+                        {choice.kind === "agentId" ? (
+                          <ProviderSettingsForm
+                            definition={ACP_ID_ADVANCED_FORM}
                             value={draft.config}
                             idPrefix={`add-provider-${key}`}
                             onChange={setConfig}
                             environmentId={environmentId}
                           />
-                          {attempted && requiredProblem ? (
-                            <p
-                              role="alert"
-                              className="order-1 px-3 pb-3 text-xs text-destructive sm:px-4"
-                            >
-                              {requiredProblem}
-                            </p>
-                          ) : null}
-                        </div>
-                      ) : null}
-                      <SettingsRow
-                        title={gt`Accent color`}
-                        description={gt`Optional marker shown in the picker.`}
-                        control={
-                          <ProviderAccentColorPicker
-                            displayName={label || definition.label}
-                            value={draft.accentColor || undefined}
-                            onCommit={(accentColor) => updateDraft({ accentColor })}
-                            layout="inline"
+                        ) : null}
+                        {choice.kind === "command" ? (
+                          <ProviderEnvironmentSection
+                            environment={draft.environment}
+                            onChange={(environment) => updateDraft({ environment })}
+                            secretSources={secretSources}
+                            environmentId={environmentId}
                           />
-                        }
-                      />
-                    </SettingsGroup>
-
-                    <Collapsible
-                      data-advanced
-                      open={advancedOpen}
-                      onOpenChange={(next) => setAdvancedOpen(next)}
-                    >
-                      <CollapsibleTrigger
-                        render={<Button size="sm" variant="ghost" className="w-fit" />}
-                      >
-                        <ChevronRightIcon
-                          aria-hidden
-                          className={cn("transition-transform", advancedOpen && "rotate-90")}
-                        />
-                        {gt({ context: "section of optional provider settings" })`Advanced`}
-                      </CollapsibleTrigger>
-                      {/* WizardPanel already animates its height, so the fold opens without its own. */}
-                      <CollapsiblePanel animate={false} keepMounted>
-                        <SettingsGroup className="mt-2">
-                          <SettingsRow
-                            title={
-                              <label htmlFor="add-provider-instance-id">
-                                <T>Instance ID</T>
-                              </label>
-                            }
-                            description={
-                              <span id="add-provider-instance-id-description">
-                                <T>
-                                  How settings files refer to this provider. It can't be changed
-                                  later.
-                                </T>
-                              </span>
-                            }
-                            status={
-                              shownIdProblem ? (
-                                <span
-                                  id="add-provider-instance-id-error"
-                                  role="alert"
-                                  className="text-destructive"
-                                >
-                                  {shownIdProblem}
-                                </span>
-                              ) : undefined
-                            }
-                            control={
-                              <Input
-                                dir="ltr"
-                                id="add-provider-instance-id"
-                                aria-describedby={
-                                  shownIdProblem
-                                    ? "add-provider-instance-id-description add-provider-instance-id-error"
-                                    : "add-provider-instance-id-description"
-                                }
-                                aria-invalid={shownIdProblem !== null}
-                                size="sm"
-                                className="w-full @min-[32rem]/settings-row:w-56"
-                                spellCheck={false}
-                                value={instanceId}
-                                onChange={(event) =>
-                                  updateDraft({ instanceIdOverride: event.target.value })
-                                }
-                              />
-                            }
-                          />
-                          {choice.kind === "provider" &&
-                          deriveProviderSettingsFields(definition, undefined, m).length > 0 ? (
-                            <ProviderSettingsForm
-                              definition={definition}
-                              value={draft.config}
-                              idPrefix={`add-provider-${key}`}
-                              onChange={setConfig}
-                              managed={managedFields}
-                              environmentId={environmentId}
-                            />
-                          ) : null}
-                          {choice.kind === "agentId" ? (
-                            <ProviderSettingsForm
-                              definition={ACP_ID_ADVANCED_FORM}
-                              value={draft.config}
-                              idPrefix={`add-provider-${key}`}
-                              onChange={setConfig}
-                              environmentId={environmentId}
-                            />
-                          ) : null}
-                          {choice.kind === "command" ? (
-                            <ProviderEnvironmentSection
-                              environment={draft.environment}
-                              onChange={(environment) => updateDraft({ environment })}
-                              secretSources={secretSources}
-                              environmentId={environmentId}
-                            />
-                          ) : null}
-                        </SettingsGroup>
-                      </CollapsiblePanel>
-                    </Collapsible>
-                  </>
-                )}
+                        ) : null}
+                      </SettingsGroup>
+                    </CollapsiblePanel>
+                  </Collapsible>
+                </>
               </form>
             </WizardPanel>
-
             {saveError !== null || !canManageProviders ? (
               <div className="px-6 pt-4">
                 {saveError !== null ? (
@@ -850,8 +734,6 @@ export function AddProviderInstanceDialog({
                       <Spinner aria-hidden />
                       <T>Adding…</T>
                     </>
-                  ) : usesChatGpt ? (
-                    <T>Continue</T>
                   ) : (
                     <T>Add provider</T>
                   )}

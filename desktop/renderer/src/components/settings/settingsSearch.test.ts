@@ -19,10 +19,10 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
     searchTerms: ["long lines in code previews"],
   },
   {
-    id: "network-access",
-    title: "Network access",
-    to: "/settings/access",
-    searchTerms: ["remote pairing backend"],
+    id: "web-preview",
+    title: "Web preview",
+    to: "/settings/browser",
+    searchTerms: ["localhost tabs"],
   },
   {
     id: "providers",
@@ -45,8 +45,8 @@ const ITEMS: ReadonlyArray<SettingsSearchItem> = [
 describe("searchSettings", () => {
   it("matches titles, sections, and remembered setting details", () => {
     expect(searchSettings("word", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
-    expect(searchSettings("network", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
-    expect(searchSettings("sharing", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
+    expect(searchSettings("web", ITEMS).map((item) => item.id)).toEqual(["web-preview"]);
+    expect(searchSettings("browser", ITEMS).map((item) => item.id)).toEqual(["web-preview"]);
     expect(searchSettings("claude", ITEMS).map((item) => item.id)).toEqual(["providers"]);
     expect(searchSettings("long lines", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
     const spanish = (message: string | Msg) =>
@@ -108,16 +108,8 @@ describe("searchSettings", () => {
         "git-fetch-interval",
       ]);
     }
-    expect(ids("microphone shortcut")).toContain("dictation-shortcut-mode");
-    expect(ids("recognition")).toEqual(
-      expect.arrayContaining([
-        "speech-translate-to-english",
-        "speech-silence-filtering",
-        "remove-filler-words",
-        "speech-streaming",
-        "speech-hardware",
-      ]),
-    );
+    expect(ids("microphone shortcut")).toEqual([]);
+    expect(ids("recognition")).toEqual([]);
     expect(ids("opening threads")).toEqual(["open-threads-at-last-user-message"]);
     expect(ids("checkouts")).toContain("project-overview");
     expect(ids("browsing")).toEqual(
@@ -135,14 +127,14 @@ describe("searchSettings", () => {
   });
 
   it("matches query words across fields and ranks the strongest result first", () => {
-    expect(searchSettings("pairing remote", ITEMS).map((item) => item.id)).toEqual([
-      "network-access",
+    expect(searchSettings("localhost preview", ITEMS).map((item) => item.id)).toEqual([
+      "web-preview",
     ]);
     expect(
       searchSettings("remote pairing")
         .slice(0, 2)
         .map((item) => item.id),
-    ).toEqual(["network-access", "connections-environment"]);
+    ).toEqual([]);
   });
 
   it("hides settings whose controls are unavailable", () => {

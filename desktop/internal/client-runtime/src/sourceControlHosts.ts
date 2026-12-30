@@ -1,5 +1,4 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import type { ServerSettings } from "@t3tools/contracts/settings";
 import type {
   SourceControlDiscoveryResult,
@@ -17,15 +16,11 @@ import {
   oddCellOut,
   reportedMatrixRow,
 } from "./environmentMatrix.ts";
-import { isSourceControlProviderOffered } from "./operations/projects.ts";
-import type { SwitchTarget } from "./scopedSwitch.ts";
 import {
   readHostCredentialSettings,
   sourceControlProviderName,
   sourceControlClients,
-  sourceControlProviderSummary,
 } from "./sourceControlClients.ts";
-import { isCredentialSet, sourceControlCredentials } from "./sourceControlCredentials.ts";
 
 export interface SourceControlEnvironment extends MatrixEnvironment {
   readonly serverConfig: EnvironmentServerConfig;
@@ -141,39 +136,11 @@ const STATE_TEXT: Record<HostState, string | Msg> = {
 };
 
 /** How a forge is doing on one environment, in a few words. */
-export const sourceControlHostState = (
+const sourceControlHostState = (
   { state, account }: Pick<SourceControlHostCell, "state" | "account">,
   resolve: M,
 ): string =>
   account === null ? resolve(STATE_TEXT[state]) : resolve(msg`Signed in as ${{ account }}`);
-
-/** How a forge is doing, for its own page; `details` is null where the line says it all. */
-export function sourceControlItemStatus(
-  item: SourceControlProviderDiscoveryItem,
-  settings: HostSettings,
-  resolve: M,
-): { readonly line: string; readonly details: string | null } {
-  const cell = hostState(item, settings);
-  const definition = sourceControlClients.find(item.kind);
-  const detail = Option.getOrNull(item.auth.detail);
-  const details =
-    cell.state === "signed-out" && definition !== undefined && !definition.credentials
-      ? // Before anything is saved, the server only says to fill in the fields on this same page.
-        sourceControlCredentials(settings, definition, resolve).some(isCredentialSet)
-        ? detail
-        : null
-      : cell.state === "ready" && detail === null
-        ? null
-        : cell.state === "signed-out" && detail !== null
-          ? detail
-          : sourceControlProviderSummary(item, resolve);
-  return {
-    line: [Option.getOrNull(item.version), sourceControlHostState(cell, resolve)]
-      .filter(Boolean)
-      .join(" · "),
-    details,
-  };
-}
 
 /** A forge as a table row. A missing sign-in is only marked where another environment has one. */
 export function sourceControlHostMatrixRow({ kind, label, cells }: SourceControlHostRow) {
@@ -240,29 +207,3 @@ export function sourceControlHostStatus({ cells }: SourceControlHostRow, resolve
     msg`Mixed · signed in on ${{ count: cells.filter(({ state }) => state === "ready").length }} of ${{ total: cells.length }}`,
   );
 }
-
-/** Whether the project pickers offer a forge on each environment, for one switch over all of them. */
-export const sourceControlOfferTargets = (
-  kind: SourceControlProviderKind,
-  environments: ReadonlyArray<SourceControlEnvironment>,
-  canWrite: (environmentId: EnvironmentId) => boolean,
-): ReadonlyArray<SwitchTarget<SourceControlEnvironment>> =>
-  environments.map((environment) => {
-    const { settings, managedPolicy } = environment.serverConfig;
-    const reason = isManagedSettingPath(managedPolicy, `offeredSourceControlProviders.${kind}`)
-      ? msg`Managed by ${{ organization: managedPolicy?.organization }}.`
-      : canWrite(environment.environmentId)
-        ? null
-        : msg("No permission to change it");
-    return {
-      environment,
-      on: isSourceControlProviderOffered(settings.offeredSourceControlProviders, kind),
-      blocked: { on: reason, off: reason },
-    };
-  });
-
-/** Whether this app has credentials or logins to set for a forge. */
-export const hasSourceControlHostSettings = (kind: SourceControlProviderKind): boolean => {
-  const definition = sourceControlClients.find(kind);
-  return definition?.credentials !== undefined || definition?.settings !== undefined;
-};

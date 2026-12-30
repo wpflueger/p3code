@@ -3,11 +3,8 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { check, lock } from "proper-lockfile";
 import * as Effect from "effect/Effect";
-import * as Ref from "effect/Ref";
-import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
 import type {
@@ -65,20 +62,6 @@ const warnMachineLockUnusable = (lockKey: string, error: MachineLockError) =>
     cause: String(error.cause),
   });
 
-// Other T3 servers on this machine can run the same installation's updater; one replacing its own
-// files makes the other's spawn or capability check fail. Without a usable lock directory, run anyway.
-const withMachineLock = <A, E, R>(
-  lockKey: string,
-  run: Effect.Effect<A, E, R>,
-): Effect.Effect<A, E, R> => {
-  const acquire = acquireMachineLock(lockKey).pipe(
-    // oxlint-disable-next-line t3code/no-unbounded-retry -- lock wait: retries only while another server or an update check holds the update lock; ends when it is released or its lease goes stale
-    Effect.retry({ while: (error) => error.held, schedule: Schedule.spaced("1 second") }),
-    Effect.catch((error) => warnMachineLockUnusable(lockKey, error)),
-  );
-  return Effect.scoped(acquire.pipe(Effect.andThen(run)));
-};
-
 /**
  * Holds off provider updates that take `lockKey` while `run` works, and skips `run` while the lock
  * is held: an update check would otherwise wait for the whole installer. Returns whether it ran.
@@ -97,114 +80,6 @@ export const runUnlessUpdating = <E, R>(
     Effect.tap((available) => (available ? run : Effect.void)),
     Effect.scoped,
   );
-
-const WORK_LEASE_PREFIX = "work-";
-const WORK_LEASE_STALE_MS = 60_000;
-
-/**
- * Held while this server has active work, so other T3 servers on this machine can see it. `lost`
- * ends if the lease is lost, as after a suspend longer than its stale window.
- */
-export const workLease = Effect.fn("providerMaintenanceCommandCoordinator.workLease")(function* (
-  directory = lockDirectory(),
-) {
-  let onLost = () => {};
-  const lost = new Promise<void>((resolve) => {
-    onLost = resolve;
-  });
-  yield* Effect.acquireRelease(
-    Effect.tryPromise({
-      try: async () => {
-        await NodeFSP.mkdir(directory, { recursive: true });
-        return await lock(NodePath.join(directory, WORK_LEASE_PREFIX + NodeCrypto.randomUUID()), {
-          realpath: false,
-          stale: WORK_LEASE_STALE_MS,
-          update: 10_000,
-          onCompromised: () => onLost(),
-        });
-      },
-      catch: (cause) => new MachineLockError({ held: false, cause }),
-    }),
-    (release) => Effect.promise(() => release().catch(() => undefined)),
-  );
-  return { lost: Effect.promise(() => lost) };
-});
-
-/**
- * Whether any T3 server on this machine, this one included, holds a live work lease. A missing
- * directory means none has published work; a lease or directory that cannot be read counts as work.
- */
-export const machineHasWork = (directory = lockDirectory()) =>
-  Effect.promise(() =>
-    NodeFSP.readdir(directory).catch((cause: { readonly code?: unknown } | null) =>
-      cause?.code === "ENOENT" ? [] : null,
-    ),
-  ).pipe(
-    Effect.flatMap((names) =>
-      names === null
-        ? Effect.succeed([true])
-        : Effect.forEach(
-            names.filter((name) => name.startsWith(WORK_LEASE_PREFIX)),
-            (name) =>
-              Effect.promise(() =>
-                check(NodePath.join(directory, name.replace(/\.lock$/, "")), {
-                  realpath: false,
-                  stale: WORK_LEASE_STALE_MS,
-                }).catch(() => true),
-              ),
-            { concurrency: 8 },
-          ),
-    ),
-    Effect.map((live) => live.includes(true)),
-  );
-
-export const makeProviderMaintenanceCommandCoordinator = Effect.fn(
-  "makeProviderMaintenanceCommandCoordinator",
-)(function* <E>(input: { readonly makeAlreadyRunningError: (targetKey: string) => E }) {
-  const runningTargetsRef = yield* Ref.make<ReadonlySet<string>>(new Set());
-  const locks = yield* KeyedLock.make<string>();
-
-  const acquireTarget = Effect.fn("acquireTarget")(function* (targetKey: string) {
-    return yield* Ref.modify(runningTargetsRef, (runningTargets) => {
-      if (runningTargets.has(targetKey)) {
-        return [false, runningTargets] as const;
-      }
-      const next = new Set(runningTargets);
-      next.add(targetKey);
-      return [true, next] as const;
-    });
-  });
-
-  const releaseTarget = (targetKey: string) =>
-    Ref.update(runningTargetsRef, (runningTargets) => {
-      const next = new Set(runningTargets);
-      next.delete(targetKey);
-      return next;
-    });
-
-  const withCommandLock: ProviderMaintenanceCommandCoordinatorShape<E>["withCommandLock"] =
-    Effect.fn("providerMaintenanceCommandCoordinator.withCommandLock")(function* ({
-      targetKey,
-      lockKey,
-      onQueued,
-      run,
-    }) {
-      return yield* Effect.acquireUseRelease(
-        acquireTarget(targetKey),
-        (acquired) =>
-          acquired
-            ? (onQueued ?? Effect.void).pipe(
-                Effect.andThen(locks.withLock(lockKey, withMachineLock(lockKey, run))),
-              )
-            : Effect.fail(input.makeAlreadyRunningError(targetKey)),
-        (acquired) => (acquired ? releaseTarget(targetKey) : Effect.void),
-      );
-    });
-
-  return {
-    withCommandLock,
-  } satisfies ProviderMaintenanceCommandCoordinatorShape<E>;
-});
 
 const INSTALLING_STALE_MS = 20_000;
 

@@ -1,7 +1,6 @@
 import {
   postProcessEnvironmentTranscript,
   VoiceInputController,
-  resolveVoiceInputState,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,
   type VoiceInputControllerDependencies,
@@ -28,7 +27,6 @@ import type {
 } from "@t3tools/contracts/speech";
 import { encodeSpeechWav, resolveSpeechVocabulary } from "@t3tools/shared/speech";
 import * as Schema from "effect/Schema";
-import { useEffect, useSyncExternalStore } from "react";
 
 import { toastManager } from "../components/ui/toast";
 import { chooseRecordingMicrophone } from "./browserMicrophones";
@@ -37,18 +35,13 @@ import {
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
-import {
-  bindAudioGrant,
-  readCleanupGrant,
-  readRawAudioChoice,
-  useRawAudioChoice,
-} from "./voiceConsent";
-import { getMessages, msg, useMessages } from "gt-react";
+import { bindAudioGrant, readCleanupGrant, readRawAudioChoice } from "./voiceConsent";
+import { getMessages, msg } from "gt-react";
 import { translatableError } from "@t3tools/client-runtime/errors";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
-export const IDLE_VOICE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: null };
+const IDLE_VOICE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: null };
 
 type DraftInput = {
   readonly text: string;
@@ -112,7 +105,6 @@ type SessionKey = {
 const SILENT_ACTIVITY: VoiceInputSessionActivity = { level: 0, levels: 0, preview: null };
 /** More levels than any meter draws at once, newest last. */
 const VOICE_LEVEL_HISTORY = 512;
-export const SILENT_LEVEL_HISTORY: Float32Array = new Float32Array(VOICE_LEVEL_HISTORY);
 
 function cleanupContext({ text, selection }: DraftInput): DraftInput {
   const limit = 1_024;
@@ -130,7 +122,7 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
  * The browser has one microphone, so every editor shares one dictation per destination. The
  * recording belongs to the target that started it, not to whichever editor is mounted now.
  */
-export class VoiceInputSession {
+class VoiceInputSession {
   readonly key: SessionKey;
   private readonly controller: VoiceInputController;
   private target: VoiceInputTarget | null = null;
@@ -493,45 +485,6 @@ export function hasActiveVoiceInputMatching(predicate: (ownerKey: string) => boo
   return false;
 }
 
-function sameKey(session: VoiceInputSession, key: SessionKey): boolean {
-  return (
-    session.key.prepared === key.prepared &&
-    session.key.grantId === key.grantId &&
-    session.key.cloudProvider === key.cloudProvider &&
-    session.key.cloudModel === key.cloudModel
-  );
-}
-
-function findSession(key: SessionKey): VoiceInputSession | null {
-  for (const session of sessions.keys()) if (sameKey(session, key)) return session;
-  return null;
-}
-
-/** Every holder of a destination shares one session; the last release disposes it. */
-function retainVoiceInputSession(key: SessionKey): () => void {
-  const session = findSession(key) ?? new VoiceInputSession(key);
-  sessions.set(session, (sessions.get(session) ?? 0) + 1);
-  for (const listener of registryListeners) listener();
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const count = (sessions.get(session) ?? 1) - 1;
-    if (count > 0) {
-      sessions.set(session, count);
-      return;
-    }
-    sessions.delete(session);
-    session.dispose();
-    for (const listener of registryListeners) listener();
-  };
-}
-
-function subscribeRegistry(listener: () => void): () => void {
-  registryListeners.add(listener);
-  return () => registryListeners.delete(listener);
-}
-
 // A raw recording and its error belong to the draft until it finishes or is dismissed.
 function activeRecording() {
   for (const session of sessions.keys()) {
@@ -546,95 +499,8 @@ export function cancelRawRecordingMatching(matches: (ownerKey: string) => boolea
   if (recording?.ownerKey && matches(recording.ownerKey)) recording.cancel();
 }
 
-export function useRetainedVoiceInputSession(input: {
-  readonly prepared: PreparedConnection | null;
-  readonly grantId: string | null;
-  readonly onDevice?: boolean | undefined;
-  readonly cloudProvider?: CloudSpeechProvider | undefined;
-  readonly cloudModel?: CloudSpeechModelId | undefined;
-}) {
-  const [rawAudio] = useRawAudioChoice();
-  const recording = useSyncExternalStore(subscribeRegistry, activeRecording);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retain raw capture independently of changes to the transcription destination
-  useEffect(() => (recording ? retainVoiceInputSession(recording.key) : undefined), [recording]);
-  const { cloudProvider, cloudModel } = input;
-  const prepared = input.onDevice ? null : input.prepared;
-  const grantId = input.onDevice || prepared ? input.grantId : null;
-  const ready = grantId !== null || rawAudio === true;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- retains the shared recording session for this destination while mounted
-  useEffect(() => {
-    if (!ready || typeof navigator === "undefined") return;
-    return retainVoiceInputSession({ prepared, grantId, cloudProvider, cloudModel });
-  }, [ready, prepared, grantId, cloudProvider, cloudModel]);
-  const destinationSession = useSyncExternalStore(subscribeRegistry, () =>
-    ready ? findSession({ prepared, grantId, cloudProvider, cloudModel }) : null,
-  );
-  return { session: recording ?? destinationSession, destinationSession };
-}
-
-const IDLE_SNAPSHOT: VoiceInputSessionSnapshot = {
-  state: IDLE_VOICE_STATE,
-  target: null,
-  recordingStartedAt: null,
-  draftHadText: false,
-  sendPending: false,
-};
-const noSubscription = () => () => {};
-
-export function useVoiceInputSessionSnapshot(
-  session: VoiceInputSession | null,
-): VoiceInputSessionSnapshot {
-  const m = useMessages();
-  const snapshot = useSyncExternalStore(
-    session?.subscribe ?? noSubscription,
-    session ? session.getSnapshot : () => IDLE_SNAPSHOT,
-  );
-  const state = resolveVoiceInputState(snapshot.state, m);
-  return state === snapshot.state ? snapshot : { ...snapshot, state };
-}
-
-export function useVoiceInputSessionActivity<T>(
-  session: VoiceInputSession | null,
-  ownerKey: string | null,
-  select: (activity: VoiceInputSessionActivity) => T,
-): T {
-  // Activity changes many times a second, so only the owning editor reads it, and only the part
-  // it shows: a reader of the live text does not re-render for each level.
-  const owns = useSyncExternalStore(
-    session?.subscribe ?? noSubscription,
-    () => session !== null && ownerKey !== null && session.ownerKey === ownerKey,
-  );
-  return useSyncExternalStore(owns && session ? session.subscribeActivity : noSubscription, () =>
-    select(owns && session ? session.getActivity() : SILENT_ACTIVITY),
-  );
-}
-
 // Editors register the owner they show, so the indicator appears only while its draft is off screen.
 const presentedOwners = new Map<string, number>();
-const presentationListeners = new Set<() => void>();
-
-export function presentVoiceOwner(ownerKey: string): () => void {
-  presentedOwners.set(ownerKey, (presentedOwners.get(ownerKey) ?? 0) + 1);
-  for (const listener of presentationListeners) listener();
-  return () => {
-    const count = (presentedOwners.get(ownerKey) ?? 1) - 1;
-    if (count > 0) presentedOwners.set(ownerKey, count);
-    else presentedOwners.delete(ownerKey);
-    for (const listener of presentationListeners) listener();
-  };
-}
-
-function subscribePresentation(listener: () => void): () => void {
-  presentationListeners.add(listener);
-  return () => presentationListeners.delete(listener);
-}
-
-export function useVoiceOwnerPresented(ownerKey: string | null): boolean {
-  return useSyncExternalStore(
-    subscribePresentation,
-    () => ownerKey !== null && presentedOwners.has(ownerKey),
-  );
-}
 
 export function backgroundVoiceInput() {
   for (const session of sessions.keys()) {

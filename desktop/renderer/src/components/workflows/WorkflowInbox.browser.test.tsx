@@ -149,7 +149,7 @@ vi.mock("./WorkflowThreadPane", () => ({
 }));
 vi.mock(import("../../state/peerLinks"), async (original) => ({
   ...(await original()),
-  useLinkedEnvironments: (() => new Map()) as never,
+  getLinkedEnvironments: (() => new Map()) as never,
 }));
 vi.mock(import("../../state/environments"), async (original) => ({
   ...(await original()),

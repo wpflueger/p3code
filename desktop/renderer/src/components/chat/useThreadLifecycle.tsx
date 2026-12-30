@@ -64,9 +64,7 @@ import { popOutThread, useReturnToMainWindow } from "../../threadPopoutActions";
 import { threadPopoutsSupported } from "../../threadPopoutStore";
 import { composerDraftHasUserContent, useComposerDraftStore } from "../../composerDraftStore";
 import { useEnvironmentScope, useEnvironmentScopeDenied } from "~/state/session";
-import { readLinkedThreadOpen } from "../../state/linkedThreadView";
 import { threadTitlesRead } from "../../state/orchestration";
-import { linkedThreadRouteParams } from "../../linkedThreadSurface";
 import { threadEnvironment } from "../../state/threads";
 import { vcsEnvironment } from "../../state/vcs";
 import { useChildThreadInputs, readThreadShell, waitForThreadShell } from "../../state/entities";
@@ -99,7 +97,6 @@ import { type SideThreadOpenIntent, sideThreadKindOf } from "@t3tools/client-run
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
 const RELATED_THREAD_SHELL_WAIT_MS = 1_000;
-
 function actionErrorMessage(error: unknown, m: M): string {
   return (
     gitCommandErrorDetail(error) ??
@@ -110,10 +107,8 @@ function actionErrorMessage(error: unknown, m: M): string {
 const NO_RUN_STOP_ATOM = Atom.make<RunStopPresentation | null>(null).pipe(
   Atom.withLabel("web-thread-run-stop:empty"),
 );
-
 type PendingThreadRequests = ReturnType<typeof usePendingThreadRequests>;
 type LocalDispatchState = ReturnType<typeof useLocalDispatchState>;
-
 interface ThreadLifecycleInput {
   readonly environmentId: EnvironmentId;
   readonly routeThreadKey: string;
@@ -164,7 +159,6 @@ interface ThreadLifecycleInput {
     interactionMode: ProviderInteractionMode;
   }) => Promise<AtomCommandResult<void, unknown>>;
 }
-
 /**
  * Thread state the chat shows and changes outside a normal send: snooze and settle with
  * their status line, the local checkout's branch, background work, child-thread and goal
@@ -231,7 +225,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const interruptThreadTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
     reportFailure: false,
   });
-
   const serverConfigLoaded = serverConfig !== null;
   const activeThreadPinned = serverConfigLoaded && activeThreadShell?.pinnedAt != null;
   // A clock read in render would stay frozen in the compiler's cache, so the
@@ -413,7 +406,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       }
       return;
     }
-
     if (!readEnvironmentScope(environmentId, AuthSourceControlWriteScope)) {
       finishRestore();
       return;
@@ -517,27 +509,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       generation !== openRelatedThreadGenerationRef.current ||
       currentRouteThreadKeyRef.current !== routeThreadKey ||
       router.latestLocation !== location;
-    if (intent === undefined) {
-      const open = await readLinkedThreadOpen(environmentId, threadEnvironmentId);
-      if (superseded()) return;
-      // Work from there took a link from there to here, which never promised one back.
-      const detail =
-        threadDetailRef === null
-          ? null
-          : appAtomRegistry.get(environmentThreadDetails.threadAtom(threadDetailRef))?.projection;
-      const cameFromThere = [
-        activeThread?.delegatedFrom,
-        detail?.thread.launchedFrom,
-        ...(detail?.messages.map((message) => message.linkedSender) ?? []),
-      ].some((from) => from?.environmentId === threadEnvironmentId && from.threadId === threadId);
-      if (open === "linked" || (open === "unavailable" && !cameFromThere)) {
-        void navigate({
-          to: "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId",
-          params: linkedThreadRouteParams({ viaEnvironmentId: environmentId, ...threadRef }),
-        });
-        return;
-      }
-    }
+    if (threadEnvironmentId !== environmentId) return;
     const isEnvironmentLive = () =>
       appAtomRegistry.get(environmentShell.stateValueAtom(threadEnvironmentId)).status === "live";
     // The shell can leave idle subagent children out, so absence is not deletion there: the
@@ -604,12 +576,10 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     },
     messages,
   );
-
   const sendStandaloneCommand = async (text: string, failureMessage: string) => {
     if (!activeThread || !clientSettingsHydrated || sendInFlightRef.current) return;
     const context = composerRef.current?.getSendContext();
     if (!context?.providerAvailable) return;
-
     const threadId = activeThread.id;
     const messageId = newMessageId();
     const createdAt = new Date().toISOString();
@@ -682,7 +652,6 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           messages,
         )
       : null;
-
   const forceStop = useForceStopThread(environmentId);
   const anyRunStop = useAtomValue(
     threadDetailRef ? environmentThreadDetails.runStopAtom(threadDetailRef) : NO_RUN_STOP_ATOM,

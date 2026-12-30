@@ -13,7 +13,6 @@ import {
   isTailnetHost,
   normalizeHostname,
 } from "@t3tools/shared/hostClassification";
-import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 
@@ -72,7 +71,7 @@ export function loopbackBindAddress(host: string | undefined): string | undefine
     : undefined;
 }
 
-export const isRemoteReachableHost = (host: string | undefined): boolean =>
+const isRemoteReachableHost = (host: string | undefined): boolean =>
   loopbackBindAddress(host) === undefined;
 
 export function base64UrlEncode(input: string | Uint8Array): string {
@@ -83,18 +82,6 @@ export function base64UrlEncode(input: string | Uint8Array): string {
 
 export function base64UrlDecodeUtf8(input: string): string {
   return Result.getOrThrow(Base64Url.decodeString(input));
-}
-
-export function timingSafeEqualBase64Url(left: string, right: string): boolean {
-  const leftBytes = Base64Url.decode(left);
-  const rightBytes = Base64Url.decode(right);
-  return (
-    Result.isSuccess(leftBytes) &&
-    Result.isSuccess(rightBytes) &&
-    Base64Url.encode(leftBytes.success) === left &&
-    Base64Url.encode(rightBytes.success) === right &&
-    Mac.timingSafeEqual(leftBytes.success, rightBytes.success)
-  );
 }
 
 function normalizeNonEmptyString(value: string | null | undefined): string | undefined {

@@ -12,28 +12,21 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schedule from "effect/Schedule";
 import * as Scope from "effect/Scope";
 import * as SqlClient from "effect/sql/SqlClient";
-
-import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { runOutcome } from "../orchestration-v2/RestartBackgroundNote.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import { forkParked, withoutParentSpan } from "../serverActivation.ts";
-
 const NOTICE_WAIT = Duration.hours(24);
 /** A notice that expired while the server was down still gets one look at its run. */
 const MIN_WAIT = Duration.minutes(1);
-const REMOTE_WAIT_MS = 45_000;
 const retryBackoff = Schedule.exponential(Duration.seconds(2)).pipe(
   Schedule.modifyDelay(({ duration }) =>
     Effect.succeed(Duration.min(duration, Duration.minutes(5))),
   ),
   Schedule.upTo({ duration: NOTICE_WAIT }),
 );
-
 export interface LaunchNotice {
   readonly callerId: ThreadId;
   /** The linked environment the thread runs in; null when it runs here. */
@@ -43,11 +36,9 @@ export interface LaunchNotice {
   readonly runId: RunId;
   readonly link: string | null;
 }
-
 interface StoredNotice extends LaunchNotice {
   readonly expiresAt: string;
 }
-
 /**
  * For `notifyOnCompletion`: sends one message to the caller once the launch's first run and the
  * work it delegated end. Pending notices are stored, so a restart waits for them again. A failed
@@ -60,20 +51,13 @@ export class LaunchNotices extends Context.Service<
     readonly watch: (notice: LaunchNotice) => Effect.Effect<void>;
   }
 >()("t3/mcp/LaunchNotices") {}
-
 const noticeKey = (notice: LaunchNotice) =>
   `${notice.environmentId ?? "here"}:${notice.threadId}:${notice.runId}`;
-
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const threads = yield* ThreadManagement.ThreadManagementService;
-  const forwarding = yield* PeerForwarding.PeerForwarding;
-  const hereId = yield* ServerEnvironment.ServerEnvironment.pipe(
-    Effect.flatMap((environment) => environment.getEnvironmentId),
-  );
   // Waits end with this service, before the services they read, so a shutdown keeps their rows.
   const waits = yield* Scope.Scope;
-
   const readCaller = (callerId: ThreadId) =>
     threads
       .getThreadShell(callerId)
@@ -84,7 +68,6 @@ const make = Effect.gen(function* () {
             : caller,
         ),
       );
-
   /** How the launch ended, or undefined when it outlasted the wait. */
   const awaitEnd = Effect.fn("LaunchNotices.awaitEnd")(function* (notice: StoredNotice) {
     const remaining = Duration.max(
@@ -105,44 +88,8 @@ const make = Effect.gen(function* () {
       const run = result.timedOut ? undefined : (result.resultRun ?? result.run);
       return run == null ? undefined : runOutcome(run);
     }
-    const caller = yield* readCaller(notice.callerId);
-    if (caller === undefined) return undefined;
-    const result = yield* forwarding
-      .waitForThread(
-        {
-          environmentId: hereId,
-          requestNamespace: `launch-notice:${notice.callerId}`,
-          thread: {
-            threadId: notice.callerId,
-            providerSessionId: `launch-notice:${notice.threadId}`,
-            providerInstanceId: caller.providerInstanceId,
-          },
-          client: undefined,
-          capabilities: new Set(["orchestration"]),
-          issuedAt: 0,
-        },
-        notice.environmentId,
-        { ...wait, timeoutMs: REMOTE_WAIT_MS },
-      )
-      .pipe(
-        Effect.repeat({
-          while: (waited) => waited.timedOut,
-          schedule: Schedule.spaced("1 second"),
-        }),
-        // Every other code is a refusal no retry changes. This one is also how a machine that is
-        // restarting or out of reach reads.
-        Effect.retry({
-          schedule: retryBackoff,
-          while: (error) => error.code === "orchestration_error",
-        }),
-        Effect.timeoutOption(remaining),
-      );
-    return Option.match(result, {
-      onNone: () => undefined,
-      onSome: (waited) => waited.resultRun?.status ?? waited.status,
-    });
+    return undefined;
   });
-
   const deliver = Effect.fn("LaunchNotices.deliver")(function* (notice: StoredNotice) {
     const status = yield* awaitEnd(notice);
     if (status === undefined || (yield* readCaller(notice.callerId)) === undefined) return;
@@ -173,7 +120,6 @@ const make = Effect.gen(function* () {
       creationSource: "server",
     });
   });
-
   const follow = (notice: StoredNotice) =>
     deliver(notice).pipe(
       Effect.retry({
@@ -200,7 +146,6 @@ const make = Effect.gen(function* () {
       Effect.forkIn(waits),
       Effect.asVoid,
     );
-
   const watch: LaunchNotices["Service"]["watch"] = Effect.fn("LaunchNotices.watch")(
     function* (notice) {
       const expiresAt = DateTime.formatIso(DateTime.addDuration(yield* DateTime.now, NOTICE_WAIT));
@@ -220,7 +165,6 @@ const make = Effect.gen(function* () {
       yield* follow({ ...notice, expiresAt });
     },
   );
-
   yield* forkParked(
     sql<StoredNotice>`
       SELECT caller_thread_id AS "callerId", environment_id AS "environmentId",
@@ -236,8 +180,6 @@ const make = Effect.gen(function* () {
       Effect.ignoreCause({ log: true }),
     ),
   );
-
   return LaunchNotices.of({ watch });
 });
-
 export const layer = Layer.effect(LaunchNotices, make);

@@ -142,16 +142,6 @@ export function sessionGrantsScope(
   return parent !== undefined && session.scopes?.includes(parent) === true;
 }
 
-export function sessionHasLegacyPermissions(session: SessionGrantInput): boolean {
-  const permissions = session.permissions;
-  return (
-    session.authenticated &&
-    permissions !== undefined &&
-    permissions.every((scope) => legacyScopes.has(scope)) &&
-    Object.values(legacyParents).some((parent) => permissions.includes(parent))
-  );
-}
-
 // Shell and full-access agent scopes already confer access and relay authority.
 export const AuthStandardClientScopes = [
   AuthOrchestrationReadScope,
@@ -290,8 +280,8 @@ export const mcpClientScopes = (access: AuthMcpClientAccess): ReadonlyArray<Auth
       : [AuthOrchestrationReadScope, AuthOrchestrationOperateScope];
 
 /** The random part of a one-time pairing code: this many characters from this alphabet. */
-export const PAIRING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-export const PAIRING_CODE_LENGTH = 12;
+const PAIRING_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const PAIRING_CODE_LENGTH = 12;
 
 const MCP_APPROVAL_CODE_PREFIXES = {
   "read-only": "READ",
@@ -307,7 +297,7 @@ const MCP_APPROVAL_CODE_PATTERN = new RegExp(
 );
 
 /** A pairing code that approves one agent sign-in at `access`, such as `AUTO-Q8RZ3NWD5KTC`. */
-export const mcpApprovalCode = (access: AuthMcpClientAccess, token: string): string =>
+const mcpApprovalCode = (access: AuthMcpClientAccess, token: string): string =>
   `${MCP_APPROVAL_CODE_PREFIXES[access]}-${token}`;
 
 /** The level a code approves and the code as issued, or undefined for any other code. */
@@ -576,13 +566,6 @@ export const AuthMcpAuthorizationServerMetadata = Schema.Struct({
   authorization_response_iss_parameter_supported: Schema.Boolean,
 });
 export type AuthMcpAuthorizationServerMetadata = typeof AuthMcpAuthorizationServerMetadata.Type;
-
-/**
- * The `software_id` another T3 Code environment registers with when it links
- * to this one. Its session is then a peer link: the work it starts here stays
- * within that link. Claiming it only ever adds limits.
- */
-export const MCP_PEER_LINK_SOFTWARE_ID = "t3code-peer-link";
 
 export const AuthMcpClientRegistration = Schema.Struct({
   client_name: Schema.optionalKey(Schema.String),

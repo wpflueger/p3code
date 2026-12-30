@@ -8,10 +8,8 @@ import type { DeviceServiceState } from "@t3tools/contracts/device";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
 import type { ServerConfig } from "@t3tools/contracts/server";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-
 import { getClientSettings } from "../../hooks/useSettings";
 import {
   browserMiniPlayerSource,
@@ -33,13 +31,10 @@ import {
   selectActiveRightPanelSurface,
   useRightPanelStore,
 } from "../../rightPanelStore";
-import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../../rightPanelLayout";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { deviceEnvironment } from "../../state/device";
 import { readEnvironmentSupportsServerBrowser } from "../../state/entities";
 import { environmentSummaries } from "../../state/presentation";
 import { environmentServerConfigsAtom } from "../../state/server";
-
 /**
  * Shows browsers an agent or another client revealed for a thread: floating
  * over chat unless the open panel already has the tab, or focusing an existing
@@ -75,12 +70,10 @@ export function revealServerTabs(
     }
   }
 }
-
 export const isHiddenFromPanel = (
   session: PreviewSessionSnapshot,
   closingTabIds: ReadonlySet<string>,
 ) => (session.runtime === "server" && session.reveal === false) || closingTabIds.has(session.tabId);
-
 /** The tab the browser shortcut opens: never one an agent keeps in the background or one closing. */
 export function panelBrowserTabId(
   state: ThreadPreviewState,
@@ -95,7 +88,6 @@ export function panelBrowserTabId(
     null
   );
 }
-
 /**
  * Keeps a thread's browser panel tabs and floating browser in step with its
  * preview sessions. Server-hosted sessions are only complete once the first
@@ -153,7 +145,6 @@ export function followPreviewSessions(
   }
   dockFloatingPreviewInPanel(threadRef);
 }
-
 /**
  * Server tabs that are new, or carry a new reveal request, since `previous`.
  * Nothing is fresh until the first list has loaded: that list is the baseline,
@@ -173,7 +164,6 @@ function freshlyRevealedServerTabs(
     return requested ? before?.revealRequest?.id !== requested.id : before === undefined;
   });
 }
-
 function followThread(threadKey: string, threadRef: ScopedThreadRef): () => void {
   const atom = previewStateAtom(threadKey);
   let previous = appAtomRegistry.get(atom);
@@ -196,12 +186,10 @@ function followThread(threadKey: string, threadRef: ScopedThreadRef): () => void
     }
   });
 }
-
 // `openedAt` tells a session apart from one that ended and reopened on the same device while
 // this client was disconnected.
 const sessionKey = (session: DeviceServiceState["sessions"][number]) =>
   `${session.threadId}:${session.hostId}:${session.deviceId}:${session.openedAt}`;
-
 /**
  * Per environment: the device sessions seen in the last snapshot. The first
  * snapshot is a baseline, so persisted tabs restore themselves and existing
@@ -209,30 +197,13 @@ const sessionKey = (session: DeviceServiceState["sessions"][number]) =>
  * disconnect, so a device an agent opened during the gap still shows.
  */
 const deviceSessionBaselines = new Map<EnvironmentId, ReadonlySet<string>>();
-
 const userDeviceOpenKey = (
   environmentId: EnvironmentId,
   threadId: ThreadId,
   target: { readonly hostId: string; readonly deviceId: string },
 ) => `${environmentId}\u0000${threadId}\u0000${target.hostId}\u0000${target.deviceId}`;
-
 /** Device opens the Device picker started; the picker reveals these itself, if still open. */
 const userDeviceOpens = new Map<string, number>();
-
-export function trackUserDeviceOpen(
-  environmentId: EnvironmentId,
-  threadId: ThreadId,
-  target: { readonly hostId: string; readonly deviceId: string },
-): () => void {
-  const key = userDeviceOpenKey(environmentId, threadId, target);
-  userDeviceOpens.set(key, (userDeviceOpens.get(key) ?? 0) + 1);
-  return () => {
-    const count = (userDeviceOpens.get(key) ?? 1) - 1;
-    if (count > 0) userDeviceOpens.set(key, count);
-    else userDeviceOpens.delete(key);
-  };
-}
-
 function hasLiveSession(
   state: DeviceServiceState,
   threadId: ThreadId,
@@ -245,7 +216,6 @@ function hasLiveSession(
       session.deviceId === target.deviceId,
   );
 }
-
 /**
  * A device the agent opens floats over its thread's chat, or becomes a panel tab
  * when floating previews are off; sheet layouts get neither. A session without a
@@ -259,7 +229,6 @@ export function applyDeviceSnapshot(
 ): void {
   const deviceFor = (session: DeviceServiceState["sessions"][number]) =>
     state.devices.find((entry) => entry.hostId === session.hostId && entry.id === session.deviceId);
-
   const previous = deviceSessionBaselines.get(environmentId);
   // Record the baseline before closing ended floats: closing the last floating device
   // synchronously stops watching and deletes this baseline via `usePreviewMiniPlayerStore`.
@@ -267,7 +236,6 @@ export function applyDeviceSnapshot(
     environmentId,
     new Set(state.sessions.filter((session) => deviceFor(session) !== undefined).map(sessionKey)),
   );
-
   const miniPlayer = usePreviewMiniPlayerStore.getState();
   for (const [threadKey, entry] of Object.entries(miniPlayer.byThreadKey)) {
     if (entry.source.kind !== "device") continue;
@@ -275,7 +243,6 @@ export function applyDeviceSnapshot(
     if (ref?.environmentId === environmentId && !hasLiveSession(state, ref.threadId, entry.source))
       miniPlayer.close(ref);
   }
-
   if (!previous || options.sheetLayout) return;
   for (const session of state.sessions) {
     if (previous.has(sessionKey(session))) continue;
@@ -308,7 +275,6 @@ export function applyDeviceSnapshot(
     useRightPanelStore.getState().openDevice(threadRef, target, true);
   }
 }
-
 /**
  * Floats a device panel tab over chat. A tab whose device session already
  * ended has nothing to stream, so it only closes the panel. Before the first
@@ -322,7 +288,6 @@ function floatDeviceSurface(
   if (state !== null && !hasLiveSession(state, threadRef.threadId, source)) return;
   usePreviewMiniPlayerStore.getState().open(threadRef, source);
 }
-
 /** Floats a browser panel tab over chat, unless it never navigated. */
 function floatBrowserSurface(
   threadRef: ScopedThreadRef,
@@ -333,7 +298,6 @@ function floatBrowserSurface(
   if (previewNavStatus(snapshot, state.desktopByTabId[tabId] ?? null)._tag === "Idle") return;
   usePreviewMiniPlayerStore.getState().open(threadRef, browserMiniPlayerSource(tabId));
 }
-
 /** The floating source a panel tab would become: its browser or device, if it has one. */
 export function panelSurfaceMiniPlayerSource(
   surface: RightPanelSurface | null,
@@ -344,7 +308,6 @@ export function panelSurfaceMiniPlayerSource(
   if (surface?.kind === "device" && surface.target) return { kind: "device", ...surface.target };
   return null;
 }
-
 /** Ends the float of a browser or device once the open panel shows it again. */
 export function dockFloatingPreviewInPanel(threadRef: ScopedThreadRef): void {
   const miniPlayer = usePreviewMiniPlayerStore.getState();
@@ -357,7 +320,6 @@ export function dockFloatingPreviewInPanel(threadRef: ScopedThreadRef): void {
     miniPlayer.close(threadRef);
   }
 }
-
 /** Floats a panel's browser or device as the panel closes, when Auto-show floating preview is on. */
 export function floatPanelSurfaceOnClose(
   threadRef: ScopedThreadRef,
@@ -375,12 +337,10 @@ export function floatPanelSurfaceOnClose(
     floatDeviceSurface(threadRef, source, options.deviceState);
   }
 }
-
 export function resetDeviceSessionBaselinesForTests(): void {
   deviceSessionBaselines.clear();
   userDeviceOpens.clear();
 }
-
 export function shouldWatchEnvironmentDevices(
   config: ServerConfig | undefined,
   hasFloatingDevice: boolean,
@@ -391,22 +351,9 @@ export function shouldWatchEnvironmentDevices(
       config.settings.enableAgentDeviceAccess === true)
   );
 }
-
-function watchEnvironmentDevices(environmentId: EnvironmentId): () => void {
-  return appAtomRegistry.subscribe(
-    deviceEnvironment.state({ environmentId, input: {} }),
-    (result) => {
-      const state = AsyncResult.getOrElse(result, () => null);
-      if (state === null) return;
-      applyDeviceSnapshot(environmentId, state, {
-        sheetLayout: window.matchMedia(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY).matches,
-        autoShowFloatingPreview: getClientSettings().browserAutoShowFloatingPreview,
-      });
-    },
-    { immediate: true },
-  );
+function watchEnvironmentDevices(_environmentId: EnvironmentId) {
+  return () => {};
 }
-
 export function startEnvironmentDeviceWatches(deps: {
   readonly registry: AtomRegistry.AtomRegistry;
   readonly connectedEnvironmentIdsAtom: Atom.Atom<ReadonlyArray<EnvironmentId>>;
@@ -417,7 +364,6 @@ export function startEnvironmentDeviceWatches(deps: {
   let syncing = false;
   let needsResync = false;
   let disposed = false;
-
   const syncWatchedEnvironments = () => {
     if (disposed) return;
     if (syncing) {
@@ -502,7 +448,6 @@ export function startEnvironmentDeviceWatches(deps: {
     watchedEnvironments.clear();
   };
 }
-
 /**
  * Follows every thread's browser previews and connected environments whose
  * agent device access is enabled (or that currently float a device): an agent

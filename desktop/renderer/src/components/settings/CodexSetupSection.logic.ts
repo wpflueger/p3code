@@ -1,9 +1,5 @@
 import { isProviderInstallActive } from "@t3tools/client-runtime/provider-install";
-import type {
-  ChatGptHandoffState,
-  ProviderAuthState,
-  ProviderInstallState,
-} from "@t3tools/contracts/providerSetup";
+import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
 
 /**
  * Whether the `started` install left a usable runtime; `undefined` until settled.
@@ -41,11 +37,4 @@ export function settleAuthorizationPage(
   const url =
     state.interaction?.type === "browser" ? state.interaction.url : state.authorizationUrl;
   return url ?? undefined;
-}
-
-export function settleHandoffAuthorizationPage(
-  state: ChatGptHandoffState | null,
-): string | null | undefined {
-  if (state === null) return undefined;
-  return state.phase === "finished" ? null : settleAuthorizationPage(state.state, null);
 }

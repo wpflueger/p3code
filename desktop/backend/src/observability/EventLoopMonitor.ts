@@ -1,6 +1,5 @@
 import * as NodeOS from "node:os";
 import * as NodePerfHooks from "node:perf_hooks";
-
 import type { ServerEventLoopStall } from "@t3tools/contracts/server";
 import { makeAsyncRotatingFileSink } from "@t3tools/shared/logging";
 import * as Context from "effect/Context";
@@ -8,18 +7,14 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
-import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
-
 import * as ServerConfig from "../config.ts";
-import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
 import * as Metrics from "./Metrics.ts";
-
 // Lag is measured against this timer, so a stall can be undercounted by up to LAG_TIMER_MS.
 const LAG_TIMER_MS = 1000;
 const STALL_THRESHOLD_MS = 2000;
@@ -29,7 +24,6 @@ const STALL_LOG_MAX_BYTES = 256 * 1024;
 const NOTICEABLE_STALL_MS = 5000;
 // Clients show what they get, so an old stall must not explain a new drop.
 const NOTICEABLE_STALL_MAX_AGE_MS = 5 * 60_000;
-
 export class EventLoopMonitor extends Context.Reference<{
   /**
    * The latest stall of 5 s or more, if seen in the last 5 minutes. It samples
@@ -39,7 +33,6 @@ export class EventLoopMonitor extends Context.Reference<{
 }>("t3/observability/EventLoopMonitor", {
   defaultValue: () => ({ latestNoticeableStall: Effect.undefined }),
 }) {}
-
 /** Delay and active time in ms, CPU in µs. */
 export interface EventLoopReadings {
   readonly delayMaxMs: number;
@@ -61,7 +54,6 @@ export interface EventLoopReadings {
   readonly loadAverage: number | undefined;
   readonly cpuCount: number;
 }
-
 /**
  * Largest lateness of a fixed timer, with the pending gap included at each take. Node's
  * `monitorEventLoopDelay` drops the first gap after every reset, so a stall spanning a sample,
@@ -84,7 +76,6 @@ export const makeLagTracker = (timerMs: number, startedAt: number) => {
     },
   };
 };
-
 const makeNodeSampler = Effect.gen(function* () {
   const lag = makeLagTracker(LAG_TIMER_MS, NodePerfHooks.performance.now());
   yield* Effect.sync(() => lag.tick(NodePerfHooks.performance.now())).pipe(
@@ -94,7 +85,6 @@ const makeNodeSampler = Effect.gen(function* () {
   let elu = NodePerfHooks.performance.eventLoopUtilization();
   let usage = process.resourceUsage();
   let sampledAt = NodePerfHooks.performance.now();
-
   return Effect.sync(() => {
     const nextElu = NodePerfHooks.performance.eventLoopUtilization();
     const nextUsage = process.resourceUsage();
@@ -126,13 +116,11 @@ const makeNodeSampler = Effect.gen(function* () {
     return readings;
   });
 });
-
 const stallMs = ({ delayMaxMs, activeMs }: EventLoopReadings) => {
   // libuv clocks run during macOS/Windows sleep; idle poll time distinguishes it from stalls.
   if (delayMaxMs <= STALL_THRESHOLD_MS || activeMs < delayMaxMs) return undefined;
   return delayMaxMs;
 };
-
 // Untraced: it runs inside every 30-second tick, which already has the monitor's own span.
 const recordGauges = Effect.fnUntraced(function* (readings: EventLoopReadings) {
   const cpuMs = (readings.usage.userCPUTime + readings.usage.systemCPUTime) / 1000;
@@ -144,14 +132,11 @@ const recordGauges = Effect.fnUntraced(function* (readings: EventLoopReadings) {
     yield* Metric.update(Metrics.serverCpuUtilization, cpuMs / readings.elapsedMs);
   }
 });
-
 const encodeStallLine = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
-
 export interface StallLogOptions {
   readonly filePath: string;
   readonly maxBytes: number;
 }
-
 const layerWith = (
   makeSampler: Effect.Effect<Effect.Effect<EventLoopReadings>, never, Scope.Scope>,
   stallLog: StallLogOptions,
@@ -160,7 +145,6 @@ const layerWith = (
     EventLoopMonitor,
     Effect.gen(function* () {
       const sample = yield* makeSampler;
-      const analytics = yield* Effect.serviceOption(AnalyticsService.AnalyticsService);
       // Clients sample on connect as well as the timer, and the sampler resets shared state.
       const sampling = yield* Semaphore.make(1);
       const warmedUp = yield* Ref.make(false);
@@ -212,15 +196,6 @@ const layerWith = (
         yield* Effect.logWarning(`event loop stalled for ${delayMaxMs} ms`).pipe(
           Effect.withSpan("server.eventLoop.stall", { root: true, level: "Warn", attributes }),
         );
-        // Full only: `record` drops `perf.signal` at Minimal.
-        if (Option.isSome(analytics)) {
-          yield* analytics.value.record("perf.signal", {
-            kind: "event_loop_stall",
-            delayMaxMs,
-            utilization: attributes.utilization,
-            rssMb: attributes.rssMb,
-          });
-        }
         if (stallSink !== undefined) {
           yield* encodeStallLine({ time: detectedAt, ...attributes }).pipe(
             Effect.flatMap((line) => stallSink.write(`${line}\n`)),
@@ -240,7 +215,6 @@ const layerWith = (
         Effect.andThen(wait.pipe(Effect.andThen(tick), Effect.forever)),
         Effect.forkScoped,
       );
-
       return EventLoopMonitor.of({
         latestNoticeableStall: Effect.gen(function* () {
           if (yield* Ref.get(warmedUp)) yield* tick;
@@ -252,7 +226,6 @@ const layerWith = (
       });
     }),
   );
-
 export const layer = Layer.unwrap(
   Effect.gen(function* () {
     const { serverTracePath } = yield* ServerConfig.ServerConfig;

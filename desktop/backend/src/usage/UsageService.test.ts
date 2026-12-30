@@ -286,7 +286,22 @@ const layerService = (input: {
     ),
     Layer.provideMerge(ServerSecretStore.layer),
     Layer.provideMerge(
-      ServerConfig.layerTest(process.cwd(), NodePath.join(input.home, input.prefix)),
+      ServerConfig.layerTest(process.cwd(), NodePath.join(input.home, input.prefix)).pipe(
+        Layer.tap(
+          Effect.fn("usageTest.seedLocalPrices")(function* (ctx) {
+            if (input.ratesDocument === undefined) return;
+            const config = Context.get(ctx, ServerConfig.ServerConfig);
+            const fs = yield* FileSystem.FileSystem;
+            yield* fs.writeFileString(
+              NodePath.join(config.stateDir, "usage-model-rates.json"),
+              JSON.stringify({
+                fetchedAtMs: yield* Clock.currentTimeMillis,
+                document: input.ratesDocument,
+              }),
+            );
+          }),
+        ),
+      ),
     ),
     Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     Layer.provideMerge(Layer.succeed(HostProcess.Platform, input.platform ?? "linux")),
@@ -2047,72 +2062,6 @@ describe("UsageService", () => {
   );
 
   it.effect(
-    "asks without waiting on remote pricing when nothing is allowed, then prices once allowed",
-    () =>
-      Effect.gen(function* () {
-        const { transcript, home } = yield* setup;
-        yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
-        const claude = {
-          driver: ProviderDriverKind.make("claudeAgent"),
-          config: { homePath: NodePath.join(home, "claude") },
-          enabled: true,
-        };
-        const disabledAllowed = {
-          driver: ProviderDriverKind.make("codex"),
-          enabled: false,
-          usageAccess: "allowed" as const,
-        };
-        const provisional = { ...WINDOW, provisional: true };
-        const ratePayload = () =>
-          Response.json({
-            "claude-fable-5": { input_cost_per_token: 1e-5, output_cost_per_token: 5e-5 },
-          });
-
-        let coldFetches = 0;
-        yield* Effect.gen(function* () {
-          const settingsService = yield* ServerSettings.ServerSettingsService;
-          const setInstances = (providerInstances: Record<string, ProviderInstanceConfig>) =>
-            settingsService.updateSettings({ providerInstances });
-          yield* setInstances({
-            [ProviderInstanceId.make("claudeAgent")]: claude,
-            [ProviderInstanceId.make("codex")]: disabledAllowed,
-          });
-          const service = yield* UsageService.make;
-          const asked = yield* service.readSummary(provisional);
-          assert.deepStrictEqual(asked.buckets, []);
-          assert.strictEqual(asked.pricing.status, "unavailable");
-          assert.isTrue(
-            asked.accessRequests?.some((request) => request.instanceId === "claudeAgent"),
-          );
-          assert.strictEqual(coldFetches, 0);
-
-          yield* setInstances({
-            [ProviderInstanceId.make("claudeAgent")]: { ...claude, usageAccess: "allowed" },
-            [ProviderInstanceId.make("codex")]: disabledAllowed,
-          });
-          const priced = yield* service.readSummary(provisional);
-          assert.strictEqual(coldFetches, 1);
-          assert.strictEqual(priced.pricing.status, "fresh");
-          assert.closeTo(priced.buckets[0]?.costUsd ?? -1, 0.00035, 1e-12);
-          assert.deepStrictEqual(priced.buckets, (yield* service.readSummary(WINDOW)).buckets);
-        }).pipe(
-          Effect.scoped,
-          Effect.provide(
-            layerService({
-              prefix: "usage-service-ungranted-pricing",
-              home,
-              settings: { providerInstances: {} },
-              ratesResponse: () => {
-                coldFetches += 1;
-                return Effect.succeed(ratePayload());
-              },
-            }),
-          ),
-        );
-      }),
-  );
-
-  it.effect(
     "uses explicit account settings before environment and default homes, then refreshes them",
     () =>
       Effect.gen(function* () {
@@ -2933,55 +2882,6 @@ describe("UsageService", () => {
       }),
   );
 
-  it.effect.each(["http", "empty"] as const)(
-    "recovers pricing through the GitHub API after a %s failure",
-    (failure) =>
-      Effect.gen(function* () {
-        const { transcript, settings, home } = yield* setup;
-        yield* Effect.promise(() => NodeFSP.writeFile(transcript, claudeLine(1, 5)));
-        const requests: HttpClientRequest.HttpClientRequest[] = [];
-        const ratesDocument = {
-          "claude-fable-5": { input_cost_per_token: 1e-5, output_cost_per_token: 5e-5 },
-        };
-        const serviceLayer = layerService({
-          prefix: `usage-service-rates-fallback-${failure}-test`,
-          home,
-          settings,
-          onRatesFetch: (request) => requests.push(request),
-          ratesResponse: (request) => {
-            if (request.url.startsWith("https://api.github.com/")) {
-              return Effect.succeed(Response.json(ratesDocument));
-            }
-            return Effect.succeed(
-              failure === "http"
-                ? Response.json(ratesDocument, { status: 503 })
-                : Response.json({}),
-            );
-          },
-        });
-        const service = yield* UsageService.make.pipe(Effect.provide(serviceLayer));
-
-        const summary = yield* service.readSummary(WINDOW);
-        assert.strictEqual(summary.pricing.status, "fresh");
-        assert.strictEqual(summary.pricing.knownModels, 1);
-        assert.closeTo(summary.buckets[0]?.costUsd ?? -1, 0.00035, 1e-12);
-        assert.deepStrictEqual(
-          requests.map((request) => request.url),
-          [
-            "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json",
-            "https://api.github.com/repos/BerriAI/litellm/contents/model_prices_and_context_window.json?ref=main",
-          ],
-        );
-        assert.strictEqual(requests[1]?.headers.accept, "application/vnd.github.raw+json");
-
-        const restarted = yield* UsageService.make.pipe(Effect.provide(serviceLayer));
-        const cached = yield* restarted.readSummary(WINDOW);
-        assert.strictEqual(cached.pricing.status, "cached");
-        assert.deepStrictEqual(cached.buckets, summary.buckets);
-        assert.strictEqual(requests.length, 2);
-      }),
-  );
-
   it.effect("does not orphan an in-flight scan when its first caller is interrupted", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;
@@ -3508,155 +3408,6 @@ describe("UsageService", () => {
         yield* TestClock.adjust("65 seconds");
         const expired = yield* service.readSummary({ ...WINDOW, maxStaleMs: 60_000 });
         assert.strictEqual(totalOutputTokens(expired), 25);
-      }),
-  );
-
-  it.effect("keeps daily rollups when a rates refresh returns the same prices", () =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(Date.parse("2026-08-02T00:00:00Z"));
-      const { transcript, settings, home } = yield* setup;
-      const prefix = "usage-service-identical-rates";
-      yield* Effect.promise(() =>
-        NodeFSP.writeFile(transcript, claudeLine(1, 5) + claudeLine(2, 7)),
-      );
-      const fable = { input_cost_per_token: 1e-5, output_cost_per_token: 5e-5 };
-      const other = { input_cost_per_token: 1e-6, output_cost_per_token: 2e-6 };
-      // Same prices in a different key order, then a real price change.
-      const documents = [
-        { "claude-fable-5": fable, "other-model": other },
-        { "other-model": other, "claude-fable-5": fable },
-        { "claude-fable-5": { ...fable, output_cost_per_token: 1e-4 }, "other-model": other },
-      ];
-      let fetchCount = 0;
-      const scans: Tracer.NativeSpan[] = [];
-      const tracer = Tracer.make({
-        span: (options) => {
-          const span = new Tracer.NativeSpan(options);
-          if (options.name === "UsageService.scanSummary") scans.push(span);
-          return span;
-        },
-      });
-      const { service, stateDir } = yield* Effect.gen(function* () {
-        const config = yield* ServerConfig.ServerConfig;
-        const service = yield* UsageService.make;
-        return { service, stateDir: config.stateDir };
-      }).pipe(
-        Effect.provide(
-          layerService({
-            prefix,
-            home,
-            settings,
-            ratesResponse: () => Effect.succeed(Response.json(documents[fetchCount++])),
-          }),
-        ),
-      );
-      const read = Effect.gen(function* () {
-        const summary = yield* service.readSummary(WINDOW).pipe(Effect.withTracer(tracer));
-        return { summary, rollupsBuilt: scans.at(-1)?.attributes.get("usage.rollups_built") };
-      });
-      const totalCost = (summary: UsageSummary) =>
-        summary.buckets.reduce((sum, bucket) => sum + bucket.costUsd, 0);
-      const refresh = Effect.gen(function* () {
-        yield* TestClock.adjust("61 seconds");
-        return yield* service.refreshRates;
-      });
-      const readSavedRates = Effect.promise(async () =>
-        JSON.parse(
-          await NodeFSP.readFile(NodePath.join(stateDir, "usage-model-rates.json"), "utf8"),
-        ),
-      );
-
-      assert.strictEqual((yield* read).rollupsBuilt, 1);
-      const { summary: warm, rollupsBuilt: warmBuilt } = yield* read;
-      assert.strictEqual(warmBuilt, 0);
-
-      const identicalPricing = yield* refresh;
-      assert.strictEqual(fetchCount, 2);
-      const { summary: identical, rollupsBuilt: identicalBuilt } = yield* read;
-      assert.strictEqual(identicalBuilt, 0);
-      assert.deepStrictEqual(identical.buckets, warm.buckets);
-      assert.strictEqual(identical.revision, warm.revision);
-      assert.deepStrictEqual(identical.pricing, identicalPricing);
-      assert.isAbove(Date.parse(identical.pricing.fetchedAt!), Date.parse(warm.pricing.fetchedAt!));
-      const savedIdentical = yield* readSavedRates;
-      assert.strictEqual(savedIdentical.fetchedAtMs, Date.parse(identicalPricing.fetchedAt!));
-      assert.deepStrictEqual(savedIdentical.document, documents[1]);
-
-      yield* refresh;
-      const { summary: changed, rollupsBuilt: changedBuilt } = yield* read;
-      assert.strictEqual(changedBuilt, 1);
-      assert.closeTo(totalCost(warm), 20 * 1e-5 + 12 * 5e-5, 1e-12);
-      assert.closeTo(totalCost(changed), 20 * 1e-5 + 12 * 1e-4, 1e-12);
-      assert.notStrictEqual(changed.revision, warm.revision);
-    }),
-  );
-
-  it.effect(
-    "refreshes stale cached LiteLLM rates in the background without blocking readSummary",
-    () =>
-      Effect.gen(function* () {
-        yield* TestClock.setTime(Date.parse("2026-08-02T00:00:00Z"));
-        const { transcript, settings, home } = yield* setup;
-        yield* Effect.promise(() =>
-          NodeFSP.writeFile(transcript, claudeLine(1, 5, "claude-fable-5")),
-        );
-        const releaseFetch = yield* Deferred.make<void>();
-        const fetchStarted = yield* Deferred.make<void>();
-        let fetchCount = 0;
-        const serviceLayer = layerService({
-          prefix: "usage-service-bg-rates",
-          home,
-          settings,
-          ratesResponse: () => {
-            fetchCount += 1;
-            if (fetchCount === 1) {
-              return Effect.succeed(
-                Response.json({
-                  "claude-fable-5": { input_cost_per_token: 1e-5, output_cost_per_token: 5e-5 },
-                }),
-              );
-            }
-            return Deferred.succeed(fetchStarted, undefined).pipe(
-              Effect.andThen(Deferred.await(releaseFetch)),
-              Effect.as(
-                Response.json({
-                  "claude-fable-5": { input_cost_per_token: 2e-5, output_cost_per_token: 1e-4 },
-                }),
-              ),
-            );
-          },
-        });
-
-        const first = yield* UsageService.make.pipe(Effect.provide(serviceLayer));
-        const initial = yield* first.readSummary(WINDOW);
-        assert.strictEqual(initial.pricing.status, "fresh");
-        assert.closeTo(initial.buckets[0]?.costUsd ?? -1, 0.00035, 1e-12);
-
-        // Advance past the 24h TTL: the next scan answers immediately with cached rates while
-        // the slow network refresh completes in the background.
-        yield* TestClock.adjust(Duration.hours(25));
-        const stale = yield* first.readSummary(WINDOW);
-        assert.strictEqual(stale.pricing.status, "cached");
-        assert.closeTo(stale.buckets[0]?.costUsd ?? -1, 0.00035, 1e-12);
-
-        yield* Deferred.await(fetchStarted);
-        // A concurrent read while the background fetch holds ratesLock also answers immediately
-        // with cached rates instead of blocking on the slow HTTP request.
-        const concurrent = yield* first.readSummary({
-          ...WINDOW,
-          sinceDay: UsageDay.make("2026-08-01"),
-        });
-        assert.strictEqual(concurrent.pricing.status, "cached");
-        assert.closeTo(concurrent.buckets[0]?.costUsd ?? -1, 0.00035, 1e-12);
-
-        yield* Deferred.succeed(releaseFetch, undefined);
-        // Waiting on refreshRates synchronizes on ratesLock without triggering a third HTTP fetch.
-        const refreshedPricing = yield* first.refreshRates;
-        assert.strictEqual(refreshedPricing.status, "fresh");
-        assert.strictEqual(fetchCount, 2);
-        const after = yield* first.readSummary(WINDOW);
-        assert.strictEqual(after.pricing.status, "fresh");
-        assert.closeTo(after.buckets[0]?.costUsd ?? -1, 0.0007, 1e-12);
       }),
   );
 

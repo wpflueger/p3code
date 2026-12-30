@@ -24,7 +24,6 @@ export type SettingsPath =
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
-  | "/settings/voice"
   | "/settings/appearance"
   | "/settings/chat"
   | "/settings/diffs"
@@ -34,12 +33,9 @@ export type SettingsPath =
   | "/settings/tools"
   | "/settings/threads"
   | "/settings/browser"
-  | "/settings/devices"
   | "/settings/scheduled-tasks"
   | "/settings/source-control"
   | "/settings/worktrees"
-  | "/settings/connections"
-  | "/settings/access"
   | "/settings/secrets"
   | "/settings/maintenance"
   | "/settings/labs"
@@ -116,18 +112,14 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
-  "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
-  "/settings/connections": msg("Environments"),
-  "/settings/access": msg("Sharing & access"),
   "/settings/secrets": msg("Secrets"),
   "/settings/maintenance": msg("Maintenance"),
   "/settings/labs": msg("Labs"),
   "/settings/about": msg("About"),
-  "/settings/voice": msg("Voice"),
   "/settings/archived": msg({
     context: "noun, settings page of archived threads",
   })`Archive`,
@@ -137,7 +129,6 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg
 export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
   ...SETTINGS_SECTION_LABELS,
   "/settings/source-control": msg({ context: "settings navigation item" })`Source control & issues`,
-  "/settings/access": msg({ context: "settings navigation item" })`Sharing & access`,
 };
 
 type SettingsNavGroup = {
@@ -157,7 +148,6 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/chat",
       "/settings/diffs",
       "/settings/keybindings",
-      "/settings/voice",
       "/settings/snap-shot",
     ],
   },
@@ -168,7 +158,6 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/tools",
       "/settings/threads",
       "/settings/browser",
-      "/settings/devices",
       "/settings/scheduled-tasks",
     ],
   },
@@ -177,8 +166,8 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: ["/settings/projects", "/settings/source-control", "/settings/worktrees"],
   },
   {
-    heading: msg("Connections"),
-    paths: ["/settings/connections", "/settings/access", "/settings/secrets"],
+    heading: msg("Credentials"),
+    paths: ["/settings/secrets"],
   },
   {
     heading: msg("More"),
@@ -661,12 +650,6 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
   },
   {
-    id: "shared-threads",
-    title: msg("Shared threads"),
-    to: "/settings/access",
-    searchTerms: [msg("guest link stop sharing revoke end access")],
-  },
-  {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
@@ -706,165 +689,6 @@ const SETTINGS_ROWS = [
     scope: "environment-defaults",
     deleteOldToolCallsOnly: true,
     searchTerms: [msg("beta database size disk storage cleanup retention tool output reasoning")],
-  },
-  {
-    id: "voice-transcription-destination",
-    title: msg("Transcribe with"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg(
-        "send microphone audio dictation destination speech voice stt transcription environment machine consent privacy cloud OpenAI Grok OpenRouter",
-      ),
-    ],
-  },
-  {
-    id: "read-aloud",
-    title: msg("Read aloud"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("tts text to speech speak read aloud Grok OpenRouter ElevenLabs voice playback"),
-      msg("Speech provider"),
-      msg("Models"),
-      msg({ context: "text-to-speech model setting" })`Model`,
-      msg("Speed"),
-      msg("Skip code blocks"),
-      msg({ context: "noun, a sample of the voice" })`Preview`,
-      msg("Word timing"),
-    ],
-  },
-  {
-    id: "voice-microphone",
-    title: msg("Microphone"),
-    to: "/settings/voice",
-    searchTerms: [msg("mic input audio device order priority preferred")],
-  },
-  {
-    id: "dictation-shortcut-mode",
-    title: msg("Dictation shortcut"),
-    to: "/settings/voice",
-    searchTerms: [msg("Microphone"), msg("speech voice keyboard hotkey hold toggle auto")],
-  },
-  {
-    id: "speech-language",
-    title: msg("Transcription language"),
-    to: "/settings/voice",
-    searchTerms: [msg("speech voice translate english auto detect")],
-  },
-  {
-    id: "speech-translate-to-english",
-    title: msg("Translate to English"),
-    to: "/settings/voice",
-    searchTerms: [msg("Recognition")],
-  },
-  {
-    id: "speech-dictionary",
-    title: msg("Dictionary"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("Your dictionary"),
-      msg("speech voice transcription vocabulary names glossary alias"),
-    ],
-  },
-  {
-    id: "speech-project-dictionary",
-    title: msg("Project dictionary"),
-    to: "/settings/voice",
-    scope: "project-defaults",
-    searchTerms: [
-      msg("Shared dictionary"),
-      msg("speech voice transcription vocabulary shared dictionary team environment glossary"),
-    ],
-  },
-  {
-    id: "speech-cleanup-instructions",
-    title: msg("Cleanup instructions"),
-    to: "/settings/voice",
-    searchTerms: [msg("Custom cleanup instructions")],
-  },
-  {
-    id: "speech-post-processing-model",
-    title: msg("Cleanup model"),
-    to: "/settings/voice",
-    scope: "environment",
-    searchTerms: [msg("speech voice transcript cleanup provider model post-processing")],
-  },
-  {
-    id: "speech-correction-word",
-    title: msg("Correction cue"),
-    to: "/settings/voice",
-    searchTerms: [msg("speech voice cleanup sorry scratch that fix mistake")],
-  },
-  {
-    id: "speech-silence-filtering",
-    title: msg("Silence filtering"),
-    to: "/settings/voice",
-    searchTerms: [msg("Recognition"), msg("voice speech vad silero pauses noise")],
-  },
-  {
-    id: "remove-filler-words",
-    title: msg("Remove filler words"),
-    to: "/settings/voice",
-    searchTerms: [msg("Recognition"), msg("voice speech transcription hesitation um uh cleanup")],
-  },
-  {
-    id: "speech-post-processing",
-    title: msg("Clean up transcripts"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("Cleanup"),
-      msg("speech transcription polish clean provider prompt post-processing"),
-    ],
-  },
-  {
-    id: "voice-raw-audio",
-    title: msg("Raw audio"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("Attach a recording instead of transcribing it when the model supports audio."),
-    ],
-  },
-  {
-    id: "speech-models",
-    title: msg("Transcription models"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg(
-        "speech voice stt download whisper parakeet canary moonshine accuracy speed benchmark languages",
-      ),
-    ],
-  },
-  {
-    id: "speech-hardware",
-    title: msg("Transcription hardware and model unloading"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("Recognition"),
-      msg("Unload model"),
-      msg("Model memory"),
-      msg("Unload now"),
-      msg("speech voice stt advanced gpu cpu acceleration memory unload idle"),
-    ],
-  },
-  {
-    id: "speech-streaming",
-    title: msg("Streaming transcription"),
-    to: "/settings/voice",
-    searchTerms: [
-      msg("Recognition"),
-      msg("speech voice stt advanced native live preview batch after stopping slow lag"),
-    ],
-  },
-  {
-    id: "microphone-test",
-    title: msg("Test microphone"),
-    to: "/settings/voice",
-    searchTerms: [msg("test mic audio playback loopback record input level")],
-  },
-  {
-    id: "transcription-test",
-    title: msg("Test model"),
-    to: "/settings/voice",
-    searchTerms: [msg("test voice speech model transcription recognition")],
   },
   {
     id: "keep-running-in-tray",
@@ -1420,37 +1244,6 @@ const SETTINGS_ROWS = [
     ],
   },
   {
-    id: "device-sources",
-    title: msg("Device sources"),
-    to: "/settings/devices",
-    searchTerms: [
-      msg(
-        "device hosts ssh remote mac mini identity key connection eas expo cloud simlock pool gateway local simulators",
-      ),
-    ],
-  },
-  {
-    id: "agent-device-access",
-    title: msg("Agents can use devices"),
-    to: "/settings/devices",
-    targetId: "devices",
-    searchTerms: [msg("allow simulator emulator ios android drive tools sessions")],
-  },
-  {
-    id: "device-hub",
-    title: msg("Use devices"),
-    to: "/settings/devices",
-    targetId: "devices",
-    searchTerms: [msg("device hub simulator emulator ios android install start version")],
-  },
-  {
-    id: "device-platform-support",
-    title: msg("Local simulators"),
-    to: "/settings/devices",
-    targetId: "device-sources",
-    searchTerms: [msg("simulator support xcode android studio sdk avd runtime")],
-  },
-  {
     id: "browser-profiles",
     title: msg("Browser profiles"),
     to: "/settings/browser",
@@ -1665,156 +1458,6 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("tracked folders multi repo workspace code-workspace rescan add folder")],
   },
   {
-    id: "all-clients",
-    title: msg("Clients on every environment"),
-    to: "/settings/access",
-    searchTerms: [msg("devices browsers sessions access revoke last connected everywhere")],
-  },
-  {
-    id: "environment-icon",
-    title: msg("Environment icon"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("machine glyph sidebar mac mini studio laptop desktop server cloud vm")],
-  },
-  {
-    id: "local-environment",
-    title: msg("Local environment"),
-    to: "/settings/connections",
-    searchTerms: [msg("turn off on disable enable local server agents remote only restart")],
-    desktopOnly: true,
-  },
-  {
-    id: "network-access",
-    title: msg("Network access"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("expose backend remote pairing local machine interfaces host restart")],
-    localBackendManagementOnly: true,
-  },
-  {
-    id: "tailscale-https",
-    title: msg("Tailscale HTTPS"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("serve magicdns endpoint remote secure network")],
-    desktopOnly: true,
-    localBackendManagementOnly: true,
-  },
-  {
-    id: "wsl-backend",
-    title: msg("WSL backend"),
-    to: "/settings/access",
-    searchTerms: [
-      msg(
-        "windows subsystem linux distro second server projects stop windows backend restart wsl only",
-      ),
-    ],
-    desktopOnly: true,
-    windowsOnly: true,
-    localBackendManagementOnly: true,
-    wslAvailableOnly: true,
-  },
-  {
-    id: "t3-connect",
-    localEnvironmentOnly: true,
-    title: msg("T3 Connect"),
-    to: "/settings/access",
-    targetId: "access-settings",
-    searchTerms: [msg("managed tunnel cloud other devices remote tunnels limit t3 chat")],
-    desktopOnly: true,
-    cloudOnly: true,
-  },
-  {
-    id: "mcp-url",
-    localEnvironmentOnly: true,
-    title: msg("MCP URL"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("outside agents chatgpt claude codex hosted bot oauth server address copy")],
-  },
-  {
-    id: "connect-device-approval",
-    title: msg("Require approval for new devices"),
-    to: "/settings/access",
-    targetId: "access-settings",
-    searchTerms: [
-      msg("t3 connect devices approve deny trust revoke pairing code security account"),
-    ],
-    cloudOnly: true,
-    managedTunnelOnly: true,
-  },
-  {
-    id: "hold-webhooks-while-offline",
-    localEnvironmentOnly: true,
-    title: msg("Hold webhooks while offline"),
-    to: "/settings/access",
-    targetId: "access-settings",
-    searchTerms: [msg("webhook automations offline queue mailbox t3 connect")],
-    cloudOnly: true,
-    managedTunnelOnly: true,
-  },
-  {
-    id: "publish-agent-activity",
-    localEnvironmentOnly: true,
-    title: msg("Publish agent activity"),
-    to: "/settings/access",
-    targetId: "access-settings",
-    searchTerms: [msg("mobile push notifications live activities cloud tunnel")],
-    cloudOnly: true,
-  },
-  {
-    id: "preview-tunnel",
-    title: msg("Preview tunnel"),
-    to: "/settings/access",
-    targetId: "access-settings",
-    searchTerms: [
-      msg("localhost loopback port forwarding open on this device browser tabs stream security"),
-    ],
-  },
-  {
-    id: "connections-environment",
-    title: msg("This machine"),
-    to: "/settings/access",
-    searchTerms: [
-      msg(
-        "connections server backend local remote access administrative permissions scope pairing links qr code authorized clients sessions revoke endpoint",
-      ),
-    ],
-  },
-  {
-    id: "linked-environments",
-    peerLinksOnly: true,
-    title: msg("Linked environments"),
-    to: "/settings/connections",
-    targetId: "linked-environments",
-    searchTerms: [msg("link peer another machine vps agents work there handoff pairing code")],
-  },
-  {
-    id: "remote-environments",
-    title: msg("Environments"),
-    to: "/settings/connections",
-    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
-  },
-  {
-    id: "load-balancing",
-    title: msg("Load balancing"),
-    to: "/settings/connections",
-    searchTerms: [
-      msg(
-        "automatic machine environment resources cpu memory capacity preference weight shared projects",
-      ),
-    ],
-  },
-  {
-    id: "pull-request-routing",
-    title: msg("Pull request sharing"),
-    to: "/settings/connections",
-    searchTerms: [
-      `pull request routing trusted environments shared credentials permissions read actions source control ${SOURCE_CONTROL_HOST_LABELS}`,
-    ],
-  },
-  {
     id: "secret-providers",
     title: msg("Secret providers"),
     to: "/settings/secrets",
@@ -1965,10 +1608,6 @@ const SETTINGS_SUBSECTIONS = {
     title: msg("Advanced"),
     rows: ["provider-auto-update", "provider-health-check-interval", "compact-idle-threads"],
   },
-  "device-sources": {
-    title: msg("Device sources"),
-    rows: ["device-sources", "device-platform-support"],
-  },
   appearance: { title: msg("Colors & themes"), rows: ["color-scheme", "theme"] },
   "appearance-interface": {
     title: msg("Interface"),
@@ -1999,31 +1638,6 @@ const SETTINGS_SUBSECTIONS = {
       "font-smoothing",
     ],
   },
-  "voice-transcription": {
-    title: msg("Transcription"),
-    rows: [
-      "voice-transcription-destination",
-      "speech-language",
-      "speech-dictionary",
-      "speech-post-processing",
-      "voice-raw-audio",
-      "voice-microphone",
-      "microphone-test",
-      "dictation-shortcut-mode",
-      "speech-translate-to-english",
-      "speech-silence-filtering",
-      "remove-filler-words",
-      "speech-streaming",
-      "speech-hardware",
-      "speech-models",
-      "transcription-test",
-      "speech-project-dictionary",
-      "speech-cleanup-instructions",
-      "speech-post-processing-model",
-      "speech-correction-word",
-    ],
-  },
-  "this-app": { title: msg("This app"), rows: ["local-environment"] },
   beta: {
     title: msg("Beta"),
     rows: [
@@ -2074,7 +1688,6 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,
-  "/settings/voice": null,
   "/settings/appearance": null,
   "/settings/chat": null,
   "/settings/diffs": null,
@@ -2083,11 +1696,8 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/providers": null,
   "/settings/threads": null,
   "/settings/browser": null,
-  "/settings/devices": null,
   "/settings/source-control": "environment-defaults",
   "/settings/worktrees": "project-defaults",
-  "/settings/connections": "connections",
-  "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
   "/settings/tools": null,
@@ -2106,12 +1716,10 @@ const SPLIT_SETTINGS_PATHS: ReadonlySet<string> = new Set([
   "/settings/general",
   "/settings/appearance",
   "/settings/source-control",
-  "/settings/connections",
   ...RENAMED_SETTINGS_PATHS.keys(),
 ]);
 // Section anchors that moved but are not search results themselves.
 const MOVED_SECTION_ANCHORS: ReadonlyMap<string, SettingsPath> = new Map([
-  ["authorized-clients", "/settings/access"],
   ["text-generation", "/settings/threads"],
   ["about", "/settings/about"],
 ]);

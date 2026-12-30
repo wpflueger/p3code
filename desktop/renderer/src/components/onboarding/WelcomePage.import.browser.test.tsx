@@ -14,10 +14,11 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
-
 import "~/index.css";
 import { act, render } from "../../../test/render";
-
+import { welcomeImportSelectionKey } from "../../onboarding/welcomeState";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { WelcomePage } from "./WelcomePage";
 type SessionResult = AsyncResult.AsyncResult<AuthSessionState, Error>;
 type Project = { id: ProjectId; environmentId: EnvironmentId; workspaceRoot: string };
 type CreateProjectInput = {
@@ -51,7 +52,6 @@ const state = vi.hoisted(() => ({
   writeTerminal: vi.fn(),
   closeTerminal: vi.fn(),
 }));
-
 vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
@@ -59,34 +59,6 @@ vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
     createEnvironmentSessionAtoms: ((runtime: never) => ({
       ...actual.createEnvironmentSessionAtoms(runtime),
       sessionStateAtom: (id: EnvironmentId) => state.sessions.get(id),
-    })) as never,
-  };
-});
-vi.mock(import("../../cloud/publicConfig"), async (original) => ({
-  ...(await original()),
-  hasCloudPublicConfig: () => state.cloud,
-}));
-vi.mock(import("@clerk/react"), async (original) => ({
-  ...(await original()),
-  useAuth: (() => state.auth) as never,
-}));
-vi.mock(import("../clerk/clerkLoadFailure"), async (original) => ({
-  ...(await original()),
-  useClerkLoadFailed: () => false,
-}));
-vi.mock(import("../clerk/useT3ConnectAuthPrompt"), async (original) => ({
-  ...(await original()),
-  useT3ConnectAuthPrompt: (() => ({ openAuthPrompt: () => {} })) as never,
-}));
-vi.mock(import("../../cloud/cloudLinkState"), async (original) => {
-  const { useAtomValue } = await import("@effect/atom-react");
-  return {
-    ...(await original()),
-    useCloudLinkState: (() => ({
-      data: useAtomValue(state.linkState as Atom.Atom<EnvironmentCloudLinkStateResult | null>),
-      error: state.linkError,
-      isPending: false,
-      refresh: state.refreshLinkState,
     })) as never,
   };
 });
@@ -188,11 +160,6 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
       | "closeTerminal",
   ) => state[command]) as never,
 }));
-
-import { welcomeImportSelectionKey } from "../../onboarding/welcomeState";
-import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { WelcomePage } from "./WelcomePage";
-
 const primaryId = EnvironmentId.make("primary");
 const readyClaude: ServerProvider = {
   instanceId: ProviderInstanceId.make("claudeAgent"),
@@ -207,7 +174,6 @@ const readyClaude: ServerProvider = {
   slashCommands: [],
   skills: [],
 };
-
 function session(scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState {
   return {
     authenticated: true,
@@ -220,29 +186,23 @@ function session(scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState 
     },
   };
 }
-
 function sessionAtom(environmentId: EnvironmentId) {
   return state.sessions.get(environmentId) as Atom.Writable<SessionResult>;
 }
-
 function projectsAtom() {
   return state.projects as Atom.Writable<ReadonlyArray<Project>>;
 }
-
 function candidatesAtom() {
   return state.candidates as Atom.Writable<ReadonlyArray<AgentSessionProjectCandidate>>;
 }
-
 function setGrant(environmentId: EnvironmentId, allowed: boolean) {
   appAtomRegistry.set(
     sessionAtom(environmentId),
     AsyncResult.success(session(allowed ? [AuthOrchestrationOperateScope] : [])),
   );
 }
-
 // Default selection only picks recently active projects, so pin "now".
 const NOW = Date.parse("2026-01-01T00:00:00.000Z");
-
 function candidate(
   path: string,
   overrides: Partial<AgentSessionProjectCandidate> = {},
@@ -257,7 +217,6 @@ function candidate(
     ...overrides,
   };
 }
-
 function recordProject({ environmentId, input }: CreateProjectInput) {
   appAtomRegistry.set(projectsAtom(), [
     ...appAtomRegistry.get(projectsAtom()),
@@ -265,7 +224,6 @@ function recordProject({ environmentId, input }: CreateProjectInput) {
   ]);
   return AsyncResult.success(undefined);
 }
-
 // Resolves once the project reaches the mocked projects atom; the real helper's timeout is
 // replaced per test with a rejection.
 function waitForRecordedProject(ref: { environmentId: EnvironmentId; projectId: string }) {
@@ -286,7 +244,6 @@ function waitForRecordedProject(ref: { environmentId: EnvironmentId; projectId: 
     });
   });
 }
-
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((complete) => {
@@ -294,11 +251,9 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
-
 function pageText() {
   return document.body.textContent ?? "";
 }
-
 function button(label: string) {
   const found = [...document.querySelectorAll("button")].find(
     (element) => element.textContent?.trim() === label,
@@ -306,13 +261,11 @@ function button(label: string) {
   if (!found) throw new Error(`Missing button: ${label}`);
   return found;
 }
-
 async function click(label: string) {
   const target = button(label);
   expect(target.disabled).toBe(false);
   await act(async () => target.click());
 }
-
 // Agent history is read only after "Find my projects", so most cases press it right away.
 async function mountWelcome({ findProjects = true } = {}) {
   await using stack = new AsyncDisposableStack();
@@ -327,7 +280,6 @@ async function mountWelcome({ findProjects = true } = {}) {
   const owned = stack.move();
   return Object.assign(screen, { [Symbol.asyncDispose]: () => owned.disposeAsync() });
 }
-
 // The mocked modules read `state`, so every test starts by replacing all of it.
 // Returns the clock spy so each test can `using` it; the spy would otherwise outlive the test.
 function setup() {
@@ -375,7 +327,6 @@ function setup() {
   localStorage.removeItem(welcomeImportSelectionKey(primaryId));
   return now;
 }
-
 it("reads no agent history until Find my projects is pressed, leaving usage access off", async () => {
   using _now = setup();
   appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
@@ -385,13 +336,11 @@ it("reads no agent history until Find my projects is pressed, leaving usage acce
   await using _screen = await mountWelcome({ findProjects: false });
   expect(pageText()).toContain("Bring in your projects");
   expect(state.scan).not.toHaveBeenCalled();
-
   await click("Find my projects");
   expect(state.scan).toHaveBeenCalledWith({ environmentId: primaryId });
   expect(state.mutateProviderInstance).not.toHaveBeenCalled();
   await vi.waitFor(() => button("Import 2 projects and start"));
 });
-
 it("completes accepted imports when permission is revoked after the final server write", async () => {
   using _now = setup();
   appAtomRegistry.set(candidatesAtom(), [candidate("/projects/first")]);
@@ -411,7 +360,6 @@ it("completes accepted imports when permission is revoked after the final server
   expect(state.completeOnboarding).toHaveBeenCalledOnce();
   expect(state.onDone).toHaveBeenCalledOnce();
 });
-
 it("leaves the Settings import with Back or Escape without importing or finishing setup", async () => {
   using _now = setup();
   const onCancel = vi.fn();
@@ -426,7 +374,6 @@ it("leaves the Settings import with Back or Escape without importing or finishin
     </RegistryContext.Provider>,
   );
   await vi.waitFor(() => button("Import 2 projects and start"));
-
   await click("Back");
   await act(async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -436,7 +383,6 @@ it("leaves the Settings import with Back or Escape without importing or finishin
   expect(state.completeOnboarding).not.toHaveBeenCalled();
   expect(state.onDone).not.toHaveBeenCalled();
 });
-
 it("waits for a ready agent to start, and Start without an agent still finishes setup", async () => {
   using _now = setup();
   appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, []);
@@ -445,12 +391,10 @@ it("waits for a ready agent to start, and Start without an agent still finishes 
   // With no agent turned on there is no history to look through.
   expect(pageText()).not.toContain("Find my projects");
   expect(state.scan).not.toHaveBeenCalled();
-
   await click("Start without an agent");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
   expect(state.createProject).not.toHaveBeenCalled();
 });
-
 it("lists an installed agent without starting installation or sign-in", async () => {
   using _now = setup();
   appAtomRegistry.set(state.providers as Atom.Writable<ReadonlyArray<ServerProvider>>, [
@@ -462,7 +406,6 @@ it("lists an installed agent without starting installation or sign-in", async ()
   await click("Start");
   await vi.waitFor(() => expect(state.onDone).toHaveBeenCalledOnce());
 });
-
 it("passes vertical scrolling over the import list on to the Welcome page", async () => {
   using _now = setup();
   await using _screen = await mountWelcome();
@@ -471,12 +414,10 @@ it("passes vertical scrolling over the import list on to the Welcome page", asyn
   );
   if (!review) throw new Error("Missing button: Review all");
   await act(async () => review.click());
-
   const list = document.querySelector("fieldset [data-slot=scroll-area-viewport]");
   if (!(list instanceof HTMLElement)) throw new Error("Missing import list");
   expect(getComputedStyle(list).overscrollBehaviorY).toBe("auto");
 });
-
 it("offers a detected CLI without requiring it or enabling it on skip", async () => {
   using _now = setup();
   appAtomRegistry.set(

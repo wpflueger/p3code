@@ -35,7 +35,6 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
-import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
 import * as DesktopBackendPool from "./DesktopBackendPool.ts";
 import type { DesktopBackendStartConfig } from "./DesktopBackendManager.ts";
@@ -184,7 +183,7 @@ function layerPool(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ T3CODE_HOME: homeDirectory })),
+            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ P3CODE_HOME: homeDirectory })),
           ),
           Layer.orDie,
         ),
@@ -237,12 +236,10 @@ function layerPool(
               ? Effect.succeed(options.config)
               : Effect.die("unexpected primary config resolve")),
           resolvePrimaryLabel: Ref.get(labelRef),
-          resolveWsl: () => Effect.die("unexpected WSL config resolve"),
           currentBootstrapToken: Effect.die("unexpected bootstrap token read"),
         } satisfies DesktopBackendConfiguration.DesktopBackendConfiguration["Service"]),
         DesktopAppSettings.layerTest(),
         DesktopState.layer,
-        DesktopWslEnvironment.layerTest(),
         Layer.succeed(ElectronDialog.ElectronDialog, {
           pickFolder: () => Effect.die("unexpected folder picker"),
           pickFiles: () => Effect.die("unexpected file picker"),
@@ -426,31 +423,6 @@ describe("DesktopBackendPool", () => {
           assert.deepEqual(fixture.removed, [markerPath]);
         }).pipe(Effect.provide(fixture.layer));
       }),
-  );
-
-  it.effect("names the WSL distro's T3 home when a WSL primary finds it owned", () =>
-    Effect.gen(function* () {
-      const errorBox = yield* Deferred.make<string>();
-      yield* Effect.gen(function* () {
-        yield* (yield* (yield* DesktopBackendPool.DesktopBackendPool).primary).start;
-        const message = yield* Deferred.await(errorBox);
-        assert.include(message, '--base-dir "/home/me/.t3"');
-        assert.notInclude(message, "/test-home");
-      }).pipe(
-        Effect.provide(
-          layerPool(Ref.makeUnsafe("WSL (Ubuntu)"), {
-            config: { ...runningConfig, runningDistro: "Ubuntu", wslT3Home: "/home/me/.t3" },
-            fileSystem: {
-              exists: () => Effect.succeed(true),
-              readFileString: (path) => Effect.die(`read the desktop home's ${path}`),
-            },
-            spawner: exitsWithStateDirOwned,
-            onErrorBox: (_title, content) =>
-              Deferred.succeed(errorBox, content).pipe(Effect.asVoid),
-          }),
-        ),
-      );
-    }),
   );
 
   it.effect.each([

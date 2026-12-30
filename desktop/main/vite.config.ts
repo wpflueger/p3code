@@ -1,14 +1,10 @@
 import "vite-plus/test/config";
 import * as NodeOS from "node:os";
-
 import { defaultInclude, defineConfig } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
-
 import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
 import { testWorkerLimit } from "../../desktop/internal/shared/src/testing/workerLimit.ts";
-
 const domTests = ["src/preview/PickPreload.test.ts"];
-
 // Install only bundle externals; the server bundle already carries its dependency tree.
 const isMainProcessExternal = (id: string) =>
   id === "electron" || id.startsWith("electron/") || isDesktopRuntimeExternalDependency(id);
@@ -24,7 +20,6 @@ const publicConfigDefine = {
   __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(""),
   __T3CODE_BUILD_CONNECT_CONFIG__: JSON.stringify(null),
 };
-
 // vp pack uses Rolldown directly, without Vite's ?raw loader.
 const rawAssets: Rolldown.Plugin = {
   name: "t3code:raw-assets",
@@ -35,9 +30,7 @@ const rawAssets: Rolldown.Plugin = {
     return { code: await this.fs.readFile(file, { encoding: "utf8" }), moduleType: "text" };
   },
 };
-
 const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
-
 /**
  * The preview preload passes `installPageWorld` to `contextBridge.executeInMainWorld`, which runs
  * the function's source text in the page. Inline the module's imports into the function body so
@@ -57,13 +50,11 @@ const pageWorldFunction = (): Rolldown.Plugin => ({
     }
   },
 });
-
 export default defineConfig({
   run: {
     tasks: {
       build: {
-        command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && vp pack",
+        command: "node scripts/build-preview-annotation-css.mjs && vp pack",
         dependsOn: ["t3#build"],
         cache: false,
       },
@@ -75,13 +66,12 @@ export default defineConfig({
       },
       dev: {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && cross-env T3CODE_DESKTOP_DEV=1 vp pack --watch",
+          "node scripts/build-preview-annotation-css.mjs && cross-env T3CODE_DESKTOP_DEV=1 vp pack --watch",
         dependsOn: ["t3#build"],
         cache: false,
       },
       "dev:bundle": {
-        command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && vp pack --watch",
+        command: "node scripts/build-preview-annotation-css.mjs && vp pack --watch",
         cache: false,
       },
       "dev:electron": {
@@ -139,7 +129,6 @@ export default defineConfig({
       outExtensions: () => ({ js: ".cjs" }),
       define: publicConfigDefine,
       entry: [
-        "src/app/DesktopWaylandOutputWorker.ts",
         "src/backend/DesktopBackendRecoveryWorker.ts",
         "src/electron/WindowsForegroundFocusWorker.ts",
         "src/snapShot/GlobalShiftShortcutWorker.ts",
@@ -174,10 +163,7 @@ export default defineConfig({
       outExtensions: () => ({ js: ".cjs" }),
       define: publicConfigDefine,
       entry: ["src/preload.ts"],
-      deps: {
-        // Sandboxed preloads cannot resolve imports inside ASAR; bundle Clerk's bridge.
-        alwaysBundle: (id) => id === "@clerk/electron" || id.startsWith("@clerk/electron/"),
-      },
+      deps: {},
     },
     {
       format: "cjs",

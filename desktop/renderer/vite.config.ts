@@ -1,5 +1,4 @@
 import * as NodeZlib from "node:zlib";
-
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import compression from "compression";
@@ -10,9 +9,7 @@ import { defineConfig, type Connect, type Plugin } from "vite-plus";
 import * as Hash from "effect/Hash";
 import pkg from "./package.json" with { type: "json" };
 import pdfjsPkg from "pdfjs-dist/package.json" with { type: "json" };
-
 import { DEV_PROXIED_PATH_PREFIXES } from "@t3tools/shared/devProxy";
-
 import { cliTestFiles } from "../../scripts/lib/cli-test-files";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { testWorkerLimit } from "../../desktop/internal/shared/src/testing/workerLimit";
@@ -21,9 +18,7 @@ import { desktopFrontendPlugin } from "./vite/desktopFrontend";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
-
 const isSingleOriginDev = process.env.T3CODE_SINGLE_ORIGIN_DEV === "1";
-
 const port = Number(process.env.PORT ?? 5733);
 // The dev runner names the address its announced URL uses; a HOST from .env must not move the
 // bind elsewhere, where another account could serve that URL.
@@ -35,39 +30,27 @@ const explicitHost = runnerHost && inheritedHost !== runnerHost ? undefined : in
 const host = runnerHost || explicitHost || "127.0.0.1";
 const configuredWsUrl = isSingleOriginDev ? undefined : process.env.VITE_WS_URL?.trim();
 const configuredHttpUrl = isSingleOriginDev ? undefined : process.env.VITE_HTTP_URL?.trim();
-const configuredRelayUrl = "";
-const configuredClerkPublishableKey = "";
-const configuredClerkJwtTemplate = "";
-const configuredClerkCliOAuthClientId = "";
-const configuredRelayTracingUrl = "";
-const configuredRelayTracingDataset = "";
-const configuredRelayTracingToken = "";
 const configuredHostedAppChannel = "";
 const configuredReleaseChannel =
   process.env.T3CODE_BUILT_DEV === "1" ? "dev" : process.env.VITE_RELEASE_CHANNEL?.trim() || "";
 const configuredDesktopUpdateRepository = "";
 const configuredHostedAppUrl = "";
 const sourcemapEnv = process.env.T3CODE_WEB_SOURCEMAP?.trim().toLowerCase();
-
 // `vp run dev --share --built` rebuilds on every change. The license manifest
 // is about 2 s of each build, and nothing in that mode reads it.
 const builtDev = process.env.T3CODE_BUILT_DEV === "1";
-
 const bundledDevEnv = process.env.T3CODE_BUNDLED_DEV?.trim().toLowerCase();
 const bundledDev = bundledDevEnv === "1" || bundledDevEnv === "true";
-
 // Bundled dev and `build --watch` pass Rolldown `exclude` but not Vite's default `ignored`, so
 // they watch node_modules. Those files are pnpm-store hardlinks shared by every worktree, so each
 // `vp i` or worktree removal elsewhere rebuilds every long-running server and leaks native memory.
 const rolldownWatchExclude = [/[\\/]node_modules[\\/]/];
-
 const buildSourcemap: boolean | "hidden" =
   sourcemapEnv === "0" || sourcemapEnv === "false"
     ? false
     : sourcemapEnv === "hidden"
       ? "hidden"
       : true;
-
 const unitTestProject = {
   extends: true,
   resolve: { alias: [{ find: /^gt-react$/, replacement: "gt-react/testing" }] },
@@ -85,17 +68,14 @@ const unitTestProject = {
     ],
   },
 } satisfies TestProjectInlineConfiguration;
-
 // Starting the browser project costs several seconds; skip whichever project
 // a run of named test files does not need.
 const namedTestFiles = await cliTestFiles();
 const namesBrowserTest = namedTestFiles?.some((file) => /\.browser\.test\.tsx?$/.test(file));
 const namesUnitTest = namedTestFiles?.some((file) => !/\.browser\.test\.tsx?$/.test(file));
-
 // Hash checkout paths to ports 20000-23999; Vitest's fixed port collides under inherited strictPort.
 // Stay below ephemeral ranges: Windows reserves Hyper-V/WSL blocks there and EACCES is not skipped.
 const browserTestApiPort = 20_000 + ((Hash.string(import.meta.dirname) >>> 0) % 4_000);
-
 // Requests under this path never answer, so a test can hold a download open without CDP Fetch
 // interception (Fetch.enable can reply before the test frame's requests pass through it).
 function pendingResponsePlugin(): Plugin {
@@ -106,7 +86,6 @@ function pendingResponsePlugin(): Plugin {
     },
   };
 }
-
 const browserTestProject = {
   extends: true,
   plugins: [pendingResponsePlugin()],
@@ -173,7 +152,6 @@ const browserTestProject = {
     },
   },
 } satisfies TestProjectInlineConfiguration;
-
 function resolveDevProxyTarget(
   backendPort: string | undefined,
   backendHost: string | undefined,
@@ -187,12 +165,10 @@ function resolveDevProxyTarget(
     const loopback = normalized === "::1" || normalized === "::" ? "[::1]" : "127.0.0.1";
     return `http://${loopback}:${port}/`;
   }
-
   // dev:desktop connects directly to the backend; derive its target from the explicit WebSocket URL.
   if (!wsUrl) {
     return undefined;
   }
-
   try {
     const url = new URL(wsUrl);
     if (url.protocol === "ws:") {
@@ -208,13 +184,11 @@ function resolveDevProxyTarget(
     return undefined;
   }
 }
-
 const devProxyTarget = resolveDevProxyTarget(
   process.env.T3CODE_PORT,
   process.env.T3CODE_HOST,
   configuredWsUrl,
 );
-
 // Brotli quality 5 encodes in hundreds of ms; default quality 11 would replace transfer stalls with encode stalls.
 function devCompressionPlugin(): Plugin {
   return {
@@ -229,7 +203,6 @@ function devCompressionPlugin(): Plugin {
     },
   };
 }
-
 // A static import cycle between chunks can run a chunk before the values it imports exist,
 // which blanks the app at boot. Fail the build instead of shipping it.
 function chunkCycleGuardPlugin(): Plugin {
@@ -253,7 +226,6 @@ function chunkCycleGuardPlugin(): Plugin {
     },
   };
 }
-
 // Vite emits every `new URL("x.wasm", import.meta.url)` it sees before tree-shaking, so engines we
 // never call (Office "lean" and preflight WASM) still ship in every server archive. A hashed name can
 // only be loaded by output that spells it; unhashed ones (PDF.js decoders) are looked up by name.
@@ -277,7 +249,6 @@ function dropUnreferencedAssetsPlugin(): Plugin {
           referencedBy: new Set<string>(),
         }));
       if (candidates.length === 0) return;
-
       // A suffix lookup lets us check each extension occurrence without rescanning the bundle per asset.
       const suffixLength = candidates.reduce(
         (length, { name }) => Math.min(length, name.length),
@@ -290,7 +261,6 @@ function dropUnreferencedAssetsPlugin(): Plugin {
         if (matches) matches.push(candidate);
         else candidatesBySuffix.set(suffix, [candidate]);
       }
-
       const decoder = new TextDecoder();
       for (const file of files) {
         const content = file.type === "chunk" ? file.code : file.source;
@@ -299,7 +269,6 @@ function dropUnreferencedAssetsPlugin(): Plugin {
           !/\.(?:m?js|css|html|json|webmanifest)$/.test(file.fileName)
         )
           continue;
-
         const source = typeof content === "string" ? content : decoder.decode(content);
         for (const match of source.matchAll(/\.(?:wasm|m?js)/g)) {
           const end = match.index + match[0].length;
@@ -311,7 +280,6 @@ function dropUnreferencedAssetsPlugin(): Plugin {
           }
         }
       }
-
       let removed = true;
       while (removed) {
         removed = false;
@@ -328,7 +296,6 @@ function dropUnreferencedAssetsPlugin(): Plugin {
     },
   };
 }
-
 // @betteroffice/fonts-cjk lists each CJK face twice: whole (`<Face>.otf.zst`) and as progressive
 // slices (`<Face>/...`), 27 MB each. Our Office previews hand the engines whole faces through
 // `loadBundledFontBytes` and never a sliced provider, so only the whole files are ever fetched.
@@ -344,7 +311,6 @@ function wholeCjkFontsOnlyPlugin(): Plugin {
     },
   };
 }
-
 // Bundled dev never evicts emitted files from memory (vitejs/vite#23781), so hashed names keep
 // a copy of every changed chunk from every rebuild. Fixed names overwrite the previous copy.
 function bundledDevStableNamesPlugin(): Plugin {
@@ -358,7 +324,6 @@ function bundledDevStableNamesPlugin(): Plugin {
     }),
   };
 }
-
 // Stamps index.html's title with the name branding.ts resolves once the app
 // loads, so a tab opens on the right channel instead of flashing another's.
 // Desktop swaps in its injected branding from an inline script in index.html.
@@ -380,14 +345,12 @@ function bootstrapTitlePlugin(): Plugin {
     },
   };
 }
-
 // Allow Tailnet hosts for sharing; Tailscale-controlled DNS prevents attacker rebinding.
 const configuredAllowedHosts = (process.env.T3CODE_DEV_ALLOWED_HOSTS ?? "")
   .split(",")
   .map((entry) => entry.trim())
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
-
 export default defineConfig(({ command, mode }) => {
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
@@ -445,8 +408,6 @@ export default defineConfig(({ command, mode }) => {
     ],
     optimizeDeps: {
       include: [
-        "@clerk/clerk-js",
-        "@clerk/react/internal",
         "@pierre/diffs",
         "@pierre/diffs/edit",
         "@pierre/diffs/react",
@@ -461,17 +422,6 @@ export default defineConfig(({ command, mode }) => {
       "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
       "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),
-      "import.meta.env.VITE_T3CODE_RELAY_URL": JSON.stringify(configuredRelayUrl),
-      "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify(configuredClerkPublishableKey),
-      "import.meta.env.VITE_CLERK_JWT_TEMPLATE": JSON.stringify(configuredClerkJwtTemplate),
-      "import.meta.env.VITE_CLERK_CLI_OAUTH_CLIENT_ID": JSON.stringify(
-        configuredClerkCliOAuthClientId,
-      ),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(configuredRelayTracingUrl),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(
-        configuredRelayTracingDataset,
-      ),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(configuredRelayTracingToken),
       "import.meta.env.VITE_HOSTED_APP_URL": JSON.stringify(configuredHostedAppUrl ?? ""),
       "import.meta.env.VITE_HOSTED_APP_CHANNEL": JSON.stringify(configuredHostedAppChannel),
       "import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY": JSON.stringify(

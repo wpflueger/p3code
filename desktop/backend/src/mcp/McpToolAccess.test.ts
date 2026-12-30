@@ -10,10 +10,7 @@ import {
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts/baseSchemas";
-import {
-  OrchestratorMcpEnvironmentTarget,
-  OrchestratorMcpFailure,
-} from "@t3tools/contracts/orchestratorMcp";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Cause from "effect/Cause";
@@ -35,9 +32,7 @@ import * as ProviderContinuationRequests from "@t3tools/provider-core/server/Pro
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
-import * as PeerForwarding from "../peer/PeerForwarding.ts";
-import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
-import * as PeerMcpClient from "../peer/PeerMcpClient.ts";
+import { descriptorOf } from "../environment/descriptor.testkit.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
@@ -598,105 +593,6 @@ it.layer(probeServer())("local tool access", (it) => {
         Effect.provide(McpToolAccess.HandlersLayer.layer(layerProbeHandlers)),
         Effect.provideService(McpInvocationContext.McpInvocationContext, fullAccessClient),
       ),
-  );
-});
-
-const box = EnvironmentId.make("environment-box");
-const linkedProbe = {
-  ...probe,
-  parameters: Schema.Struct({
-    environmentId: OrchestratorMcpEnvironmentTarget,
-    threadId: Schema.optional(ThreadId),
-    runtimeMode: Schema.optional(RuntimeMode),
-    interactionMode: Schema.optional(ProviderInteractionMode),
-  }),
-};
-const LinkedProbeToolkit = Toolkit.make(
-  Tool.make("reads", linkedProbe),
-  Tool.make("writes", linkedProbe),
-  Tool.make("writes_with_capability", linkedProbe),
-  Tool.make("writes_threads", linkedProbe),
-  Tool.make("starts_threads", linkedProbe),
-  Tool.make("writes_environment", linkedProbe),
-);
-/** Runs here, and tells whether `environmentId` reached the handler. */
-const ranHere = <P extends object>(params: P) =>
-  Effect.succeed({ ran: "environmentId" in params ? "saw environmentId" : "here" });
-
-const makeLinkedProbeServer = () => {
-  const layerThreads = makeSeededThreadsLayer();
-  // Stands in for the linked environment's MCP transport, answering with where the call went.
-  const layerPeerClient = Layer.succeed(
-    PeerMcpClient.PeerMcpClient,
-    PeerMcpClient.PeerMcpClient.of({
-      call: (input) =>
-        // oxlint-disable-next-line t3code/no-inline-schema-compile -- each tool call carries its own response schema
-        Schema.decodeEffect(input.success)({
-          ran: `${input.tool} in ${input.environmentId}`,
-        }).pipe(Effect.orDie),
-    }),
-  );
-  const layerPeerForwarding = PeerForwarding.layer.pipe(
-    Layer.provide(layerPeerClient),
-    Layer.provide(layerThreads),
-  );
-  return McpHttpServer.toolkitRegistration(
-    LinkedProbeToolkit,
-    McpToolAccess.toLayer(LinkedProbeToolkit, {
-      reads: McpToolAccess.reads(ranHere),
-      writes: McpToolAccess.writes(ranHere),
-      writes_with_capability: McpToolAccess.writesWithCapability(ranHere),
-      writes_threads: McpToolAccess.writesThreads((input) => [input.threadId], ranHere),
-      starts_threads: McpToolAccess.startsThreads((input) => input, ranHere, "stamped"),
-      writes_environment: McpToolAccess.writesEnvironment(ranHere),
-    }),
-  ).pipe(
-    Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-    Layer.provide(layerPeerForwarding),
-    Layer.provideMerge(layerThreads),
-  );
-};
-
-it.layer(makeLinkedProbeServer())("linked tool access", (it) => {
-  it.effect.each([
-    ["reads", supervised, { environmentId: box }, "reads in environment-box"],
-    ["reads", supervised, { environmentId: here }, "here"],
-    ["reads", supervised, {}, "here"],
-
-    // The caller is checked here before anything goes.
-    ["writes", readOnlyClient, { environmentId: box }, "capability_denied"],
-    ["writes", supervised, { environmentId: box }, "writes in environment-box"],
-    ["writes_with_capability", readOnlyClient, { environmentId: box }, "capability_denied"],
-    [
-      "starts_threads",
-      plan,
-      { environmentId: box, interactionMode: "default" },
-      "interaction_mode_escalation_denied",
-    ],
-    ["starts_threads", plan, { environmentId: box }, "starts_threads in environment-box"],
-    ["writes_environment", supervised, { environmentId: box }, "capability_denied"],
-    [
-      "writes_environment",
-      fullAccess,
-      { environmentId: box },
-      "writes_environment in environment-box",
-    ],
-
-    // A thread id names a thread where the call runs, and is checked there.
-    [
-      "writes_threads",
-      supervised,
-      { environmentId: box, threadId: fullAccessThreadId },
-      "writes_threads in environment-box",
-    ],
-    [
-      "writes_threads",
-      supervised,
-      { environmentId: here, threadId: fullAccessThreadId },
-      "runtime_mode_escalation_denied",
-    ],
-  ] as const)("a linked %s from %o with %o: %s", ([tool, scope, args, expected]) =>
-    call(tool, scope, args).pipe(Effect.map((outcome) => expect(outcome).toBe(expected))),
   );
 });
 

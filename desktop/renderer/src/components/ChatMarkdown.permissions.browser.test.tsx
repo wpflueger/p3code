@@ -102,17 +102,6 @@ vi.mock(import("../hooks/useFileMetadata"), async (original) => ({
 vi.mock(import("./files/useFileDownload"), () => ({ useFileDownload: () => state.download }));
 vi.mock(import("../env"), async (original) => ({ ...(await original()), isElectron: true }));
 // Desktop can forward this environment's ports: it runs on another machine.
-vi.mock(import("../state/portForwards"), async (original) => ({
-  ...(await original()),
-  canForwardPorts: () => true,
-  useForwardLocality: () => "remote" as const,
-  usePortForwards: () => [],
-  forwardPort: (async (environmentId: string, remotePort: number) => ({
-    environmentId,
-    remotePort,
-    localPort: 45000,
-  })) as never,
-}));
 vi.mock(import("../state/presentation"), async (original) => {
   const actual = await original();
   const { Atom } = await import("effect/reactivity");
@@ -296,7 +285,7 @@ it.each(["link-to-thread"])("rechecks %s after a context menu returns", async (a
   );
 });
 
-it("opens a remote environment's localhost link in the system browser through a forward", async () => {
+it("opens a remote environment's localhost link in the system browser without a forward", async () => {
   using _setup = setup();
   await using screen = await renderMarkdown("[App](http://localhost:3000/docs?x=1#top)");
   // Keeps the test page from following the link; React's handlers run before this.
@@ -308,12 +297,12 @@ it("opens a remote environment's localhost link in the system browser through a 
     window.removeEventListener("click", stopNavigation);
   }
   await vi.waitFor(() =>
-    expect(state.openExternal).toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top"),
+    expect(state.openExternal).toHaveBeenCalledWith("http://localhost:3000/docs?x=1#top"),
   );
-  expect(state.openExternal).not.toHaveBeenCalledWith("http://localhost:3000/docs?x=1#top");
+  expect(state.openExternal).not.toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top");
 });
 
-it("opens an IPv6 loopback link in the system browser through a forward", async () => {
+it("opens an IPv6 loopback link in the system browser without a forward", async () => {
   using _setup = setup();
   await using screen = await renderMarkdown("[Preview](http://[::1]:5173/docs?x=1#top)");
   expect(screen.anchor().getAttribute("href")).toBe("http://[::1]:5173/docs?x=1#top");
@@ -325,7 +314,7 @@ it("opens an IPv6 loopback link in the system browser through a forward", async 
     window.removeEventListener("click", stopNavigation);
   }
   await vi.waitFor(() =>
-    expect(state.openExternal).toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top"),
+    expect(state.openExternal).toHaveBeenCalledWith("http://[::1]:5173/docs?x=1#top"),
   );
-  expect(state.openExternal).not.toHaveBeenCalledWith("http://[::1]:5173/docs?x=1#top");
+  expect(state.openExternal).not.toHaveBeenCalledWith("http://localhost:45000/docs?x=1#top");
 });

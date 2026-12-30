@@ -79,9 +79,9 @@ const descriptor = {
   },
 };
 const auth = {
-  policy: "loopback-browser",
-  bootstrapMethods: ["one-time-token"],
-  sessionMethods: ["browser-session-cookie"],
+  policy: "desktop-managed-local",
+  bootstrapMethods: ["desktop-bootstrap"],
+  sessionMethods: ["bearer-access-token"],
   sessionCookieName: "t3_session",
 };
 
@@ -666,7 +666,7 @@ export function installFakeEnvironment(
         authenticated: true,
         auth,
         scopes: AuthStandardClientScopes,
-        sessionMethod: "browser-session-cookie",
+        sessionMethod: "bearer-access-token",
         expiresAt: "2099-01-01T00:00:00.000Z",
       });
     }

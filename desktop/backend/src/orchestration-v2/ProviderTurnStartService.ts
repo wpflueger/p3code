@@ -52,7 +52,6 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Struct from "effect/Struct";
 import * as EffectAcpErrors from "effect-acp/errors";
-
 import * as ServerConfig from "../config.ts";
 import {
   CLAUDE_PROVIDER,
@@ -83,7 +82,6 @@ import {
   type PreparedBackgroundCompaction,
 } from "./BackgroundCompaction.ts";
 import * as BackgroundCompactionService from "./BackgroundCompactionService.ts";
-import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
 import { canForkBusySourceNatively, isActiveRun } from "./CommandPolicy.ts";
 import { contextBoundaryOrdinal, isScheduledFreshRun } from "./contextBoundary.ts";
@@ -135,7 +133,6 @@ import {
   stoppedDelegatedTasksNote,
   stoppedPullRequestWatchesNote,
 } from "./RestartBackgroundNote.ts";
-
 export class ProviderTurnStartError extends Schema.TaggedError<ProviderTurnStartError>()(
   "ProviderTurnStartError",
   {
@@ -145,7 +142,6 @@ export class ProviderTurnStartError extends Schema.TaggedError<ProviderTurnStart
     rootNodeId: Schema.optional(NodeId),
   },
 ) {}
-
 class WorktreeSetupScriptFailedError extends Schema.TaggedError<WorktreeSetupScriptFailedError>()(
   "WorktreeSetupScriptFailedError",
   { worktreePath: Schema.String, exitCode: Schema.NullOr(Schema.Number) },
@@ -154,7 +150,6 @@ class WorktreeSetupScriptFailedError extends Schema.TaggedError<WorktreeSetupScr
     return `Setup script exited with ${this.exitCode ?? "no exit code"} in '${this.worktreePath}'.`;
   }
 }
-
 /** Runs that ended without completing: their provider turn may still project as running. */
 const NON_COMPLETING_TERMINAL_RUN_STATUSES: ReadonlySet<OrchestrationV2Run["status"]> = new Set([
   "failed",
@@ -162,7 +157,6 @@ const NON_COMPLETING_TERMINAL_RUN_STATUSES: ReadonlySet<OrchestrationV2Run["stat
   "cancelled",
   "rolled_back",
 ]);
-
 function abandonedProviderTurns(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "attempts" | "providerTurns">,
   run: Pick<OrchestrationV2Run, "ordinal">,
@@ -194,7 +188,6 @@ function abandonedProviderTurns(
       : [];
   });
 }
-
 /**
  * A turn sent before Stop can be stored after a later attempt starts. Each started attempt after
  * the newest one with a stored turn may still store one, so it keeps an ordinal of its own.
@@ -222,7 +215,6 @@ function nextProviderTurnOrdinal(
     started.length - 1 - started.findLastIndex((attempt) => storedAttemptIds.has(attempt.id));
   return Math.max(0, ...turns.map((turn) => turn.ordinal)) + 1 + unstored;
 }
-
 /**
  * The run whose ready end checkpoint is still the baseline before `run`: the last run, when every
  * run since is a queued message steered into it while it ran, after anything that message did.
@@ -263,12 +255,10 @@ export const findBaselineSourceOrdinal = Effect.fn("findBaselineSourceOrdinal")(
   }
   return undefined;
 });
-
 const CUT_TURN_SETTLED = "cut-turn-settled" as const;
 const EARLIER_TURN_ENDED = "earlier-turn-ended" as const;
 const RETRY_ADMISSION = "retry-admission" as const;
 const NATIVE_FORK_PENDING = "native-fork-pending" as const;
-
 /**
  * Runs a start's native fork in the caller's scope. Copying a long conversation takes minutes and
  * does not touch the checkout, so a slow one outlives the start, which gives up its checkout lease
@@ -321,7 +311,6 @@ const makeNativeFork = Effect.fnUntraced(function* (
     ),
   };
 });
-
 /**
  * The latest cancelled or interrupted turn when no adapter said whether it kept the request. Later
  * runs whose request the provider never got are passed over, since a session carries a stopped
@@ -363,14 +352,12 @@ function unsettledStoppedProviderTurn(
   }
   return undefined;
 }
-
 export const isProviderTurnStartError = Schema.is(ProviderTurnStartError);
 const isProviderAdapterProtocolError = Schema.is(ProviderAdapter.ProviderAdapterProtocolError);
 const isProviderAdapterTurnStartError = Schema.is(ProviderAdapter.ProviderAdapterTurnStartError);
 const isProviderAdapterOpenSessionError = Schema.is(
   ProviderAdapter.ProviderAdapterOpenSessionError,
 );
-
 /**
  * Claude refuses these before it reads the prompt: replacing a process running background work,
  * launch arguments whose appended system prompt or settings cannot be read, or MCP registration
@@ -384,7 +371,6 @@ const PROMPT_REFUSAL_TAGS = [
   "ClaudeSettingsLaunchArgError",
   "ClaudeMcpRegistrationTimeoutError",
 ] as const;
-
 const refusedBeforePrompt = (error: unknown): boolean =>
   PROMPT_REFUSAL_TAGS.some((tag) => Predicate.isTagged(error, tag)) ||
   (isProviderAdapterTurnStartError(error) && error.refusedBeforePrompt === true) ||
@@ -392,35 +378,28 @@ const refusedBeforePrompt = (error: unknown): boolean =>
     error.driver === CLAUDE_PROVIDER &&
     error.detail === CLAUDE_QUERY_ENDED_BEFORE_TURN_DETAIL) ||
   (Predicate.hasProperty(error, "cause") && refusedBeforePrompt(error.cause));
-
 // The provider may have acted on a request it never answered, so a retry could duplicate it.
 const OUTCOME_UNKNOWN_TAGS = ["CodexAppServerUnresponsiveError"] as const;
-
 const outcomeUnknown = (error: unknown): boolean =>
   OUTCOME_UNKNOWN_TAGS.some((tag) => Predicate.isTagged(error, tag)) ||
   (Predicate.hasProperty(error, "cause") && outcomeUnknown(error.cause));
-
 // An ACP agent that restarted under a loaded thread reloads its session when the turn starts, before
 // any prompt. A failed reload is a failed resume that surfaced after the run began.
 const NATIVE_SESSION_LOAD_METHODS: ReadonlySet<unknown> = new Set([
   "session/load",
   "session/resume",
 ]);
-
 const isAcpRequestError = Schema.is(EffectAcpErrors.AcpRequestError);
-
 // A lost connection names no method; startTurn fails before the prompt, so the reload never finished.
 const ACP_CONNECTION_LOST_TAGS = [
   "AcpTransportError",
   "AcpProcessExitedError",
   "AcpInputStreamEndedError",
 ] as const;
-
 const nativeSessionLoadFailed = (error: unknown): boolean =>
   (isAcpRequestError(error) && NATIVE_SESSION_LOAD_METHODS.has(error.method)) ||
   ACP_CONNECTION_LOST_TAGS.some((tag) => Predicate.isTagged(error, tag)) ||
   (Predicate.hasProperty(error, "cause") && nativeSessionLoadFailed(error.cause));
-
 /**
  * Whether a non-truncating provider's native session lost the conversation kept before `run`.
  * Rollback resets it: the newest accepted turn was rolled back (works without legacy-missing
@@ -471,7 +450,6 @@ const nativeSessionMissesKeptTurns = (
     )
   );
 };
-
 /** Missing execution records cannot be repaired by retrying a start. */
 export class ProviderTurnStartRunStateMissingError extends Schema.TaggedError<ProviderTurnStartRunStateMissingError>()(
   "ProviderTurnStartRunStateMissingError",
@@ -479,16 +457,12 @@ export class ProviderTurnStartRunStateMissingError extends Schema.TaggedError<Pr
     runId: RunId,
   },
 ) {}
-
 export const isProviderTurnStartRunStateMissingError = Schema.is(
   ProviderTurnStartRunStateMissingError,
 );
-
 const RESUME_PROMPT = "Continue where you left off.";
-
 const START_GAVE_UP_MESSAGE =
   "T3 Code could not start this turn. Send the message again; if it keeps failing, check the server logs.";
-
 const startFailureMessage = (error: Error): string => {
   const nestedCause = "cause" in error ? error.cause : undefined;
   return (
@@ -500,7 +474,6 @@ const startFailureMessage = (error: Error): string => {
         : error.message)
   );
 };
-
 export interface ProviderTurnStartServiceV2Shape {
   readonly start: (input: {
     readonly threadId: ThreadId;
@@ -518,12 +491,10 @@ export interface ProviderTurnStartServiceV2Shape {
     readonly unreleasedProviderThread?: OrchestrationV2ProviderThread;
   }) => Effect.Effect<void, ProviderTurnStartError | ProviderTurnStartRunStateMissingError>;
 }
-
 export class ProviderTurnStartServiceV2 extends Context.Service<
   ProviderTurnStartServiceV2,
   ProviderTurnStartServiceV2Shape
 >()("t3/orchestration-v2/ProviderTurnStartService/ProviderTurnStartServiceV2") {}
-
 export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
   never,
@@ -553,7 +524,6 @@ export const layer: Layer.Layer<
   Effect.gen(function* () {
     const launches = yield* DelegateLaunches.DelegateLaunches;
     const eventSink = yield* EventSink.EventSinkV2;
-    const turnAnalytics = yield* ProviderUsageAnalytics.ProviderTurnAnalytics;
     const contextHandoffService = yield* ContextHandoffService.ContextHandoffServiceV2;
     const idAllocator = yield* IdAllocator.IdAllocatorV2;
     const fileSystem = yield* FileSystem.FileSystem;
@@ -576,7 +546,6 @@ export const layer: Layer.Layer<
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const backgroundCompactions = yield* BackgroundCompactionService.BackgroundCompactions;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
-
     // Build draining callbacks outside startup scope so they cannot retain full thread history.
     const makeRunControls = (input: {
       readonly threadId: ThreadId;
@@ -786,7 +755,6 @@ export const layer: Layer.Layer<
             ),
       };
     };
-
     const makeDeliverySession = (
       session: ProviderAdapter.ProviderAdapterSessionRuntime,
       startWithHandoffs: (
@@ -837,7 +805,6 @@ export const layer: Layer.Layer<
             }),
       };
     };
-
     const writeBeforeStart = Effect.fn("orchestrationV2.providerTurnStart.writeBeforeStart")(
       function* (input: {
         readonly run: OrchestrationV2Run;
@@ -938,16 +905,9 @@ export const layer: Layer.Layer<
         if (!written.committed) return "stopped" as const;
         if (status === "starting") return "switched" as const;
         yield* launches.finish(attempt.id, false);
-        yield* turnAnalytics.runSettled({
-          runId,
-          status,
-          completedAt: now,
-          childrenRunning: false,
-        });
         return "settled" as const;
       },
     );
-
     /** Joined steers stay queued until the provider takes the prompt, so a failed start loses none. */
     const settleJoinedSteers = Effect.fn("ProviderTurnStartService.settleJoinedSteers")(function* (
       run: OrchestrationV2Run,
@@ -1026,7 +986,6 @@ export const layer: Layer.Layer<
       }
       if (events.length > 0) yield* eventSink.write({ events });
     });
-
     /**
      * Moves the provider thread onto a compaction prepared while it worked. A compaction run then
      * ends without a provider turn; any other run starts again on the compacted session.
@@ -1214,7 +1173,6 @@ export const layer: Layer.Layer<
                 .pipe(Effect.andThen(input.discard?.(compaction.prepared) ?? Effect.void)),
       );
     });
-
     const start = Effect.fn("orchestrationV2.providerTurnStart.start")(function* (
       input: {
         readonly threadId: ThreadId;
@@ -1766,7 +1724,6 @@ export const layer: Layer.Layer<
         inheritedBackgroundTurnItems,
       });
       const { isCurrentAttemptInStatus } = runControls;
-
       const resolvedPolicy = sharedPolicy ?? (yield* resolvePolicy);
       if (resolvedPolicy._tag === "Failure") {
         const error = resolvedPolicy.failure;
@@ -3269,7 +3226,6 @@ export const layer: Layer.Layer<
         ) {
           return yield* loadFromProvider(Effect.fail(resumed.failure));
         }
-
         yield* Effect.logWarning("Recovering provider context in a fresh native session", {
           driver: session.driver,
           providerThreadId: providerThread.id,
@@ -4192,7 +4148,6 @@ export const layer: Layer.Layer<
         ),
       );
     });
-
     const sharedCheckoutRoots = Effect.fn("ProviderTurnStartService.sharedCheckoutRoots")(
       function* (project: ProjectStore.ProjectRow, policyPaths: ReadonlyArray<string>) {
         const folders = yield* projectFolders(project).pipe(
@@ -4218,7 +4173,6 @@ export const layer: Layer.Layer<
         return { paths, roots };
       },
     );
-
     const startWithWorkspaceLease: ProviderTurnStartServiceV2Shape["start"] = Effect.fn(
       "ProviderTurnStartService.start",
     )(

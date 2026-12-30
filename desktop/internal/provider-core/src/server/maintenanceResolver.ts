@@ -204,7 +204,7 @@ export function makeTargetedProviderUpdateAction(
 // pnpm 11 resolves `@latest` to the newest release older than `minimumReleaseAge`
 // and exits 0, so a release advertised from the npm dist-tag would never install.
 // An exact spec installs it and pnpm records it in `minimumReleaseAgeExclude`.
-export function resolveLatestProviderUpdateAction(
+function resolveLatestProviderUpdateAction(
   capabilities: ProviderMaintenanceCapabilities,
   latestVersion: string | null,
 ): ProviderMaintenanceCommandAction | null {
@@ -366,7 +366,7 @@ export function npmGlobalPrefixFromCommandPath(
 }
 
 const HOMEBREW_KEG_PATTERN = /^(.*)\/(cellar|caskroom)\/([^/]+)\/[^/]+\//i;
-export const HOMEBREW_UPDATE_LOCK_KEY = "homebrew";
+const HOMEBREW_UPDATE_LOCK_KEY = "homebrew";
 
 export interface HomebrewOwnership {
   readonly kind: "formula" | "cask";

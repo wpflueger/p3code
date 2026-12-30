@@ -47,7 +47,7 @@ const resources = vi.hoisted(() => ({
 // The machines each environment links to, as the composer's send guard reads them.
 vi.mock(import("../../state/peerLinks"), async (original) => ({
   ...(await original()),
-  useLinkedEnvironments: (environmentId: EnvironmentId | null) =>
+  getLinkedEnvironments: (environmentId: EnvironmentId | null) =>
     (environmentId && resources.links.get(environmentId)) || new Map(),
 }));
 vi.mock("../../hooks/useLoadBalancedEnvironment", () => ({

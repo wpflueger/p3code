@@ -8,9 +8,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { beforeEach, vi } from "vite-plus/test";
 
-import { resolveChromiumKeys, unwrapWindowsDpapiKey } from "./ChromiumKeys.ts";
-import { LinuxBrowserSecretPath } from "./LinuxBrowserSecret.ts";
-import { BROWSER_IMPORT_SOURCES } from "./Sources.ts";
+import { unwrapWindowsDpapiKey } from "./ChromiumKeys.ts";
 
 const { getPassword } = vi.hoisted(() => ({
   getPassword: vi.fn<() => Promise<string | undefined>>(),
@@ -49,58 +47,32 @@ const layerHelper = (input: {
   readonly spawnError?: PlatformError.PlatformError;
   readonly capture?: (command: CapturedCommand) => void;
 }) =>
-  Layer.merge(
-    Layer.succeed(LinuxBrowserSecretPath, "/bundled/browser-secret/t3-browser-secret"),
-    Layer.succeed(
-      ChildProcessSpawner.ChildProcessSpawner,
-      ChildProcessSpawner.make((command) =>
-        input.spawnError
-          ? Effect.fail(input.spawnError)
-          : Effect.succeed(
-              ChildProcessSpawner.makeHandle({
-                pid: ChildProcessSpawner.ProcessId(1),
-                exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(input.exitCode ?? 0)),
-                exitStatus: Effect.succeed({
-                  _tag: "Exited",
-                  code: ChildProcessSpawner.ExitCode(input.exitCode ?? 0),
-                }),
-                isRunning: Effect.succeed(false),
-                kill: () => Effect.void,
-                unref: Effect.succeed(Effect.void),
-                stdin: Sink.drain,
-                stdout: input.stdoutStream ?? Stream.encodeText(Stream.make(input.stdout ?? "")),
-                stderr: input.stderrStream ?? Stream.encodeText(Stream.make(input.stderr ?? "")),
-                all: Stream.empty,
-                getInputFd: () => Sink.drain,
-                getOutputFd: () => Stream.empty,
+  Layer.succeed(
+    ChildProcessSpawner.ChildProcessSpawner,
+    ChildProcessSpawner.make((command) =>
+      input.spawnError
+        ? Effect.fail(input.spawnError)
+        : Effect.succeed(
+            ChildProcessSpawner.makeHandle({
+              pid: ChildProcessSpawner.ProcessId(1),
+              exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(input.exitCode ?? 0)),
+              exitStatus: Effect.succeed({
+                _tag: "Exited",
+                code: ChildProcessSpawner.ExitCode(input.exitCode ?? 0),
               }),
-            ).pipe(
-              Effect.tap(() => Effect.sync(() => input.capture?.(command as CapturedCommand))),
-            ),
-      ),
+              isRunning: Effect.succeed(false),
+              kill: () => Effect.void,
+              unref: Effect.succeed(Effect.void),
+              stdin: Sink.drain,
+              stdout: input.stdoutStream ?? Stream.encodeText(Stream.make(input.stdout ?? "")),
+              stderr: input.stderrStream ?? Stream.encodeText(Stream.make(input.stderr ?? "")),
+              all: Stream.empty,
+              getInputFd: () => Sink.drain,
+              getOutputFd: () => Stream.empty,
+            }),
+          ).pipe(Effect.tap(() => Effect.sync(() => input.capture?.(command as CapturedCommand)))),
     ),
   );
-
-describe("Linux Chromium secrets", () => {
-  it.effect("derives Vivaldi's Linux key while preserving whitespace in the stored secret", () => {
-    let captured: CapturedCommand | undefined;
-    return Effect.gen(function* () {
-      const source = BROWSER_IMPORT_SOURCES.find((source) => source.id === "vivaldi")!;
-      const keys = yield* resolveChromiumKeys({
-        platform: "linux",
-        keychainService: source.keychainService,
-        keychainAccount: source.keychainAccount,
-        linuxSecretApplication: source.linuxSecretApplication,
-      });
-      expect(captured?.args).toEqual(["chrome"]);
-      expect(keys.cbcV11?.toString("hex")).toBe("95aa769d6a5beca14d5d90ae655db112");
-    }).pipe(
-      Effect.provide(
-        layerHelper({ stdout: "linux-secret \t\n", capture: (value) => (captured = value) }),
-      ),
-    );
-  });
-});
 
 describe("Windows Chromium secrets", () => {
   it.effect("unwraps the binary key through PowerShell without placing it in argv", () => {

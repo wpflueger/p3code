@@ -32,7 +32,27 @@ function classify(file) {
   const source = Object.keys(ledger.relocated).find((root) => within(file, root));
   const destination =
     source && area !== "retired" ? ledger.relocated[source] + file.slice(source.length) : null;
-  return { file, destination, area, decision: rule?.[2] ?? "Review", item: rule?.[3] ?? null };
+  const blocked =
+    ["retired", "mobile", "linux", "cli", "hosted"].includes(area) ||
+    /^(?:\.github\/|infra\/)|(?:^|\/)(?:wsl|relay|pairing|telemetry)(?:\/|$)|(?:^|\/)\.\.(?:\/|$)|\\/i.test(
+      file,
+    ) ||
+    rule?.[2] === "Delete";
+  const disposition = blocked
+    ? "reject"
+    : !destination || area === "package" || area === "p3-owned"
+      ? "defer"
+      : rule?.[2] === "Keep"
+        ? "adopt"
+        : "adapt";
+  return {
+    file,
+    disposition,
+    destination: blocked ? null : destination,
+    area,
+    decision: rule?.[2] ?? "Review",
+    item: rule?.[3] ?? null,
+  };
 }
 
 async function advisories() {

@@ -13,7 +13,6 @@ import {
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
-
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { isMacPlatform } from "~/lib/utils";
 import type { VoiceInputPersistentDraft } from "~/speech/useEnvironmentSpeechInput";
@@ -23,13 +22,10 @@ import {
   useTextFieldSpeech,
 } from "~/speech/useTextFieldSpeech";
 import { textDirection } from "~/textDirection";
-
 import { ComposerContextActionsContext } from "../composerContextActions";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { assistantCitationCommentChanged } from "./assistantCitationCommentDismissal";
-import { ComposerDictationLevel } from "./ComposerSpeechButton";
-
 /** Lets the popover settle the editor's draft when the popover itself is dismissed. */
 export type AssistantCitationCommentEditorHandle = {
   /** False when nothing is being dictated; otherwise `settle` gets the comment once it is transcribed. */
@@ -39,13 +35,11 @@ export type AssistantCitationCommentEditorHandle = {
   /** True when the comment has unsaved changes, after asking whether to discard them. */
   confirmDiscard: () => boolean;
 };
-
 export type AssistantCitationSpeechTarget = {
   readonly ownerKey: string;
   readonly label?: string | null | undefined;
   readonly persistentDraft?: VoiceInputPersistentDraft | undefined;
 };
-
 export function AssistantCitationCommentEditor({
   citation,
   inputRef,
@@ -160,7 +154,6 @@ export function AssistantCitationCommentEditor({
       }
     });
   };
-
   return (
     <div
       data-citation-comment-editor="true"
@@ -228,14 +221,6 @@ export function AssistantCitationCommentEditor({
           <p role="status" className="me-auto text-xs text-muted-foreground">
             <T>Discard your comment?</T>
           </p>
-        ) : null}
-        {speech.draftHadText &&
-        (speech.state.phase === "recording" || speech.state.phase === "transcribing") ? (
-          <ComposerDictationLevel
-            ownerKey={speech.ownerKey}
-            live={speech.state.phase === "recording"}
-            size="compact"
-          />
         ) : null}
         <TextFieldSpeechControls speech={speech} />
         {/* Wrap as a pair so the recording pill never pushes Save alone onto a new row under Cancel. */}

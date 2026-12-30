@@ -54,7 +54,7 @@ const decodeServerSettingsJson = Schema.decodeUnknownEffect(Schema.fromJsonStrin
 const decodeServerSettingsPatch = Schema.decodeUnknownEffect(ServerSettingsPatch);
 
 const layerServerSettings = (policy?: ManagedPolicyDocument) =>
-  ServerSettingsModule.layer.pipe(
+  ServerSettingsModule.layerWithTestStore.pipe(
     Layer.provide(ServerSecretStore.layer),
     Layer.provide(ManagedPolicy.layerTest(policy)),
     Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
@@ -68,7 +68,7 @@ const layerServerSettings = (policy?: ManagedPolicyDocument) =>
   );
 
 const layerServerSettingsWithSecrets = () =>
-  ServerSettingsModule.layer.pipe(
+  ServerSettingsModule.layerWithTestStore.pipe(
     Layer.provideMerge(ServerSecretStore.layer),
     Layer.provide(ManagedPolicy.layerTest()),
     Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
@@ -243,9 +243,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         (settings) => settings.telemetryTier,
       );
       // No file is a first run.
-      assert.equal(yield* savedTier, "minimal");
+      assert.equal(yield* savedTier, "off");
       yield* fs.writeFileString(settingsPath, `{ "telemetryTier": "full" }`);
-      assert.equal(yield* savedTier, "full");
+      assert.equal(yield* savedTier, "off");
       yield* fs.writeFileString(settingsPath, `{ "telemetryTier": "off"`);
       assert.equal(yield* savedTier, "off");
       // A read error is not a missing file: a directory stands in for a file that cannot be read.
@@ -614,7 +614,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
           }),
       })),
     ).pipe(Layer.provide(ServerSecretStore.layer));
-    const layerSettings = ServerSettingsModule.layer.pipe(
+    const layerSettings = ServerSettingsModule.layerWithTestStore.pipe(
       Layer.provide(layerSecret),
       Layer.provide(ManagedPolicy.layerTest()),
       Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
@@ -712,7 +712,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         return yield* fresh.getSettings;
       }).pipe(
         Effect.provide(
-          Layer.fresh(ServerSettingsModule.layer).pipe(
+          Layer.fresh(ServerSettingsModule.layerWithTestStore).pipe(
             Layer.provide(Layer.merge(ServerSecretStore.layer, ManagedPolicy.layerTest())),
           ),
         ),
@@ -2475,7 +2475,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))(
         ServerSettingsModule.ServerSettingsService.pipe(
           Effect.flatMap(use),
           Effect.provide(
-            ServerSettingsModule.layer.pipe(Layer.provide(ManagedPolicy.layerTest(document))),
+            ServerSettingsModule.layerWithTestStore.pipe(
+              Layer.provide(ManagedPolicy.layerTest(document)),
+            ),
           ),
         );
       const claudeId = ProviderInstanceId.make("claudeAgent");

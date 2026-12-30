@@ -17,12 +17,10 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { msg } from "gt-i18n";
-
 import { translatableMessage } from "../errors/translatable.ts";
 import { EnvironmentRpcUnavailableError, isLostTransportCause } from "../rpc/client.ts";
 import { createOptimisticThreadLifecycle } from "./threadLifecycle.ts";
 import { type EnvironmentShellState, shellCommandHistoryInvalidated } from "./environmentShells.ts";
-
 import {
   type AtomCommand,
   createAtomCommandScheduler,
@@ -88,7 +86,6 @@ import * as EnvironmentThreads from "./environmentThreads.ts";
 import * as ThreadCommandQueue from "./threadCommandQueue.ts";
 import * as ThreadShellUpdates from "./threadShellUpdates.ts";
 import { bumpMcpGatewayRevision } from "./mcpGatewayRevision.ts";
-
 export type LoadEarlierThreadHistoryInput = {
   readonly threadId: ThreadId;
   readonly throughEntryId?: string;
@@ -98,7 +95,6 @@ export type LoadEarlierThreadHistoryInput = {
   readonly throughStart?: boolean;
   readonly runId?: RunId | null;
 };
-
 export function createThreadEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<
     | EnvironmentRegistry
@@ -157,7 +153,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       threadOf,
     );
   }
-
   const startTurn = Effect.fn("ThreadCommands.startTurn")(function* (input: StartThreadTurnInput) {
     if (input.bootstrap || input.dispatchMode === "restart" || input.dispatchMode === "start")
       return yield* startThreadTurn(input);
@@ -210,7 +205,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       Deferred.await(sent).pipe(Effect.andThen(accepted)),
     ).pipe(Effect.onInterrupt(() => Fiber.interrupt(dispatch)));
   });
-
   const loadEarlierHistory = Effect.fn("ThreadCommands.loadEarlierHistory")(function* (
     input: LoadEarlierThreadHistoryInput,
   ) {
@@ -228,7 +222,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       },
     );
   });
-
   const saveLatestPage = Effect.fn("ThreadCommands.saveLatestPage")(function* (input: {
     readonly threadId: ThreadId;
   }) {
@@ -239,7 +232,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       threadId: input.threadId,
     });
   });
-
   // Runs whether or not the server accepted the interrupt, so a stale cached item still
   // settles when Stop had nothing to interrupt; the interrupt's own failure still surfaces.
   // The repair is detached: its lookups must not hold the thread's serial command key, and
@@ -260,7 +252,6 @@ export function createThreadEnvironmentAtoms<R, E>(
       ),
     );
   });
-
   const armTitleRegeneration = Effect.fn("ThreadCommands.armTitleRegeneration")(function* (input: {
     readonly threadId: ThreadId;
   }) {
@@ -273,7 +264,6 @@ export function createThreadEnvironmentAtoms<R, E>(
     });
     return { requestId, sequence: result.sequence };
   });
-
   // Counts the commands that move or remove a thread's row. A list that holds its rows while
   // environments synchronize (`stepSteadyShells`) shows the user's own change at once.
   const rowActionsAtom = Atom.family((_environmentId: EnvironmentId) =>
@@ -289,7 +279,6 @@ export function createThreadEnvironmentAtoms<R, E>(
         return command.run(registry, target);
       }),
   });
-
   // The environment's time of the last sign-in to a server in a thread, until the app reloads.
   const mcpSignedInAtFamily = Atom.family((_key: string) =>
     Atom.make<number | null>(null).pipe(Atom.keepAlive),
@@ -323,7 +312,6 @@ export function createThreadEnvironmentAtoms<R, E>(
     mcpNoticeSignedInFamily(JSON.stringify([mcpSignInKey(environmentId, input), input.noticeAt]));
   const sent = {
     armTitleRegeneration: threadCommand("regenerate-title", armTitleRegeneration),
-
     delete: threadCommand("delete", deleteThread),
     closeGuestShare: threadCommand("close-guest-share", closeGuestShare),
     resolveGuestMessage: threadCommand("resolve-guest-message", resolveGuestMessage),
@@ -404,14 +392,6 @@ export function createThreadEnvironmentAtoms<R, E>(
           `history:${JSON.stringify([environmentId, input.threadId])}`,
       },
     }),
-    uploadFeedback: inThreadOrder(
-      createEnvironmentRpcCommand(runtime, {
-        label: "environment-data:commands:thread:upload-feedback",
-        tag: WS_METHODS.providerUploadFeedback,
-      }),
-      (input) => input.threadId,
-    ),
-    // Outside the thread's queue: finishing can wait on the agent, and messages must not.
     mcpSignInStart: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:commands:thread:mcp-sign-in-start",
       tag: WS_METHODS.providerMcpSignInStart,

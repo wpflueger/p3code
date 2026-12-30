@@ -12,7 +12,6 @@ import {
   resolveAttachmentPathById,
 } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
-import * as DeviceService from "../device/DeviceService.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
@@ -41,7 +40,7 @@ export class ResourceCleanupService extends Context.Reference<{
     cleanupScheduledTasks: () => Effect.void,
     cleanupTerminals: () => Effect.void,
     cleanupPreviews: () => Effect.void,
-    cleanupDevices: () => Effect.void,
+    cleanupDevices: Effect.fn("ResourceCleanupService.cleanupDevices")(() => Effect.void),
     cleanupAttachments: () => Effect.void,
   }),
 }) {}
@@ -51,7 +50,6 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const terminals = yield* TerminalManager.TerminalManager;
     const previews = yield* PreviewManager.PreviewManager;
-    const devices = yield* DeviceService.DeviceService;
     const fileSystem = yield* FileSystem.FileSystem;
     const config = yield* ServerConfig.ServerConfig;
     const scheduledTasks = yield* ScheduledTaskService.ScheduledTaskService;
@@ -90,21 +88,7 @@ export const layer = Layer.effect(
             ),
           );
       }),
-      cleanupDevices: Effect.fn("ResourceCleanupService.cleanupDevices")(function* (
-        threadId: ThreadId,
-      ) {
-        // One close per session, so a reconnecting host does not keep the other hosts' claims.
-        const sessions = yield* devices.sessionsForThread(threadId);
-        const [, failures] = yield* Effect.partition(
-          sessions,
-          (session) =>
-            devices.close({ threadId, hostId: session.hostId, deviceId: session.deviceId }),
-          { concurrency: 1 },
-        );
-        const [failure] = failures;
-        if (failure !== undefined)
-          return yield* new ResourceCleanupError({ operation: "device", threadId, cause: failure });
-      }),
+      cleanupDevices: Effect.fn("ResourceCleanupService.cleanupDevices")(() => Effect.void),
       cleanupAttachments: Effect.fn("ResourceCleanupService.cleanupAttachments")(function (
         attachmentIds: ReadonlyArray<string>,
       ) {

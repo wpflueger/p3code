@@ -45,9 +45,6 @@ vi.mock(import("../../state/server"), async (original) => {
   state.providerAuthQuery = providerAuth;
   const commandLabels = {
     refreshProviders: "refresh",
-    updateProvider: "update",
-    uninstallAcpRegistryManagedBinary: "uninstall",
-    acceptAcpRegistryUrlAuth: "accept-url-auth",
   } as const;
   const labelled = Object.fromEntries(
     Object.entries(commandLabels).map(([key, label]) => [
@@ -130,6 +127,21 @@ vi.mock(import("../../state/entities"), async (original) => ({
 }));
 vi.mock(import("./settingsLayout"), async (original) => ({
   ...(await original()),
+  SettingsSection: (({
+    children,
+    headerAction,
+  }: {
+    children: React.ReactNode;
+    headerAction?: React.ReactNode;
+  }) => (
+    <section>
+      {headerAction}
+      {children}
+    </section>
+  )) as never,
+  SettingsPageContainer: (({ children }: { children: React.ReactNode }) => (
+    <main>{children}</main>
+  )) as never,
   useSettingsSearchTargetId: () => state.searchTargetId,
   SettingsRow: (({
     id,
@@ -158,11 +170,6 @@ vi.mock(import("./settingsLayout"), async (original) => ({
 vi.mock(import("./UsageProviderSettings"), async (original) => ({
   ...(await original()),
   UsageProviderSettings: (() => null) as never,
-}));
-vi.mock(import("../ProviderUpdatesAction"), async (original) => ({
-  ...(await original()),
-  ProviderUpdatesAction: (() => null) as never,
-  UncheckedProvidersNote: (() => null) as never,
 }));
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -278,7 +285,7 @@ describe("EnvironmentProviderSettings routing", () => {
     );
   });
 
-  it("routes explicit ACP browser authentication consent to the selected environment", async () => {
+  it("leaves ACP authentication to the installed provider", async () => {
     await setup();
     const instanceId = ProviderInstanceId.make("acpRegistry_antigravity");
     const action = {
@@ -306,13 +313,8 @@ describe("EnvironmentProviderSettings routing", () => {
     ]);
     await using _screen = await render(panel({ openInstanceId: instanceId }));
     const link = page.getByRole("link", { name: "Continue authentication" });
-    link.element().addEventListener("click", (event) => event.preventDefault());
-    await userEvent.click(link);
-
-    expect(state.acceptUrlAuth).toHaveBeenCalledWith({
-      environmentId,
-      input: { instanceId, elicitationId: action.elicitationId },
-    });
+    expect(link.query()).toBeNull();
+    expect(state.acceptUrlAuth).not.toHaveBeenCalled();
   });
 
   it("lists an ACP instance once when its id is a built-in driver's default id", async () => {
@@ -375,7 +377,7 @@ describe("EnvironmentProviderSettings routing", () => {
       },
     ]);
     await using _screen = await render(panel({ openInstanceId: codexId }));
-    await expect.element(page.getByRole("button", { name: "Reconnect account" })).toBeVisible();
+    expect(page.getByRole("button", { name: "Reconnect account" }).query()).toBeNull();
     state.confirm.mockResolvedValue(true);
     await userEvent.click(page.getByRole("button", { name: "Switch", exact: true }).element());
 

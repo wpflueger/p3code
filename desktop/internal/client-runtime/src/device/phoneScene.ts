@@ -233,7 +233,7 @@ export function createPhoneScene(
 
 export type PhoneDisplayLayout = ReturnType<typeof phoneDisplayLayout>;
 
-export function updateDisplayUv(
+function updateDisplayUv(
   geometry: BufferGeometry,
   width: number,
   height: number,
@@ -259,7 +259,7 @@ export function updateDisplayUv(
   uv.needsUpdate = true;
 }
 
-export function createDisplayProjection(
+function createDisplayProjection(
   display: Mesh,
   orientation: Group,
   width: number,

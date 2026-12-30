@@ -24,7 +24,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-
 import { OrchestratorCommandRejectedError } from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../orchestration-v2/ThreadIssueService.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
@@ -33,7 +32,6 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
-import * as WorkflowAgentLinks from "./WorkflowAgentLinks.ts";
 import {
   agentMessageId,
   isProjectPath,
@@ -44,11 +42,9 @@ import {
 import { noteReference } from "./runReferences.ts";
 import { type IssueAddress, linkedPullRequestReferences, WorkflowForge } from "./WorkflowForge.ts";
 import { withoutRoutineSpans } from "@t3tools/shared/observability";
-
 // A turn can run for hours. Each look is bounded so a wait that lost its event is asked again.
 const WAIT_SLICE = Duration.minutes(10);
 const ISSUE_LINK_TIMEOUT = Duration.seconds(30);
-
 // A message refused before it was stored says why (such as its length), so the script can fix it.
 const isRejected = Schema.is(OrchestratorCommandRejectedError);
 const isLaunchError = Schema.is(ThreadLaunch.ThreadLaunchError);
@@ -60,19 +56,16 @@ const refusalOf = (cause: unknown): string | undefined =>
     : isLaunchError(cause)
       ? refusalOf(cause.cause)
       : undefined;
-
 const failed = (reason: string) => (cause: unknown) =>
   new WorkflowAgentError({
     reason: `${reason}: ${refusalOf(cause) ?? (cause instanceof Error ? cause.message : String(cause))}`,
   });
-
 const make = Effect.gen(function* () {
   const threads = yield* ThreadManagement.ThreadManagementService;
   const launches = yield* ThreadLaunch.ThreadLaunchService;
   const projects = yield* ProjectService.ProjectService;
   const providers = yield* ProviderRegistry.ProviderRegistry;
   const settings = yield* ServerSettings.ServerSettingsService;
-  const linked = yield* WorkflowAgentLinks.make;
   const forge = yield* WorkflowForge;
   const threadIssues = yield* ThreadIssueService.ThreadIssueService;
   const scope = yield* Effect.scope;
@@ -131,7 +124,6 @@ const make = Effect.gen(function* () {
   /** The linked environment a step names, or nothing when it names this one. */
   const elsewhere = (environment: string | undefined) =>
     environment === here ? undefined : environment;
-
   const projectDefaults = Effect.fn("WorkflowAgentThreads.projectDefaults")(function* (
     projectId: ProjectId,
   ) {
@@ -146,7 +138,6 @@ const make = Effect.gen(function* () {
     );
     return resolveProjectSettings(current, projectId, project.value).settings;
   });
-
   const projectIdOf = Effect.fn("WorkflowAgentThreads.projectIdOf")(function* (project: string) {
     if (!isProjectPath(project)) return ProjectId.make(project);
     const found = yield* projects
@@ -159,17 +150,18 @@ const make = Effect.gen(function* () {
     }
     return found.value.id;
   });
-
   const agents = WorkflowAgents.of({
     start: Effect.fn("WorkflowAgentThreads.start")(function* (input) {
       const id = agentMessageId(input.key);
       const environment = elsewhere(input.environment);
-      if (environment !== undefined) return yield* linked.start(input, environment, id, here);
+      if (environment !== undefined)
+        return yield* new WorkflowAgentError({
+          reason: "Only local workflow steps are supported.",
+        });
       const commandId = CommandId.make(id);
       const messageId = MessageId.make(id);
       const outputSchema =
         input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema };
-
       if (input.thread !== undefined) {
         if (input.launch !== undefined) return yield* launchOnContinue;
         const threadId = ThreadId.make(input.thread);
@@ -198,7 +190,6 @@ const make = Effect.gen(function* () {
         yield* showIssue(input.issue, threadId);
         return { threadId, turnId: sent.run.id };
       }
-
       if (input.project === undefined) {
         return yield* new WorkflowAgentError({
           reason: "An agent step needs a `project` to start in, or a `thread` to continue.",
@@ -264,7 +255,10 @@ const make = Effect.gen(function* () {
     }),
     result: Effect.fn("WorkflowAgentThreads.result")(function* (turn, options) {
       const environment = elsewhere(turn.environment);
-      if (environment !== undefined) return yield* linked.result(turn, environment, options);
+      if (environment !== undefined)
+        return yield* new WorkflowAgentError({
+          reason: "Only local workflow steps are supported.",
+        });
       const threadId = ThreadId.make(turn.threadId);
       const shell = yield* threads
         .getThreadShell(threadId)
@@ -365,7 +359,9 @@ const make = Effect.gen(function* () {
     interrupt: Effect.fn("WorkflowAgentThreads.interrupt")(function* (target, options) {
       const environment = elsewhere(target.environment);
       if (environment !== undefined)
-        return yield* linked.interrupt(target.threadId, environment, target.turnId, options);
+        return yield* new WorkflowAgentError({
+          reason: "Only local workflow steps are supported.",
+        });
       const thread = target.threadId;
       const threadId = ThreadId.make(thread);
       const shell = yield* threads
@@ -401,5 +397,4 @@ const make = Effect.gen(function* () {
     }),
   });
 });
-
 export const layer = Layer.effect(WorkflowAgents, make);

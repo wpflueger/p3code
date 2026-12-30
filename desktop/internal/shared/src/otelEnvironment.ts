@@ -7,11 +7,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
 import type { OtlpEndpointSource, ServerTelemetryStatus } from "@t3tools/contracts/server";
-import {
-  DEFAULT_TELEMETRY_TIER,
-  isTelemetryTier,
-  type TelemetryTier,
-} from "@t3tools/contracts/settings";
+import { DEFAULT_TELEMETRY_TIER, type TelemetryTier } from "@t3tools/contracts/settings";
 
 import { OtlpHeadersFromString, OtlpProtocol, type SignalExport } from "./observability.ts";
 
@@ -341,18 +337,13 @@ const CI_VARIABLES = [
   "APPVEYOR",
 ] as const;
 
-/** CI runs are not installs, so telemetry is off there unless a T3 Code variable says otherwise. */
 const isCiEnvironment = (env: Readonly<Record<string, string | undefined>>) =>
   CI_VARIABLES.some((name) => {
     const value = env[name]?.trim().toLowerCase();
     return value !== undefined && value !== "" && value !== "false" && value !== "0";
   });
 
-/**
- * The tier a host runs at and what locks it. Precedence: managed policy, `DO_NOT_TRACK`,
- * `T3CODE_TELEMETRY_ENABLED=false`, `T3CODE_TELEMETRY_TIER`, `T3CODE_TELEMETRY_ENABLED=true`,
- * CI detection, then the saved choice. An opt-out always wins over an opt-in.
- */
+/** Retain legacy preference and policy details for display. P3 always disables product telemetry. */
 export function resolveTelemetryStatus(input: {
   readonly env: Readonly<Record<string, string | undefined>>;
   /** The saved choice. Pass `off` when it exists but cannot be read. */
@@ -363,33 +354,26 @@ export function resolveTelemetryStatus(input: {
   const configuredTier = input.configuredTier ?? DEFAULT_TELEMETRY_TIER;
   const read = (name: string) => input.env[name]?.trim().toLowerCase() ?? "";
   const locked = (
-    effectiveTier: TelemetryTier,
     lockDetail: string,
     lockedBy: ServerTelemetryStatus["lockedBy"] = "environment",
   ): ServerTelemetryStatus => ({
-    effectiveTier,
+    effectiveTier: "off",
     configuredTier,
     lockedBy,
     ...(lockDetail === "" ? {} : { lockDetail }),
   });
 
   if (input.deniedByPolicy !== undefined) {
-    return locked("off", input.deniedByPolicy.trim(), "managed_policy");
+    return locked(input.deniedByPolicy.trim(), "managed_policy");
   }
-  if (T3CODE_TRUE.includes(read("DO_NOT_TRACK"))) return locked("off", "DO_NOT_TRACK");
+  if (T3CODE_TRUE.includes(read("DO_NOT_TRACK"))) return locked("DO_NOT_TRACK");
   const enabled = read("T3CODE_TELEMETRY_ENABLED");
-  if (T3CODE_FALSE.includes(enabled)) return locked("off", "T3CODE_TELEMETRY_ENABLED");
+  if (T3CODE_FALSE.includes(enabled)) return locked("T3CODE_TELEMETRY_ENABLED");
   const tier = read("T3CODE_TELEMETRY_TIER");
-  // A value we cannot read may be an opt-out, so it never turns telemetry on.
-  if (tier !== "") return locked(isTelemetryTier(tier) ? tier : "off", "T3CODE_TELEMETRY_TIER");
-  if (T3CODE_TRUE.includes(enabled)) {
-    return locked(
-      configuredTier === "off" ? "minimal" : configuredTier,
-      "T3CODE_TELEMETRY_ENABLED",
-    );
-  }
-  if (isCiEnvironment(input.env)) return locked("off", "CI");
-  return { effectiveTier: configuredTier, configuredTier };
+  if (tier !== "") return locked("T3CODE_TELEMETRY_TIER");
+  if (T3CODE_TRUE.includes(enabled)) return locked("T3CODE_TELEMETRY_ENABLED");
+  if (isCiEnvironment(input.env)) return locked("CI");
+  return { effectiveTier: "off", configuredTier };
 }
 
 /** Relay traces follow the telemetry tier, and the OTel SDK kill switches also stop them. */
@@ -456,20 +440,6 @@ export const resolveSignalEndpoint = (
     },
   });
 };
-
-/** Give OTLP exporters the accepted resource attributes so their own decoding cannot fail. */
-export const layerResourceAttributes = (attributes: Readonly<Record<string, string>>) =>
-  ConfigProvider.layerAdd(
-    ConfigProvider.fromEnv({
-      env: {
-        [RESOURCE_ATTRIBUTES]: Object.entries(attributes)
-          .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-          .join(","),
-      },
-      preserveEmptyStrings: true,
-    }),
-    { asPrimary: true },
-  );
 
 export const none: OtelEnvironment = {
   disabled: false,

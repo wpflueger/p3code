@@ -10,15 +10,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopConfig from "./DesktopConfig.ts";
-import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
 import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
 import { CLIENT_SETTINGS_FILE_NAME } from "@t3tools/shared/clientSettingsFile";
 import type { OtlpProtocol } from "@t3tools/shared/observability";
-
 export interface MakeDesktopEnvironmentInput {
   readonly dirname: string;
   readonly homeDirectory: string;
@@ -30,7 +27,6 @@ export interface MakeDesktopEnvironmentInput {
   readonly resourcesPath: string;
   readonly runningUnderArm64Translation: boolean;
 }
-
 export class DesktopEnvironment extends Context.Service<
   DesktopEnvironment,
   {
@@ -88,9 +84,7 @@ export class DesktopEnvironment extends Context.Service<
     readonly resolveResourcePathCandidates: (fileName: string) => readonly string[];
   }
 >()("@t3tools/desktop/app/DesktopEnvironment") {}
-
 const APP_BASE_NAME = "P3 Code";
-
 function resolveDesktopAppStageLabel(input: {
   readonly isDevelopment: boolean;
   readonly appVersion: string;
@@ -98,11 +92,9 @@ function resolveDesktopAppStageLabel(input: {
   if (input.isDevelopment) {
     return "Dev";
   }
-
   return isNightlyDesktopVersion(input.appVersion) ? "Nightly" : "Beta";
 }
-
-export function resolveDesktopAppBranding(input: {
+function resolveDesktopAppBranding(input: {
   readonly isDevelopment: boolean;
   readonly appVersion: string;
 }): DesktopAppBranding {
@@ -113,20 +105,17 @@ export function resolveDesktopAppBranding(input: {
     displayName: `${APP_BASE_NAME} (${stageLabel})`,
   };
 }
-
 function normalizeDesktopArch(arch: string): DesktopRuntimeArch {
   if (arch === "arm64") return "arm64";
   if (arch === "x64") return "x64";
   return "other";
 }
-
 function resolveDesktopRuntimeInfo(input: {
   readonly platform: NodeJS.Platform;
   readonly processArch: string;
   readonly runningUnderArm64Translation: boolean;
 }): DesktopRuntimeInfo {
   const appArch = normalizeDesktopArch(input.processArch);
-
   if (input.platform !== "darwin") {
     return {
       hostArch: appArch,
@@ -134,16 +123,13 @@ function resolveDesktopRuntimeInfo(input: {
       runningUnderArm64Translation: false,
     };
   }
-
   const hostArch = appArch === "arm64" || input.runningUnderArm64Translation ? "arm64" : appArch;
-
   return {
     hostArch,
     appArch,
     runningUnderArm64Translation: input.runningUnderArm64Translation,
   };
 }
-
 const make = Effect.fn("desktop.environment.make")(function* (
   input: MakeDesktopEnvironmentInput,
 ): Effect.fn.Return<DesktopEnvironment["Service"], Config.ConfigError, Path.Path> {
@@ -187,7 +173,6 @@ const make = Effect.fn("desktop.environment.make")(function* (
     "applications",
   );
   const resourcesPath = input.resourcesPath;
-
   return DesktopEnvironment.of({
     path,
     dirname: input.dirname,
@@ -239,7 +224,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
       isDevelopment ? "com.wpflueger.p3code.dev" : "com.wpflueger.p3code",
     ),
-    linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
+    linuxDesktopEntryName: "",
     linuxApplicationsDir,
     desktopLauncherPath: config.desktopLauncherPath,
     appImagePath: config.appImagePath,
@@ -253,25 +238,20 @@ const make = Effect.fn("desktop.environment.make")(function* (
       if (typeof rawOptions !== "object" || rawOptions === null) {
         return Option.none();
       }
-
       const { initialPath } = rawOptions as { initialPath?: unknown };
       if (typeof initialPath !== "string") {
         return Option.none();
       }
-
       const trimmedPath = initialPath.trim();
       if (trimmedPath.length === 0) {
         return Option.none();
       }
-
       if (trimmedPath === "~") {
         return Option.some(homeDirectory);
       }
-
       if (trimmedPath.startsWith("~/") || trimmedPath.startsWith("~\\")) {
         return Option.some(path.join(homeDirectory, trimmedPath.slice(2)));
       }
-
       return Option.some(path.resolve(trimmedPath));
     },
     resolveResourcePathCandidates: (fileName) => [
@@ -282,6 +262,5 @@ const make = Effect.fn("desktop.environment.make")(function* (
     ],
   });
 });
-
 export const layer = (input: MakeDesktopEnvironmentInput) =>
   Layer.effect(DesktopEnvironment, make(input));

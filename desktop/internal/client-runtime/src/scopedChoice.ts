@@ -1,4 +1,4 @@
-import { type M, msg, type Msg } from "gt-i18n";
+import { type Msg } from "gt-i18n";
 
 import type { MatrixEnvironment } from "./environmentMatrix.ts";
 
@@ -17,31 +17,4 @@ export interface ScopedChoice<Environment extends MatrixEnvironment, Value> {
   readonly note: string | null;
   readonly disabled: boolean;
   readonly writes: (value: Value) => ReadonlyArray<Environment>;
-}
-
-export function scopedChoice<Environment extends MatrixEnvironment, Value>(
-  targets: ReadonlyArray<ChoiceTarget<Environment, Value>>,
-  resolve: M,
-): ScopedChoice<Environment, Value> {
-  const movable = targets.filter(({ blocked }) => blocked === null);
-  const stuck = targets.filter(({ blocked }) => blocked !== null);
-  const [first, ...others] = movable.length > 0 ? movable : targets;
-  const [stuckFirst] = stuck;
-  return {
-    value:
-      first !== undefined && others.every(({ value }) => value === first.value)
-        ? first.value
-        : null,
-    note:
-      stuckFirst === undefined
-        ? null
-        : movable.length === 0 && new Set(stuck.map(({ blocked }) => resolve(blocked!))).size === 1
-          ? resolve(stuckFirst.blocked!)
-          : stuck.length === 1
-            ? resolve(msg`Can't change ${{ environment: stuckFirst.environment.label }}`)
-            : resolve(msg`Can't change ${{ count: stuck.length }} environments`),
-    disabled: movable.length === 0,
-    writes: (value) =>
-      movable.flatMap((target) => (target.value === value ? [] : [target.environment])),
-  };
 }

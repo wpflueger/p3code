@@ -74,7 +74,7 @@ export interface SignInKeyChoice {
 }
 
 /** Named before a sign-in so it isn't done on the wrong environment. Null with only one. */
-export function useSignInPlace(environmentId: EnvironmentId): string | null {
+function useSignInPlace(environmentId: EnvironmentId): string | null {
   const { environments } = useEnvironments();
   if (environments.length < 2) return null;
   return environments.find((entry) => entry.environmentId === environmentId)?.label ?? null;
@@ -565,7 +565,7 @@ export function ProviderAuthenticationSection({
 }
 
 /** An account's address, blurred until it is clicked. */
-export function AccountEmail({ email }: { readonly email: string }) {
+function AccountEmail({ email }: { readonly email: string }) {
   const gt = useGT();
   return (
     <RedactedSensitiveText
@@ -596,7 +596,7 @@ export function SignInStatus({
 }
 
 /** For a browser other than the one "Open sign-in page" would use. */
-export function CopySignInLinkButton({
+function CopySignInLinkButton({
   url,
   disabled = false,
   onCopy,
@@ -706,7 +706,7 @@ function SignInMethodItems({
 }
 
 /** Switches or signs out of the account that is signed in. */
-export function ProviderAccountMenu({
+function ProviderAccountMenu({
   switchLabel,
   methods = [],
   signInKey,
@@ -797,7 +797,7 @@ export function ProviderAccountMenu({
 }
 
 /** Whether the provider may save the sign-in in a file without encryption. */
-export function ProviderAuthPlaintextChoice({
+function ProviderAuthPlaintextChoice({
   size,
   disabled,
   onChoose,
@@ -834,7 +834,7 @@ type CredentialsInteraction = Extract<ProviderAuthInteraction, { type: "credenti
  * interaction so a new request starts empty. `onSubmit` resolves true once the provider took
  * the values, which clears the form.
  */
-export function ProviderAuthCredentialsForm({
+function ProviderAuthCredentialsForm({
   fields,
   disabled,
   submitLabel,

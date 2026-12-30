@@ -1,13 +1,11 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { isElectron } from "./env";
-import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEverythingRun";
 import { useGT, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import { startBackgroundThreadAnnouncements } from "./components/BackgroundThreadAnnouncer";
 import { startHostFreezeToasts } from "./components/HostFreezeToastCoordinator";
 import { startLegacyThreadMigrationToast } from "./components/LegacyThreadMigrationToast";
-import { startPermissionUpdateNotices } from "./components/PermissionUpdateNotice";
 import { startGuideRunNotifications } from "./components/pullRequest/guide/PullRequestGuideRunCoordinator";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommands";
@@ -33,10 +31,8 @@ function AppNotifications({ router }: { readonly router: AppRouter }) {
       startBackgroundThreadAnnouncements(appAtomRegistry, router, m),
       startHostFreezeToasts(m),
       startLegacyThreadMigrationToast(m),
-      startPermissionUpdateNotices(router, m),
       startGuideRunNotifications(appAtomRegistry, router, m),
     ];
-    if (isElectron) stop.push(startDesktopUpdateLaunchNotice(m));
     return () => {
       for (const unsubscribe of stop) unsubscribe();
     };

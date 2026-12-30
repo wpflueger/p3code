@@ -187,7 +187,7 @@ test("runner review records local releases once and stops on moved tags and fail
     classify("packages/contracts/src/server.ts").destination,
     "desktop/internal/contracts/src/server.ts",
   );
-  assert.equal(classify("apps/mobile/App.ts").area, "mobile");
+  assert.equal(classify("apps/mobile/App.ts").area, "retired");
   assert.equal(classify("packages/provider-pi/src/server.ts").decision, "Extract");
   assert.deepEqual(scan(bare, input), []);
   git("tag", "v2");
@@ -201,4 +201,77 @@ test("runner review records local releases once and stops on moved tags and fail
   assert.throws(() => scan(bare, input), /Moved or missing tag/);
   assert.throws(() => scan(bare, { ...input, url: join(root, "missing") }), /fetch/);
   assert.equal(state(), before);
+});
+
+test("desktop intake rejects restored handlers, reporters and release targets", () => {
+  const { checkContent } = require("./p3-inventory.cjs");
+  for (const file of [
+    "apps/other/src/main.ts",
+    ".repos/effect/README.md",
+    "desktop/INTERNAL/Tailscale/feature.ts",
+    "desktop/backend/src/cloud/new.ts",
+    "desktop/main/src/wsl/restore.ts",
+    "desktop/backend/src/mcp/toolkits/feedback/index.ts",
+    "desktop/backend/src/relay/new.ts",
+    "infra/runner.ts",
+    "desktop/main/src/ssh/new.ts",
+  ])
+    assert.throws(() => checkPath(file));
+  for (const source of [
+    'ipcMain.handle("remote-control", run)',
+    'router.post("/pairing-token", create)',
+    "OtlpLogger.make({})",
+    "posthog.init(token)",
+    'const fallbackProvider = "remote"',
+  ])
+    assert.throws(() => checkContent("desktop/backend/src/renamed.ts", source));
+  assert.throws(() => checkContent(".github/workflows/p3-baseline.yml", "run: npm publish"));
+  assert.throws(() =>
+    checkContent(
+      "package.json",
+      JSON.stringify({ private: true, scripts: { other: "builder --linux" } }),
+    ),
+  );
+  for (const dep of ["@clerk/react", "@t3tools/tailscale", "electron-updater"]) {
+    assert.throws(() =>
+      checkContent("package.json", JSON.stringify({ private: true, dependencies: { [dep]: "*" } })),
+    );
+  }
+  checkContent("desktop/main/src/window.ts", "window.focus()");
+});
+
+test("review binds a desktop port to its upstream range, mapped paths and both builds", () => {
+  const { classify } = require("./p3-review.cjs");
+  const { validate } = require("./p3-change.cjs");
+  const base = "a".repeat(40),
+    sha = "b".repeat(40);
+  const change = {
+    base,
+    sha,
+    files: ["apps/server/src/server.ts", "apps/mobile/App.ts"].map(classify),
+  };
+  const record = {
+    base,
+    sha,
+    dependencies: [],
+    licenses: "unchanged",
+    lockfile: "unchanged",
+    native: "unchanged",
+    migrations: "none",
+    macOS: "fixture/mac",
+    windows: "fixture/win",
+    files: change.files.map((x) => ({ ...x, reason: "fixture" })),
+  };
+  validate(change, record);
+  assert.throws(() => validate(change, { ...record, windows: "" }));
+  assert.throws(() => validate(change, { ...record, files: record.files.slice(1) }));
+  assert.throws(() =>
+    validate(change, {
+      ...record,
+      files: [
+        record.files[0],
+        { ...record.files[1], disposition: "adapt", destination: "desktop/main/extra.ts" },
+      ],
+    }),
+  );
 });

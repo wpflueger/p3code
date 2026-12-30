@@ -9,8 +9,6 @@ import { Profiler } from "react";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";
-import { isMacPlatform } from "../../lib/utils";
-import { linkedThreadSurface } from "../../linkedThreadSurface";
 import { selectThreadRightPanelState, useRightPanelStore } from "../../rightPanelStore";
 import { MarkdownThreadLink } from "./MarkdownThreadLink";
 
@@ -246,8 +244,8 @@ it("resolves an unloaded thread with its icon and the correct destination", asyn
     .toBeVisible();
 });
 
-it.for([{ name: "a machine only this environment links to", linkedId: "linked-vm" }])(
-  "opens a thread on $name as a read through the link",
+it.for([{ name: "an unavailable machine", linkedId: "linked-vm" }])(
+  "does not open a thread on $name as a read through the link",
   async ({ linkedId }) => {
     const { registry } = setup();
     using _registry = { [Symbol.dispose]: () => registry.dispose() };
@@ -269,28 +267,10 @@ it.for([{ name: "a machine only this environment links to", linkedId: "linked-vm
         />
       </RegistryContext>,
     );
-    const chip = screen.getByRole("button", { name: "Thread, Thread on fs-17" });
-    await chip.click();
-    const surface = linkedThreadSurface({
-      viaEnvironmentId: environmentId,
-      ...link,
-      label: "fs-17",
-      title: null,
-    });
-    expect(panel()).toMatchObject({
-      isOpen: true,
-      activeSurfaceId: surface.id,
-      surfaces: [surface],
-    });
-    await chip.click();
-    expect(panel().surfaces).toHaveLength(1);
-    expect(screen.router?.state.location.pathname).toBe("/");
-    // The modifier reads it on the main screen instead, through the same environment.
-    await chip.click({ modifiers: [isMacPlatform(navigator.platform) ? "Meta" : "Control"] });
-    await vi.waitFor(() =>
-      expect(screen.router?.state.location.pathname).toBe(`/linked/environment/${linkedId}/there`),
-    );
-    expect(panel().surfaces).toHaveLength(1);
+    await expect
+      .element(screen.getByText("Thread on another machine", { exact: true }))
+      .toBeVisible();
+    expect(panel().isOpen).toBe(false);
   },
 );
 
@@ -338,8 +318,7 @@ it("skips re-renders on unrelated environment changes while tracking its target 
     </RegistryContext>,
   );
 
-  // Saved but disconnected, with a peer link: starts as a read-only linked button.
-  await expect.element(screen.getByRole("button", { name: "Thread, Saved thread" })).toBeVisible();
+  await expect.element(screen.getByRole("link", { name: "Thread, Saved thread" })).toBeVisible();
   renders = 0;
 
   // An unrelated environment is added, then connects.
@@ -378,7 +357,6 @@ it("skips re-renders on unrelated environment changes while tracking its target 
   });
   expect(renders).toBe(0);
 
-  // Target environment connects: switches from linked read button to direct thread link.
   await act(() => {
     registry.set(
       state.phasesAtom!,
@@ -390,7 +368,7 @@ it("skips re-renders on unrelated environment changes while tracking its target 
     );
   });
   await expect.element(screen.getByRole("link", { name: "Thread, Saved thread" })).toBeVisible();
-  expect(renders).toBeGreaterThan(0);
+  expect(renders).toBe(0);
 });
 
 it("becomes unreachable when its target environment is removed", async () => {

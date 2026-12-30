@@ -8,10 +8,9 @@ import {
 } from "@t3tools/client-runtime/state/threads";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
-import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
-
 import ChatView from "./ChatView";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
@@ -20,8 +19,7 @@ import {
   HiddenThreadContext,
   useDeferredBackgroundInert,
 } from "./chat/backgroundThread";
-import { Button } from "./ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { isElectron } from "../env";
@@ -39,7 +37,6 @@ import {
   type ThreadRouteRenderState,
   type ThreadRouteTarget,
 } from "../threadRoutes";
-
 /**
  * Keeps the family of an open thread the shell leaves out (an older settled thread) in the shell
  * rows until the route leaves it, so every reader of its shell row finds it.
@@ -57,7 +54,6 @@ export function useOpenThreadFamily(threadRef: ScopedThreadRef | null, missing: 
     return threadFamilies.mount(appAtomRegistry, ref.environmentId, ref.threadId);
   }, [mountedKey]);
 }
-
 /**
  * The load error of an unloaded thread, or null. Each retry clears the error while it runs, so
  * the failure stays until a retry succeeds or the thread changes.
@@ -80,7 +76,6 @@ export function useThreadLoadFailure(
   if (next !== last) setLast(next);
   return next?.error ?? null;
 }
-
 /**
  * Unkeyed so navigating between server threads reuses one ChatView. Rendered by the `_chat`
  * layout, since an element only survives a route swap when the same parent renders it. Draft
@@ -184,7 +179,6 @@ export function ThreadRouteView({
     renderState,
     unlistedThreadDetail.error,
   );
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
   useEffect(() => {
     if (target.kind !== "server" || !bootstrapComplete) {
@@ -199,7 +193,6 @@ export function ThreadRouteView({
       }
     }
   }, [background, bootstrapComplete, navigate, navigating, renderState, target]);
-
   let view: React.ReactNode = null;
   let redirect: React.ReactNode = null;
   if (target.kind === "draft") {
@@ -280,7 +273,6 @@ export function ThreadRouteView({
       />
     );
   }
-
   return (
     <SidebarInset
       className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
@@ -293,7 +285,6 @@ export function ThreadRouteView({
     </SidebarInset>
   );
 }
-
 function ThreadLoadFailedState({ error }: { error: ThreadSyncError }) {
   const messages = useMessages();
   return (
@@ -307,7 +298,6 @@ function ThreadLoadFailedState({ error }: { error: ThreadSyncError }) {
     </Empty>
   );
 }
-
 function UnreachableEnvironmentState() {
   return (
     <Empty className="flex-1">
@@ -319,11 +309,6 @@ function UnreachableEnvironmentState() {
           <T>This thread is on an environment this app is not connected to.</T>
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        <Button render={<Link to="/settings/connections" />} size="sm">
-          <T>Open Environments</T>
-        </Button>
-      </EmptyContent>
     </Empty>
   );
 }

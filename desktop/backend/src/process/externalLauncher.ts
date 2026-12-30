@@ -34,7 +34,6 @@ import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import { SERVICE_UNIT_ENV } from "../cloud/serviceProtocol.ts";
 import { makeStaleWhileRevalidate } from "../environment/staleWhileRevalidate.ts";
 import * as WindowsShellOpen from "./windowsShellOpen.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
@@ -1246,7 +1245,7 @@ const resolveServiceScopeLaunch = Effect.fn("externalLauncher.resolveServiceScop
     const env = yield* HostProcess.Environment;
     if (
       (yield* HostProcess.Platform) !== "linux" ||
-      !env[SERVICE_UNIT_ENV]?.trim() ||
+      !env.T3_BOOT_SERVICE_UNIT?.trim() ||
       !env.XDG_RUNTIME_DIR ||
       // systemd-run would hide a missing command's spawn error, which callers report or fall back on.
       !(yield* isCommandAvailable(launch.command, { env })) ||

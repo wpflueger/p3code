@@ -111,34 +111,6 @@ function parseTargetUrl(input: {
   }
 }
 
-function normalizeBaseUrl(
-  rawValue: string,
-  source: PrimaryEnvironmentTargetSource,
-  urlKind: PrimaryEnvironmentUrlKind,
-): string {
-  return parseTargetUrl({
-    rawValue,
-    baseUrl: window.location.origin,
-    source,
-    urlKind,
-  }).toString();
-}
-
-function swapBaseUrlProtocol(
-  rawValue: string,
-  nextProtocol: "http:" | "https:" | "ws:" | "wss:",
-  urlKind: PrimaryEnvironmentUrlKind,
-): string {
-  const url = parseTargetUrl({
-    rawValue,
-    baseUrl: window.location.origin,
-    source: "configured",
-    urlKind,
-  });
-  url.protocol = nextProtocol;
-  return url.toString();
-}
-
 function normalizeHostname(hostname: string): string {
   return hostname
     .trim()
@@ -148,101 +120,6 @@ function normalizeHostname(hostname: string): string {
 
 export function isLoopbackHostname(hostname: string): boolean {
   return LOOPBACK_HOSTNAMES.has(normalizeHostname(hostname));
-}
-
-function resolveHttpRequestBaseUrl(primaryTarget: PrimaryEnvironmentTarget): string {
-  const httpBaseUrl = primaryTarget.target.httpBaseUrl;
-  const configuredDevServerUrl = import.meta.env.VITE_DEV_SERVER_URL?.trim();
-  if (!configuredDevServerUrl) {
-    return httpBaseUrl;
-  }
-
-  const currentUrl = parseTargetUrl({
-    rawValue: window.location.href,
-    source: "window-origin",
-    urlKind: "window-location-url",
-  });
-  const targetUrl = parseTargetUrl({
-    rawValue: httpBaseUrl,
-    source: primaryTarget.source,
-    urlKind: "http-base-url",
-  });
-  const devServerUrl = parseTargetUrl({
-    rawValue: configuredDevServerUrl,
-    baseUrl: currentUrl.origin,
-    source: "configured",
-    urlKind: "development-server-url",
-  });
-
-  const isCurrentOriginDevServer =
-    (currentUrl.protocol === "http:" || currentUrl.protocol === "https:") &&
-    currentUrl.origin === devServerUrl.origin;
-
-  if (
-    !isCurrentOriginDevServer ||
-    currentUrl.origin === targetUrl.origin ||
-    !isLoopbackHostname(currentUrl.hostname) ||
-    !isLoopbackHostname(targetUrl.hostname)
-  ) {
-    return httpBaseUrl;
-  }
-
-  return currentUrl.origin;
-}
-
-function resolveConfiguredPrimaryTarget(): PrimaryEnvironmentTarget | null {
-  const configuredHttpBaseUrl = import.meta.env.VITE_HTTP_URL?.trim() || undefined;
-  const configuredWsBaseUrl = import.meta.env.VITE_WS_URL?.trim() || undefined;
-
-  if (!configuredHttpBaseUrl && !configuredWsBaseUrl) {
-    return null;
-  }
-
-  // Match URL scheme case-folding so uppercase WSS cannot downgrade to plaintext.
-  const resolvedHttpBaseUrl =
-    configuredHttpBaseUrl ??
-    (configuredWsBaseUrl?.toLowerCase().startsWith("wss:")
-      ? swapBaseUrlProtocol(configuredWsBaseUrl, "https:", "websocket-base-url")
-      : swapBaseUrlProtocol(configuredWsBaseUrl!, "http:", "websocket-base-url"));
-  const resolvedWsBaseUrl =
-    configuredWsBaseUrl ??
-    (configuredHttpBaseUrl?.toLowerCase().startsWith("https:")
-      ? swapBaseUrlProtocol(configuredHttpBaseUrl, "wss:", "http-base-url")
-      : swapBaseUrlProtocol(configuredHttpBaseUrl!, "ws:", "http-base-url"));
-
-  return {
-    source: "configured",
-    target: {
-      httpBaseUrl: normalizeBaseUrl(resolvedHttpBaseUrl, "configured", "http-base-url"),
-      wsBaseUrl: normalizeBaseUrl(resolvedWsBaseUrl, "configured", "websocket-base-url"),
-    },
-  };
-}
-
-function resolveWindowOriginPrimaryTarget(): PrimaryEnvironmentTarget {
-  const url = parseTargetUrl({
-    rawValue: window.location.origin,
-    source: "window-origin",
-    urlKind: "http-base-url",
-  });
-  const httpBaseUrl = url.toString();
-  if (url.protocol === "http:") {
-    url.protocol = "ws:";
-  } else if (url.protocol === "https:") {
-    url.protocol = "wss:";
-  } else {
-    throw new PrimaryEnvironmentProtocolUnsupportedError({
-      source: "window-origin",
-      protocol: url.protocol,
-    });
-  }
-  return {
-    source: "window-origin",
-    target: {
-      httpBaseUrl,
-      wsBaseUrl: url.toString(),
-    },
-  };
 }
 
 function resolveDesktopPrimaryTarget(
@@ -261,21 +138,27 @@ function resolveDesktopPrimaryTarget(
     });
   }
 
-  return {
-    source: "desktop-managed",
-    target: {
-      httpBaseUrl: normalizeBaseUrl(
-        desktopBootstrap.httpBaseUrl,
-        "desktop-managed",
-        "http-base-url",
-      ),
-      wsBaseUrl: normalizeBaseUrl(
-        desktopBootstrap.wsBaseUrl,
-        "desktop-managed",
-        "websocket-base-url",
-      ),
-    },
-  };
+  const http = new URL(desktopBootstrap.httpBaseUrl);
+  const ws = new URL(desktopBootstrap.wsBaseUrl);
+  if (
+    desktopBootstrap.id !== PRIMARY_LOCAL_ENVIRONMENT_ID ||
+    http.protocol !== "http:" ||
+    ws.protocol !== "ws:" ||
+    !http.port ||
+    http.port !== ws.port ||
+    [http, ws].some(
+      (url) =>
+        url.hostname !== "127.0.0.1" ||
+        url.username ||
+        url.password ||
+        url.pathname !== "/" ||
+        url.search ||
+        url.hash,
+    )
+  ) {
+    throw new Error("P3 requires matching loopback desktop endpoints.");
+  }
+  return { source: "desktop-managed", target: { httpBaseUrl: http.href, wsBaseUrl: ws.href } };
 }
 
 export function resolvePrimaryEnvironmentHttpUrl(
@@ -288,7 +171,7 @@ export function resolvePrimaryEnvironmentHttpUrl(
   }
 
   const url = parseTargetUrl({
-    rawValue: resolveHttpRequestBaseUrl(primaryTarget),
+    rawValue: primaryTarget.target.httpBaseUrl,
     source: primaryTarget.source,
     urlKind: "http-base-url",
   });
@@ -299,16 +182,12 @@ export function resolvePrimaryEnvironmentHttpUrl(
   return url.toString();
 }
 
-/** Null only for desktop with its local environment disabled; other hosts fall back to page origin. */
+/** Only Electron can supply a P3 endpoint. */
 export function readPrimaryEnvironmentTarget(
   desktopBootstrap?: DesktopEnvironmentBootstrap | null,
 ): PrimaryEnvironmentTarget | null {
   if (isLocalEnvironmentDisabled()) {
     return null;
   }
-  return (
-    resolveDesktopPrimaryTarget(desktopBootstrap) ??
-    resolveConfiguredPrimaryTarget() ??
-    resolveWindowOriginPrimaryTarget()
-  );
+  return resolveDesktopPrimaryTarget(desktopBootstrap);
 }

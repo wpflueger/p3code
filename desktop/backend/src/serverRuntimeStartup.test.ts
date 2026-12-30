@@ -16,7 +16,6 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 import * as DateTime from "effect/DateTime";
-import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -30,7 +29,6 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
-import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as ProviderTurnStartServiceTestkit from "../testkit/ProviderTurnStartFixtures.ts";
@@ -39,12 +37,7 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "./background/HostPowerMonitor.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
-import * as EnvironmentKeys from "./cloud/environmentKeys.ts";
-import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
-import { SERVICE_LAUNCHER_PROTOCOL } from "./cloud/serviceProtocol.ts";
 import * as ServerConfig from "./config.ts";
-import * as DeviceService from "./device/DeviceService.ts";
-import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -73,13 +66,11 @@ import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ProviderInstallationGate from "./provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
-import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import { ServerActivation } from "./serverActivation.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
-import { layerTestAnalytics } from "../testkit/AnalyticsFixtures.ts";
 import * as TextGeneration from "./textGeneration/TextGeneration.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "./vcs/VcsDriverRegistry.ts";
@@ -199,7 +190,6 @@ const layerStartupDependencies = (options: {
     base: ProjectService.ProjectService["Service"],
   ) => Effect.Effect<ProjectService.ProjectService["Service"]>;
   readonly launchThread?: ThreadLaunch.ThreadLaunchService["Service"]["launch"];
-  readonly launcherClient?: ServiceLauncherClient.ServiceLauncherClient["Service"];
   readonly providers?: ReadonlyArray<ServerProvider>;
 }) => {
   const layerDatabase = Sqlite.layerMemory;
@@ -207,9 +197,9 @@ const layerStartupDependencies = (options: {
     ServerConfig.ServerConfig,
     Effect.map(ServerConfig.ServerConfig, (config) => ({
       ...config,
-      mode: "web" as const,
+      mode: "desktop" as const,
       cwd: options.cwd,
-      host: "localhost",
+      host: "127.0.0.1",
       port: 3773,
       noBrowser: true,
       startupPresentation: "browser" as const,
@@ -389,24 +379,6 @@ const layerStartupDependencies = (options: {
       Layer.provide(Layer.effect(HostPowerMonitor.HostPowerMonitor, HostPowerMonitor.make())),
       Layer.provide(layerCoreBase),
     ),
-    Layer.effect(DeviceService.DeviceService, DeviceService.makeWithHosts(new Map())).pipe(
-      Layer.provide(layerCoreBase),
-    ),
-    Layer.succeed(
-      DirectEndpoints.DirectEndpoints,
-      DirectEndpoints.DirectEndpoints.of({
-        subscribeChanges: Effect.succeed(Stream.empty),
-        resolve: () => Effect.succeed([]),
-        resolveAvailable: () => Effect.succeed([]),
-      }),
-    ),
-    AgentAwarenessRelay.layer.pipe(
-      Layer.provide(EnvironmentKeys.layer),
-      Layer.provide(layerProjectService),
-      Layer.provide(layerServerEnvironment),
-      Layer.provide(layerAuth),
-      Layer.provide(layerCoreBase),
-    ),
     Layer.succeed(
       ThreadLaunch.ThreadLaunchService,
       ThreadLaunch.ThreadLaunchService.of({
@@ -433,17 +405,6 @@ const layerStartupDependencies = (options: {
         prepareRun: () => Effect.void,
       }),
     ),
-    Layer.succeed(
-      ServiceLauncherClient.ServiceLauncherClient,
-      options.launcherClient ??
-        ServiceLauncherClient.ServiceLauncherClient.of({
-          managed: false,
-          protocol: undefined,
-          requestUpdate: () => Effect.succeed("unused"),
-          prepareTrial: () => Effect.undefined,
-        }),
-    ),
-    layerTestAnalytics,
     ExternalLauncher.layer.pipe(Layer.provide(layerCoreBase)),
     Layer.succeed(
       HttpServer.HttpServer,
@@ -617,80 +578,6 @@ it.effect("starts the bootstrap thread on a visible model when the default is hi
       Effect.provideService(ServerActivation, Effect.never),
     );
     assert.deepEqual(launched, [{ instanceId, model: "shown" }]);
-  }).pipe(Effect.provide(NodeServices.layer)),
-);
-
-it.effect("parks automatic pull until activation without delaying command readiness", () =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-auto-pull-project-" });
-    const activation = yield* Deferred.make<void>();
-    const prepared = yield* Deferred.make<void>();
-    const commitTrial = yield* Deferred.make<void>();
-    const statusCalled = yield* Deferred.make<{
-      readonly root: string;
-      readonly activatedWhenCalled: boolean;
-    }>();
-    const statusInterrupted = yield* Deferred.make<void>();
-    const projectId = ProjectId.make("auto-pull-project");
-
-    const dependencies = layerStartupDependencies({
-      cwd,
-      config: { mode: "desktop" },
-      settings: { defaultAutoPull: true },
-      git: {
-        statusDetailsRemote: (root) =>
-          Effect.gen(function* () {
-            const activatedWhenCalled = yield* Deferred.isDone(activation);
-            yield* Deferred.succeed(statusCalled, { root, activatedWhenCalled });
-            return yield* Effect.never;
-          }).pipe(Effect.onInterrupt(() => Deferred.succeed(statusInterrupted, undefined))),
-      },
-      wrapProjectService: (base) =>
-        base
-          .create({
-            commandId: CommandId.make("seed-auto-pull-project"),
-            projectId,
-            title: "Auto pull project",
-            workspaceRoot: cwd,
-          })
-          .pipe(Effect.orDie, Effect.as(base)),
-      launcherClient: ServiceLauncherClient.ServiceLauncherClient.of({
-        managed: true,
-        protocol: SERVICE_LAUNCHER_PROTOCOL,
-        requestUpdate: () => Effect.succeed("unused"),
-        prepareTrial: () =>
-          Deferred.succeed(prepared, undefined).pipe(
-            Effect.andThen(Deferred.await(commitTrial)),
-            Effect.as(undefined),
-          ),
-      }),
-    });
-
-    yield* Effect.gen(function* () {
-      const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
-      yield* startup.markHttpListening;
-
-      yield* Effect.raceFirst(Deferred.await(prepared), Deferred.await(statusCalled));
-      assert.isFalse(yield* Deferred.isDone(activation));
-      assert.isFalse(yield* Deferred.isDone(statusCalled));
-      assert.isTrue(yield* Deferred.isDone(prepared));
-
-      yield* Deferred.succeed(commitTrial, undefined);
-      yield* Deferred.await(activation);
-      const call = yield* Deferred.await(statusCalled);
-      assert.strictEqual(call.root, cwd);
-      assert.isTrue(call.activatedWhenCalled);
-      yield* startup.awaitCommandReady;
-    }).pipe(
-      Effect.provide(
-        ServerRuntimeStartup.layerWithOptions({
-          activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
-        }).pipe(Layer.provide(dependencies)),
-      ),
-      Effect.provideService(ServerActivation, Deferred.await(activation)),
-    );
-    assert.isTrue(yield* Deferred.isDone(statusInterrupted));
   }).pipe(Effect.provide(NodeServices.layer)),
 );
 

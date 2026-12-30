@@ -26,9 +26,7 @@ const CREASE = 0.004;
 const BEVEL = 0.008;
 const PIVOT_Z = DEPTH / 2 + 0.005;
 const SPINE_RADIUS = PIVOT_Z + DEPTH / 2 - 0.002;
-export const DEFAULT_FOLD_INNER_ASPECT = 2076 / 2152;
-export const isFoldInnerAspect = (aspect: number) =>
-  Number.isFinite(aspect) && aspect > 0.75 && aspect < 1.5;
+const DEFAULT_FOLD_INNER_ASPECT = 2076 / 2152;
 
 function panelPath(
   halfWidth: number,

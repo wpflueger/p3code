@@ -1,7 +1,6 @@
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
-
 import { SnapShotSource } from "./chatAttachment.ts";
 import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { BrowserProfileId } from "./browserProfile.ts";
@@ -10,18 +9,14 @@ import type {
   BrowserImportSource,
   BrowserImportSourceId,
 } from "./browserImport.ts";
-import { AuthAccessTokenResult, AuthSessionState } from "./auth.ts";
 import { AdvertisedEndpoint } from "./remoteAccess.ts";
-import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { type ClientSettings, type QuitConfirmationMode, SnapShotShortcut } from "./settings.ts";
 import type { EditorId } from "./editor.ts";
 import { KeybindingShortcut, type PreviewForwardedShortcut } from "./keybindings.ts";
-
 import type {
   DesktopAppActivationRequest,
   DesktopAppActivationResponse,
 } from "./desktopAppActivation.ts";
-
 export interface ContextMenuItem<T extends string = string> {
   id: T;
   label: string;
@@ -36,14 +31,11 @@ export interface ContextMenuItem<T extends string = string> {
   checked?: boolean;
   children?: readonly ContextMenuItem<T>[];
 }
-
 export type QuitShortcutHintEvent =
   | { readonly state: "down"; readonly mode: Exclude<QuitConfirmationMode, "direct"> }
   | { readonly state: "up" };
-
 /** A menu opened from the keyboard focuses its first item, which moves a screen reader into it. */
 export type ContextMenuSource = "mouse" | "keyboard";
-
 export type DesktopUpdateStatus =
   | "disabled"
   | "idle"
@@ -54,12 +46,10 @@ export type DesktopUpdateStatus =
   | "downloading"
   | "downloaded"
   | "error";
-
 export type DesktopRuntimeArch = "arm64" | "x64" | "other";
 export type DesktopTheme = "light" | "dark" | "system";
 export type DesktopUpdateChannel = "latest" | "nightly";
 export type DesktopAppStageLabel = "Alpha" | "Beta" | "Dev" | "Nightly";
-
 export const DesktopUpdateStatusSchema = Schema.Literals([
   "disabled",
   "idle",
@@ -75,22 +65,18 @@ export const DesktopRuntimeArchSchema = Schema.Literals(["arm64", "x64", "other"
 export const DesktopThemeSchema = Schema.Literals(["light", "dark", "system"]);
 export const DesktopUpdateChannelSchema = Schema.Literals(["latest", "nightly"]);
 export const DesktopAppStageLabelSchema = Schema.Literals(["Alpha", "Beta", "Dev", "Nightly"]);
-
 export interface DesktopAppBranding {
   baseName: string;
   stageLabel: DesktopAppStageLabel;
   displayName: string;
 }
-
 export const DesktopAppBrandingSchema = Schema.Struct({
   baseName: Schema.String,
   stageLabel: DesktopAppStageLabelSchema,
   displayName: Schema.String,
 });
-
 export const DesktopSnapShotMode = Schema.Literals(["direct", "portal", "unavailable"]);
 export type DesktopSnapShotMode = typeof DesktopSnapShotMode.Type;
-
 export const DesktopCaptureExtensionState = Schema.Struct({
   status: Schema.Literals([
     "not-installed",
@@ -105,14 +91,12 @@ export const DesktopCaptureExtensionState = Schema.Struct({
   message: Schema.String,
 });
 export type DesktopCaptureExtensionState = typeof DesktopCaptureExtensionState.Type;
-
 export const DesktopCaptureHelperState = Schema.Struct({
   status: Schema.Literals(["not-installed", "update-required", "ready", "error"]),
   message: Schema.String,
   feedbackAvailable: Schema.optional(Schema.Boolean),
 });
 export type DesktopCaptureHelperState = typeof DesktopCaptureHelperState.Type;
-
 export const DesktopSnapShotSetupAction = Schema.Literals([
   "install-extension",
   "enable-extension",
@@ -127,14 +111,12 @@ export const DesktopSnapShotSetupAction = Schema.Literals([
   "retry-shortcut",
 ]);
 export type DesktopSnapShotSetupAction = typeof DesktopSnapShotSetupAction.Type;
-
 export const DesktopCaptureConfigRequest = Schema.Struct({
   operation: Schema.Literals(["install", "remove"]),
   chooseFile: Schema.Boolean,
   shortcut: Schema.optional(Schema.String.check(Schema.isMaxLength(80))),
 });
 export type DesktopCaptureConfigRequest = typeof DesktopCaptureConfigRequest.Type;
-
 export const DesktopCaptureConfigPreview = Schema.Struct({
   id: Schema.String,
   path: Schema.String,
@@ -145,13 +127,11 @@ export const DesktopCaptureConfigPreview = Schema.Struct({
   operation: Schema.Literals(["install", "remove"]),
 });
 export type DesktopCaptureConfigPreview = typeof DesktopCaptureConfigPreview.Type;
-
 export const DesktopCaptureConfigApplied = Schema.Struct({
   backupPath: Schema.NullOr(Schema.String),
   warning: Schema.NullOr(Schema.String),
 });
 export type DesktopCaptureConfigApplied = typeof DesktopCaptureConfigApplied.Type;
-
 export const DesktopSnapShotState = Schema.Struct({
   mode: DesktopSnapShotMode,
   windows: Schema.optional(Schema.Boolean),
@@ -179,19 +159,16 @@ export const DesktopSnapShotState = Schema.Struct({
   message: Schema.NullOr(Schema.String),
 });
 export type DesktopSnapShotState = typeof DesktopSnapShotState.Type;
-
 export const DesktopSnapShotShortcutAvailability = Schema.Struct({
   available: Schema.Boolean,
   message: Schema.NullOr(Schema.String),
 });
 export type DesktopSnapShotShortcutAvailability = typeof DesktopSnapShotShortcutAvailability.Type;
-
 export const DesktopSnapShotId = TrimmedNonEmptyString.check(
   Schema.isMaxLength(64),
   Schema.isPattern(/^[a-f0-9-]+$/i),
 );
 export type DesktopSnapShotId = typeof DesktopSnapShotId.Type;
-
 /** `id` is absent for failures before a capture exists. */
 export const DesktopSnapShotEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("requested"), id: DesktopSnapShotId }),
@@ -201,7 +178,6 @@ export const DesktopSnapShotEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("shortcut-changed") }),
 ]);
 export type DesktopSnapShotEvent = typeof DesktopSnapShotEvent.Type;
-
 export const DesktopPendingSnapShot = Schema.Struct({
   id: DesktopSnapShotId,
   name: Schema.String,
@@ -210,13 +186,11 @@ export const DesktopPendingSnapShot = Schema.Struct({
   source: SnapShotSource,
 });
 export type DesktopPendingSnapShot = typeof DesktopPendingSnapShot.Type;
-
 export const DesktopSnapShot = Schema.Struct({
   ...DesktopPendingSnapShot.fields,
   dataUrl: Schema.String,
 });
 export type DesktopSnapShot = typeof DesktopSnapShot.Type;
-
 export const DesktopSnapShotAnimationDestination = Schema.Struct({
   id: DesktopSnapShotId,
   viewportFrame: Schema.Struct({
@@ -238,13 +212,11 @@ export const DesktopSnapShotAnimationDestination = Schema.Struct({
   ),
 });
 export type DesktopSnapShotAnimationDestination = typeof DesktopSnapShotAnimationDestination.Type;
-
 export interface DesktopRuntimeInfo {
   hostArch: DesktopRuntimeArch;
   appArch: DesktopRuntimeArch;
   runningUnderArm64Translation: boolean;
 }
-
 export interface DesktopUpdateState {
   /** In-app installation is enabled. Only status "disabled" rules out release checks too. */
   enabled: boolean;
@@ -269,7 +241,6 @@ export interface DesktopUpdateState {
   /** The check failed only because this build's track differs from the saved `channel`. */
   trackMismatch?: { readonly buildChannel: DesktopUpdateChannel };
 }
-
 export interface DesktopUpdateReleaseNote {
   version: string;
   items: ReadonlyArray<string>;
@@ -282,7 +253,6 @@ export interface DesktopUpdateReleaseNote {
   stats?: string;
   footer?: string;
 }
-
 export const DesktopUpdateReleaseNoteSchema = Schema.Struct({
   version: Schema.String,
   items: Schema.Array(Schema.String),
@@ -292,7 +262,6 @@ export const DesktopUpdateReleaseNoteSchema = Schema.Struct({
   stats: Schema.optionalKey(Schema.String),
   footer: Schema.optionalKey(Schema.String),
 });
-
 export const DesktopUpdateStateSchema = Schema.Struct({
   enabled: Schema.Boolean,
   status: DesktopUpdateStatusSchema,
@@ -314,7 +283,6 @@ export const DesktopUpdateStateSchema = Schema.Struct({
   channelBlockedByPolicy: Schema.optionalKey(Schema.Literal(true)),
   trackMismatch: Schema.optionalKey(Schema.Struct({ buildChannel: DesktopUpdateChannelSchema })),
 });
-
 export const DesktopCliCommandStateSchema = Schema.Struct({
   supported: Schema.Boolean,
   installedPath: Schema.NullOr(Schema.String),
@@ -328,31 +296,25 @@ export const DesktopCliCommandStateSchema = Schema.Struct({
   wslDistro: Schema.optionalKey(Schema.String),
 });
 export type DesktopCliCommandState = typeof DesktopCliCommandStateSchema.Type;
-
 export interface DesktopUpdateActionResult {
   accepted: boolean;
   completed: boolean;
   state: DesktopUpdateState;
 }
-
 export const DesktopUpdateActionResultSchema = Schema.Struct({
   accepted: Schema.Boolean,
   completed: Schema.Boolean,
   state: DesktopUpdateStateSchema,
 });
-
 export interface DesktopUpdateCheckResult {
   checked: boolean;
   state: DesktopUpdateState;
 }
-
 export const DesktopUpdateCheckResultSchema = Schema.Struct({
   checked: Schema.Boolean,
   state: DesktopUpdateStateSchema,
 });
-
 export const PRIMARY_LOCAL_ENVIRONMENT_ID = "primary";
-
 export interface DesktopEnvironmentBootstrap {
   // Stable backend identity used to reopen routed projects.
   id: string;
@@ -363,7 +325,6 @@ export interface DesktopEnvironmentBootstrap {
   wsBaseUrl: string | null;
   bootstrapToken?: string;
 }
-
 export const DesktopEnvironmentBootstrapSchema = Schema.Struct({
   id: Schema.String,
   label: Schema.String,
@@ -372,7 +333,6 @@ export const DesktopEnvironmentBootstrapSchema = Schema.Struct({
   wsBaseUrl: Schema.NullOr(Schema.String),
   bootstrapToken: Schema.optionalKey(Schema.String),
 });
-
 export const DesktopSshEnvironmentTargetSchema = Schema.Struct({
   alias: Schema.String,
   hostname: Schema.String,
@@ -380,14 +340,11 @@ export const DesktopSshEnvironmentTargetSchema = Schema.Struct({
   port: Schema.NullOr(Schema.Number),
 });
 export type DesktopSshEnvironmentTarget = typeof DesktopSshEnvironmentTargetSchema.Type;
-
 export type DesktopSshHostSource = "ssh-config" | "known-hosts";
 export const DesktopSshHostSourceSchema = Schema.Literals(["ssh-config", "known-hosts"]);
-
 export interface DesktopDiscoveredSshHost extends DesktopSshEnvironmentTarget {
   source: DesktopSshHostSource;
 }
-
 export const DesktopDiscoveredSshHostSchema = Schema.Struct({
   alias: Schema.String,
   hostname: Schema.String,
@@ -395,7 +352,6 @@ export const DesktopDiscoveredSshHostSchema = Schema.Struct({
   port: Schema.NullOr(Schema.Number),
   source: DesktopSshHostSourceSchema,
 });
-
 export interface DesktopSshEnvironmentBootstrap {
   target: DesktopSshEnvironmentTarget;
   httpBaseUrl: string;
@@ -406,7 +362,6 @@ export interface DesktopSshEnvironmentBootstrap {
   remotePort?: number;
   remoteServerKind?: "external" | "managed";
 }
-
 export const DesktopSshEnvironmentBootstrapSchema = Schema.Struct({
   target: DesktopSshEnvironmentTargetSchema,
   httpBaseUrl: Schema.String,
@@ -416,7 +371,6 @@ export const DesktopSshEnvironmentBootstrapSchema = Schema.Struct({
   remotePort: Schema.optionalKey(Schema.Number),
   remoteServerKind: Schema.optionalKey(Schema.Literals(["external", "managed"])),
 });
-
 export interface DesktopSshPasswordPromptRequest {
   requestId: string;
   destination: string;
@@ -424,51 +378,40 @@ export interface DesktopSshPasswordPromptRequest {
   prompt: string;
   expiresAt: string;
 }
-
-export const DesktopSshPasswordPromptCancelledType = "ssh-password-prompt-cancelled" as const;
-
+const DesktopSshPasswordPromptCancelledType = "ssh-password-prompt-cancelled" as const;
 export const DesktopSshPasswordPromptCancelledResultSchema = Schema.Struct({
   type: Schema.Literal(DesktopSshPasswordPromptCancelledType),
   message: Schema.String,
 });
-
 export const DesktopSshEnvironmentEnsureOptionsSchema = Schema.Struct({
   issuePairingToken: Schema.optionalKey(Schema.Boolean),
   claimTunnel: Schema.optionalKey(Schema.Boolean),
 });
-
 export type DesktopSshEnvironmentEnsureOptions =
   typeof DesktopSshEnvironmentEnsureOptionsSchema.Type;
-
 export const DesktopSshEnvironmentEnsureInputSchema = Schema.Struct({
   target: DesktopSshEnvironmentTargetSchema,
   options: Schema.optionalKey(DesktopSshEnvironmentEnsureOptionsSchema),
 });
-
 export const DesktopSshEnvironmentEnsureResultSchema = Schema.Union([
   DesktopSshEnvironmentBootstrapSchema,
   DesktopSshPasswordPromptCancelledResultSchema,
 ]);
-
 export const DesktopSshHttpBaseUrlInputSchema = Schema.Struct({
   httpBaseUrl: Schema.String,
 });
-
 export const DesktopSshBearerRequestInputSchema = Schema.Struct({
   httpBaseUrl: Schema.String,
   bearerToken: Schema.String,
 });
-
 export const DesktopSshBearerBootstrapInputSchema = Schema.Struct({
   httpBaseUrl: Schema.String,
   credential: Schema.String,
 });
-
 export const DesktopSshPasswordPromptResolutionInputSchema = Schema.Struct({
   requestId: Schema.String,
   password: Schema.NullOr(Schema.String),
 });
-
 export const PersistedSavedEnvironmentRecordSchema = Schema.Struct({
   environmentId: EnvironmentId,
   label: Schema.String,
@@ -484,14 +427,11 @@ export const PersistedSavedEnvironmentRecordSchema = Schema.Struct({
   ),
 });
 export type PersistedSavedEnvironmentRecord = typeof PersistedSavedEnvironmentRecordSchema.Type;
-
 export type DesktopServerExposureMode = "local-only" | "network-accessible";
-
 export const DesktopServerExposureModeSchema = Schema.Literals([
   "local-only",
   "network-accessible",
 ]);
-
 export interface DesktopServerExposureState {
   mode: DesktopServerExposureMode;
   endpointUrl: string | null;
@@ -499,7 +439,6 @@ export interface DesktopServerExposureState {
   tailscaleServeEnabled: boolean;
   tailscaleServePort: number;
 }
-
 export const DesktopServerExposureStateSchema = Schema.Struct({
   mode: DesktopServerExposureModeSchema,
   endpointUrl: Schema.NullOr(Schema.String),
@@ -507,42 +446,35 @@ export const DesktopServerExposureStateSchema = Schema.Struct({
   tailscaleServeEnabled: Schema.Boolean,
   tailscaleServePort: Schema.Number,
 });
-
 export interface PickFolderOptions {
   initialPath?: string | null;
   targetEnvironmentId?: string;
 }
-
 export const PickFolderOptionsSchema = Schema.Struct({
   initialPath: Schema.optionalKey(Schema.NullOr(Schema.String)),
   targetEnvironmentId: Schema.optionalKey(Schema.String),
 });
-
 /** Oversized files have empty text so the main process never loads their contents. */
 export interface PickedThemeFile {
   name: string;
   size: number;
   text: string;
 }
-
 export const PickedThemeFileSchema = Schema.Struct({
   name: Schema.String,
   size: Schema.Number,
   text: Schema.String,
 });
-
 export interface DesktopWslDistro {
   name: string;
   isDefault: boolean;
   version: 1 | 2;
 }
-
 export const DesktopWslDistroSchema = Schema.Struct({
   name: Schema.String,
   isDefault: Schema.Boolean,
   version: Schema.Literals([1, 2]),
 });
-
 export interface DesktopWslState {
   enabled: boolean;
   // null means "track the current WSL default distro".
@@ -553,7 +485,6 @@ export interface DesktopWslState {
   // Always null in wsl-only mode, which falls back to Windows with a dialog.
   preflightError: string | null;
 }
-
 export const DesktopWslStateSchema = Schema.Struct({
   enabled: Schema.Boolean,
   distro: Schema.NullOr(Schema.String),
@@ -562,7 +493,6 @@ export const DesktopWslStateSchema = Schema.Struct({
   distros: Schema.Array(DesktopWslDistroSchema),
   preflightError: Schema.NullOr(Schema.String),
 });
-
 export type DesktopPreviewNavStatus =
   | { kind: "Idle" }
   | { kind: "Loading"; url: string; title: string }
@@ -574,21 +504,16 @@ export type DesktopPreviewNavStatus =
       code: number;
       description: string;
     };
-
 export type DesktopPreviewColorScheme = "system" | "light" | "dark";
-
 export const DesktopPreviewColorSchemeSchema: Schema.Codec<DesktopPreviewColorScheme> =
   Schema.Literals(["system", "light", "dark"]);
-
 export const FAVICON_DATA_URL_MAX_LENGTH = 8192;
 export const FAVICON_CAPTURED_AT_MAX = 8_640_000_000_000_000;
-
 export interface DesktopPreviewFavicon {
   dataUrl: string;
   pageUrl: string;
   capturedAt: number;
 }
-
 export interface DesktopPreviewTabState {
   tabId: string;
   webContentsId: number | null;
@@ -609,11 +534,9 @@ export interface DesktopPreviewTabState {
   favicon?: DesktopPreviewFavicon;
   updatedAt: string;
 }
-
 export const DesktopPreviewTabIdSchema = Schema.String.check(Schema.isTrimmed()).check(
   Schema.isNonEmpty(),
 );
-
 export interface DesktopPreviewPointerEvent {
   tabId: string;
   phase: "move" | "click";
@@ -622,19 +545,16 @@ export interface DesktopPreviewPointerEvent {
   sequence: number;
   createdAt: string;
 }
-
 export interface DesktopPreviewOpenLinkEvent {
   tabId: string;
   url: string;
   background: boolean;
 }
-
 export interface DesktopPreviewFindResultEvent {
   tabId: string;
   activeMatchOrdinal: number;
   matches: number;
 }
-
 export const DesktopPreviewRecordingInputSchema = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("pointer"),
@@ -657,7 +577,6 @@ export interface DesktopPreviewRecordingInputEvent {
   readonly tabId: string;
   readonly input: DesktopPreviewRecordingInput;
 }
-
 export interface DesktopPreviewWebviewConfig {
   partition: string;
   /** Sandboxed and context-isolated; the picker preload reaches React through a function it runs in the page. */
@@ -665,14 +584,12 @@ export interface DesktopPreviewWebviewConfig {
   /** Absolute file:// preload URL; null requires disabling element picking. */
   preloadUrl: string | null;
 }
-
 export const DesktopPreviewWebviewConfigSchema: Schema.Codec<DesktopPreviewWebviewConfig> =
   Schema.Struct({
     partition: Schema.String,
     webPreferences: Schema.String,
     preloadUrl: Schema.NullOr(Schema.String),
   });
-
 export interface DesktopPreviewAnnotationTheme {
   colorScheme: "light" | "dark";
   radius: string;
@@ -692,7 +609,6 @@ export interface DesktopPreviewAnnotationTheme {
   fontSans: string;
   fontMono: string;
 }
-
 export const DesktopPreviewAnnotationThemeSchema: Schema.Codec<DesktopPreviewAnnotationTheme> =
   Schema.Struct({
     colorScheme: Schema.Literals(["light", "dark"]),
@@ -713,7 +629,6 @@ export const DesktopPreviewAnnotationThemeSchema: Schema.Codec<DesktopPreviewAnn
     fontSans: Schema.String,
     fontMono: Schema.String,
   });
-
 export interface DesktopPreviewRecordingFrame {
   tabId: string;
   data: string;
@@ -721,7 +636,6 @@ export interface DesktopPreviewRecordingFrame {
   height: number;
   receivedAt: string;
 }
-
 export interface DesktopPreviewRecordingArtifact {
   id: string;
   tabId: string;
@@ -730,7 +644,6 @@ export interface DesktopPreviewRecordingArtifact {
   sizeBytes: number;
   createdAt: string;
 }
-
 export const DesktopPreviewRecordingArtifactSchema: Schema.Codec<DesktopPreviewRecordingArtifact> =
   Schema.Struct({
     id: Schema.String,
@@ -740,7 +653,6 @@ export const DesktopPreviewRecordingArtifactSchema: Schema.Codec<DesktopPreviewR
     sizeBytes: Schema.Int,
     createdAt: Schema.String,
   });
-
 export interface DesktopPreviewScreenshotArtifact {
   id: string;
   tabId: string;
@@ -749,7 +661,6 @@ export interface DesktopPreviewScreenshotArtifact {
   sizeBytes: number;
   createdAt: string;
 }
-
 export const DesktopPreviewScreenshotArtifactSchema: Schema.Codec<DesktopPreviewScreenshotArtifact> =
   Schema.Struct({
     id: Schema.String,
@@ -759,21 +670,18 @@ export const DesktopPreviewScreenshotArtifactSchema: Schema.Codec<DesktopPreview
     sizeBytes: Schema.Int,
     createdAt: Schema.String,
   });
-
 export interface PickedElementStackFrame {
   functionName: string | null;
   fileName: string | null;
   lineNumber: number | null;
   columnNumber: number | null;
 }
-
 export const PickedElementStackFrameSchema: Schema.Codec<PickedElementStackFrame> = Schema.Struct({
   functionName: Schema.NullOr(Schema.String),
   fileName: Schema.NullOr(Schema.String),
   lineNumber: Schema.NullOr(Schema.Number),
   columnNumber: Schema.NullOr(Schema.Number),
 });
-
 export interface PickedElementPayload {
   pageUrl: string;
   pageTitle: string | null;
@@ -786,7 +694,6 @@ export interface PickedElementPayload {
   styles: string;
   pickedAt: string;
 }
-
 export const PickedElementPayloadSchema: Schema.Codec<PickedElementPayload> = Schema.Struct({
   pageUrl: Schema.String,
   pageTitle: Schema.NullOr(Schema.String),
@@ -799,55 +706,46 @@ export const PickedElementPayloadSchema: Schema.Codec<PickedElementPayload> = Sc
   styles: Schema.String,
   pickedAt: Schema.String,
 });
-
 export interface PreviewAnnotationRect {
   x: number;
   y: number;
   width: number;
   height: number;
 }
-
 export const PreviewAnnotationRectSchema: Schema.Codec<PreviewAnnotationRect> = Schema.Struct({
   x: Schema.Number,
   y: Schema.Number,
   width: Schema.Number,
   height: Schema.Number,
 });
-
 export interface PreviewAnnotationPoint {
   x: number;
   y: number;
 }
-
 export const PreviewAnnotationPointSchema: Schema.Codec<PreviewAnnotationPoint> = Schema.Struct({
   x: Schema.Number,
   y: Schema.Number,
 });
-
 export interface PreviewAnnotationElementTarget {
   id: string;
   element: PickedElementPayload;
   rect: PreviewAnnotationRect;
 }
-
 export const PreviewAnnotationElementTargetSchema: Schema.Codec<PreviewAnnotationElementTarget> =
   Schema.Struct({
     id: Schema.String,
     element: PickedElementPayloadSchema,
     rect: PreviewAnnotationRectSchema,
   });
-
 export interface PreviewAnnotationRegionTarget {
   id: string;
   rect: PreviewAnnotationRect;
 }
-
 export const PreviewAnnotationRegionTargetSchema: Schema.Codec<PreviewAnnotationRegionTarget> =
   Schema.Struct({
     id: Schema.String,
     rect: PreviewAnnotationRectSchema,
   });
-
 export interface PreviewAnnotationStrokeTarget {
   id: string;
   color: string;
@@ -855,7 +753,6 @@ export interface PreviewAnnotationStrokeTarget {
   points: ReadonlyArray<PreviewAnnotationPoint>;
   bounds: PreviewAnnotationRect;
 }
-
 export const PreviewAnnotationStrokeTargetSchema: Schema.Codec<PreviewAnnotationStrokeTarget> =
   Schema.Struct({
     id: Schema.String,
@@ -864,7 +761,6 @@ export const PreviewAnnotationStrokeTargetSchema: Schema.Codec<PreviewAnnotation
     points: Schema.Array(PreviewAnnotationPointSchema),
     bounds: PreviewAnnotationRectSchema,
   });
-
 export interface PreviewAnnotationStyleChange {
   targetId: string;
   selector: string | null;
@@ -872,7 +768,6 @@ export interface PreviewAnnotationStyleChange {
   previousValue: string;
   value: string;
 }
-
 export const PreviewAnnotationStyleChangeSchema: Schema.Codec<PreviewAnnotationStyleChange> =
   Schema.Struct({
     targetId: Schema.String,
@@ -881,14 +776,12 @@ export const PreviewAnnotationStyleChangeSchema: Schema.Codec<PreviewAnnotationS
     previousValue: Schema.String,
     value: Schema.String,
   });
-
 export interface PreviewAnnotationScreenshot {
   dataUrl: string;
   width: number;
   height: number;
   cropRect: PreviewAnnotationRect;
 }
-
 export const PreviewAnnotationScreenshotSchema: Schema.Codec<PreviewAnnotationScreenshot> =
   Schema.Struct({
     dataUrl: Schema.String,
@@ -896,7 +789,6 @@ export const PreviewAnnotationScreenshotSchema: Schema.Codec<PreviewAnnotationSc
     height: Schema.Number,
     cropRect: PreviewAnnotationRectSchema,
   });
-
 export interface PreviewAnnotationPayload {
   id: string;
   pageUrl: string;
@@ -909,7 +801,6 @@ export interface PreviewAnnotationPayload {
   screenshot: PreviewAnnotationScreenshot | null;
   createdAt: string;
 }
-
 export const PreviewAnnotationPayloadSchema: Schema.Codec<PreviewAnnotationPayload> = Schema.Struct(
   {
     id: Schema.String,
@@ -924,11 +815,9 @@ export const PreviewAnnotationPayloadSchema: Schema.Codec<PreviewAnnotationPaylo
     createdAt: Schema.String,
   },
 );
-
 export type PreviewAnnotationSubmission = "attach" | "send";
 export const PreviewAnnotationSubmissionSchema: Schema.Codec<PreviewAnnotationSubmission> =
   Schema.Literals(["attach", "send"]);
-
 export interface PreviewAnnotationSubmissionResult {
   annotation: PreviewAnnotationPayload;
   submission: PreviewAnnotationSubmission;
@@ -940,11 +829,9 @@ export const PreviewAnnotationSubmissionResultSchema: Schema.Codec<PreviewAnnota
     submission: PreviewAnnotationSubmissionSchema,
     screenshotFailed: Schema.optionalKey(Schema.Boolean),
   });
-
 export const DesktopPreviewTabInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
 });
-
 /** Apply zoom and color scheme at creation to avoid flashing browser defaults. */
 export const DesktopPreviewCreateTabInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
@@ -954,23 +841,19 @@ export const DesktopPreviewCreateTabInputSchema = Schema.Struct({
     Schema.Struct({ threadId: TrimmedNonEmptyString, tabId: TrimmedNonEmptyString }),
   ),
 });
-
 export interface DesktopPreviewTabDefaults {
   readonly zoomFactor?: number | undefined;
   readonly colorScheme?: DesktopPreviewColorScheme | undefined;
   readonly serverTab?: { readonly threadId: string; readonly tabId: string } | undefined;
 }
-
 export const DesktopPreviewRegisterWebviewInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   webContentsId: Schema.Int.check(Schema.isGreaterThan(0)),
 });
-
 export const DesktopPreviewNavigateInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   url: Schema.String,
 });
-
 export const DesktopPreviewConfigInputSchema = Schema.Struct({
   environmentId: EnvironmentId,
   /** Main must derive the partition to ensure its session has UA rewrites and permission handlers. */
@@ -978,18 +861,15 @@ export const DesktopPreviewConfigInputSchema = Schema.Struct({
   /** Carry the partition's loopback traffic to the environment instead of this machine. */
   tunnelLoopback: Schema.optional(Schema.Boolean),
 });
-
 export interface DesktopPreviewTunnelAccessRequest {
   readonly requestId: string;
   readonly environmentId: EnvironmentId;
 }
-
 export const DesktopPreviewTunnelAccessResolutionInputSchema = Schema.Struct({
   requestId: Schema.String,
   /** The environment's tunnel WebSocket URL with its ticket, or null when it cannot be reached. */
   url: Schema.NullOr(Schema.String),
 });
-
 /** A loopback port of another environment, reachable on this machine's 127.0.0.1. */
 export const DesktopPortForwardSchema = Schema.Struct({
   environmentId: EnvironmentId,
@@ -998,83 +878,67 @@ export const DesktopPortForwardSchema = Schema.Struct({
   localPort: PortSchema,
 });
 export type DesktopPortForward = typeof DesktopPortForwardSchema.Type;
-
 export const DesktopSharesLoopbackInputSchema = Schema.Struct({ environmentId: EnvironmentId });
-
 export const DesktopPortForwardInputSchema = Schema.Struct({
   environmentId: EnvironmentId,
   remotePort: PortSchema,
 });
-
 export const DesktopPreviewClearDataInputSchema = Schema.Struct({
   environmentId: EnvironmentId,
   /** Omit to clear every profile; otherwise only this profile's partition. */
   profileId: Schema.optional(BrowserProfileId),
 });
-
 export const DesktopPreviewSetColorSchemeInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   colorScheme: DesktopPreviewColorSchemeSchema,
 });
-
 export const DesktopPreviewSetZoomFactorInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   zoomFactor: Schema.Number.check(Schema.isGreaterThan(0)),
 });
-
 export const DesktopPreviewFindInPageInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   text: Schema.NonEmptyString.check(Schema.isMaxLength(1000)),
   forward: Schema.Boolean,
   newSession: Schema.Boolean,
 });
-
 export const DesktopPreviewSetAudioMutedInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   audioMuted: Schema.Boolean,
 });
-
 export const DesktopPreviewSetShownInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   shown: Schema.Boolean,
 });
-
 export const DesktopPreviewSetCaptureDrawnInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   drawn: Schema.Boolean,
 });
-
 export const DesktopPreviewAnnotationThemeInputSchema = Schema.Struct({
   theme: DesktopPreviewAnnotationThemeSchema,
 });
-
 export const DesktopPreviewAnnotationSendEnabledInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   enabled: Schema.Boolean,
 });
-
 export const DesktopPreviewArtifactInputSchema = Schema.Struct({
   path: Schema.String.check(Schema.isTrimmed()).check(Schema.isNonEmpty()),
 });
-
 export const DesktopPreviewReadArtifactInputSchema = Schema.Struct({
   artifactId: Schema.String.check(Schema.isTrimmed()).check(Schema.isNonEmpty()),
   maxBytes: Schema.Int.check(Schema.isGreaterThan(0)),
 });
-
 export const DesktopPreviewRecordingSaveInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   mimeType: Schema.String.check(Schema.isTrimmed()).check(Schema.isNonEmpty()),
   data: Schema.Uint8Array,
 });
-
 export const DesktopMediaReadSchema = Schema.Struct({
   status: Schema.Number,
   mimeType: Schema.String,
   data: Schema.Uint8Array,
 });
 export type DesktopMediaRead = typeof DesktopMediaReadSchema.Type;
-
 export const DesktopCopyFileInputSchema = Schema.Struct({
   /** Where `path` is; both are null for media that is not a file of an environment. */
   environmentId: Schema.NullOr(Schema.String),
@@ -1084,7 +948,6 @@ export const DesktopCopyFileInputSchema = Schema.Struct({
   name: Schema.String,
 });
 export type DesktopCopyFileInput = typeof DesktopCopyFileInputSchema.Type;
-
 /** `superseded`: a newer copy took over the clipboard before this one finished. */
 export const DesktopCopyFileResultSchema = Schema.Literals([
   "copied",
@@ -1095,7 +958,6 @@ export const DesktopCopyFileResultSchema = Schema.Literals([
   "clipboard-failed",
 ]);
 export type DesktopCopyFileResult = typeof DesktopCopyFileResultSchema.Type;
-
 /** `value` is the resolved locale from `prepare` and the transcript from `transcribe`. */
 export const DesktopAppleSpeechResultSchema = Schema.Union([
   Schema.Struct({ ok: Schema.Literal(true), value: Schema.String }),
@@ -1105,16 +967,13 @@ export const DesktopAppleSpeechResultSchema = Schema.Union([
   }),
 ]);
 export type DesktopAppleSpeechResult = typeof DesktopAppleSpeechResultSchema.Type;
-
 export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
   locale: Schema.String.check(Schema.isMaxLength(64)),
   // 16 kHz mono Float32 PCM.
   pcm: Schema.Uint8Array,
 });
-
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
-
 export interface DesktopBridge {
   isCustomFrontend?: () => boolean;
   restoreBundledFrontend?: () => Promise<void>;
@@ -1172,7 +1031,6 @@ export interface DesktopBridge {
   getConnectionCatalog: () => Promise<string | null>;
   setConnectionCatalog: (catalog: string, sshTunnelClaim?: string) => Promise<boolean>;
   discoverSshHosts: () => Promise<readonly DesktopDiscoveredSshHost[]>;
-  resolveSshHost: (alias: string) => Promise<DesktopSshEnvironmentTarget>;
   requestSnapShotPermissions: (includeAccessibility: boolean) => Promise<void>;
   getSnapShotState: () => Promise<DesktopSnapShotState>;
   setupSnapShot: (action: DesktopSnapShotSetupAction) => Promise<void>;
@@ -1191,33 +1049,12 @@ export interface DesktopBridge {
   ) => Promise<void>;
   dismissSnapShotAnimation: (id: DesktopSnapShotId) => Promise<void>;
   acknowledgeSnapShot: (id: string) => Promise<void>;
-  ensureSshEnvironment: (
-    target: DesktopSshEnvironmentTarget,
-    options?: DesktopSshEnvironmentEnsureOptions,
-  ) => Promise<DesktopSshEnvironmentBootstrap>;
-  releaseSshTunnelClaim: (claim: string) => Promise<void>;
-  disconnectSshEnvironment: (target: DesktopSshEnvironmentTarget) => Promise<void>;
-  fetchSshEnvironmentDescriptor: (httpBaseUrl: string) => Promise<ExecutionEnvironmentDescriptor>;
-  bootstrapSshBearerSession: (
-    httpBaseUrl: string,
-    credential: string,
-  ) => Promise<AuthAccessTokenResult>;
-  fetchSshSessionState: (httpBaseUrl: string, bearerToken: string) => Promise<AuthSessionState>;
   onSshPasswordPrompt: (listener: (request: DesktopSshPasswordPromptRequest) => void) => () => void;
   /** Fires with a prompt's request id once it is answered, cancelled, expired or abandoned. */
   onSshPasswordPromptSettled: (listener: (requestId: string) => void) => () => void;
-  resolveSshPasswordPrompt: (requestId: string, password: string | null) => Promise<void>;
   getServerExposureState: () => Promise<DesktopServerExposureState>;
-  setServerExposureMode: (mode: DesktopServerExposureMode) => Promise<DesktopServerExposureState>;
-  setTailscaleServeEnabled: (input: {
-    readonly enabled: boolean;
-    readonly port?: number;
-  }) => Promise<DesktopServerExposureState>;
   getAdvertisedEndpoints: () => Promise<readonly AdvertisedEndpoint[]>;
   getWslState: () => Promise<DesktopWslState>;
-  setWslBackendEnabled: (enabled: boolean) => Promise<DesktopWslState>;
-  setWslDistro: (distro: string | null) => Promise<DesktopWslState>;
-  setWslOnly: (enabled: boolean) => Promise<DesktopWslState>;
   pickFolder: (options?: PickFolderOptions) => Promise<string | null>;
   /** Maps a Windows path to the one a local backend (`primary` or `wsl:…`) sees; null when it cannot. */
   toLocalBackendPath: (backendId: string, windowsPath: string) => Promise<string | null>;
@@ -1270,12 +1107,6 @@ export interface DesktopBridge {
   /** With a version, installs only that downloaded build. */
   installUpdate: (expectedVersion?: string) => Promise<DesktopUpdateActionResult>;
   onUpdateState: (listener: (state: DesktopUpdateState) => void) => () => void;
-  cliCommand: {
-    getState: () => Promise<DesktopCliCommandState>;
-    install: () => Promise<DesktopCliCommandState>;
-    uninstall: () => Promise<DesktopCliCommandState>;
-    addToPath: () => Promise<DesktopCliCommandState>;
-  };
   webLinks: {
     setReady: (ready: boolean) => Promise<void>;
     onOpen: (listener: (url: string) => void) => () => void;
@@ -1293,10 +1124,8 @@ export interface DesktopBridge {
     transcribe: (input: { locale: string; pcm: Uint8Array }) => Promise<DesktopAppleSpeechResult>;
   };
 }
-
 /** Renderer callback invoked by Electron with a fresh user gesture before display-media capture. */
 export const DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER = "__t3DesktopPreviewRecordingCapture";
-
 /**
  * Dictation for the annotation editor drawn inside a preview guest. The guest only shows
  * controls and forwards trusted user gestures; the renderer records, with its consent
@@ -1308,7 +1137,6 @@ export const DesktopPreviewAnnotationVoiceConfigSchema = Schema.Struct({
 });
 export type DesktopPreviewAnnotationVoiceConfig =
   typeof DesktopPreviewAnnotationVoiceConfigSchema.Type;
-
 export const DesktopPreviewAnnotationVoiceEventSchema = Schema.Struct({
   sessionId: Schema.String.check(Schema.isMaxLength(64)),
   text: Schema.String.check(Schema.isMaxLength(100_000)),
@@ -1340,7 +1168,6 @@ export const DesktopPreviewAnnotationVoiceEventSchema = Schema.Struct({
 });
 export type DesktopPreviewAnnotationVoiceEvent =
   typeof DesktopPreviewAnnotationVoiceEventSchema.Type;
-
 export const DesktopPreviewAnnotationVoiceStateSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   sessionId: Schema.String.check(Schema.isMaxLength(64)),
@@ -1364,12 +1191,10 @@ export const DesktopPreviewAnnotationVoiceStateSchema = Schema.Struct({
 });
 export type DesktopPreviewAnnotationVoiceState =
   typeof DesktopPreviewAnnotationVoiceStateSchema.Type;
-
 export const DesktopPreviewPickElementInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,
   voice: Schema.optional(DesktopPreviewAnnotationVoiceConfigSchema),
 });
-
 export interface DesktopPreviewBridge {
   setForwardedShortcuts: (shortcuts: ReadonlyArray<PreviewForwardedShortcut>) => Promise<void>;
   createTab: (tabId: string, defaults?: DesktopPreviewTabDefaults) => Promise<void>;
@@ -1413,8 +1238,6 @@ export interface DesktopPreviewBridge {
   ) => () => void;
   resolveTunnelAccess: (requestId: string, url: string | null) => Promise<void>;
   /** Forwards an environment's loopback port to this machine until stopped or the app quits. */
-  forwardPort: (environmentId: EnvironmentId, remotePort: number) => Promise<DesktopPortForward>;
-  stopPortForward: (environmentId: EnvironmentId, remotePort: number) => Promise<void>;
   listPortForwards: () => Promise<ReadonlyArray<DesktopPortForward>>;
   /** Whether the environment runs on this machine, where its ports need no forward. */
   sharesLoopback: (environmentId: EnvironmentId) => Promise<boolean>;
@@ -1466,15 +1289,12 @@ export interface DesktopPreviewBridge {
   onOpenLink: (listener: (event: DesktopPreviewOpenLinkEvent) => void) => () => void;
   onFindResult: (listener: (event: DesktopPreviewFindResultEvent) => void) => () => void;
 }
-
 export type ConfirmDialogVariant = "default" | "destructive";
-
 export interface ConfirmDialogOptions {
   readonly variant?: ConfirmDialogVariant;
   /** Which button takes focus on open. Defaults to Cancel; destructive confirms always keep Cancel. */
   readonly initialFocus?: "confirm" | "cancel";
 }
-
 export interface LocalApi {
   dialogs: {
     pickFolder: (options?: PickFolderOptions) => Promise<string | null>;

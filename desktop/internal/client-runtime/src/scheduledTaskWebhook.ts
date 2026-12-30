@@ -67,31 +67,8 @@ export interface WebhookFilterDraft {
   readonly value: string;
 }
 
-export const WEBHOOK_FILTER_OPS: ReadonlyArray<{
-  readonly op: ScheduledTaskWebhookFilterOp;
-  readonly label: string;
-}> = [
-  { op: "equals", label: msg("equals") },
-  { op: "notEquals", label: msg("does not equal") },
-  { op: "in", label: msg("is one of") },
-  { op: "startsWith", label: msg("starts with") },
-  { op: "exists", label: msg("exists") },
-];
-
 let lastWebhookFilterDraftId = 0;
 const nextWebhookFilterDraftId = () => `filter-${++lastWebhookFilterDraftId}`;
-
-export function emptyWebhookFilterDraft(): WebhookFilterDraft {
-  return { id: nextWebhookFilterDraftId(), path: "", op: "equals", value: "" };
-}
-
-/** By id, so a removed row's identity never passes to the row after it. */
-export function removeWebhookFilterDraft(
-  drafts: ReadonlyArray<WebhookFilterDraft>,
-  id: string,
-): ReadonlyArray<WebhookFilterDraft> {
-  return drafts.filter((draft) => draft.id !== id);
-}
 
 export function webhookFilterDrafts(
   filters: ReadonlyArray<ScheduledTaskWebhookFilter> | undefined,

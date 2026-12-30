@@ -69,7 +69,7 @@ export function escapeDesktopEntryExecArgument(value: string): string {
 }
 
 // Legacy xdg-open looks up the first Exec word without unquoting it.
-export const needsExecQuoting = (value: string): boolean => /[ \t\n"'\\><~|&;$*?#()`]/.test(value);
+const needsExecQuoting = (value: string): boolean => /[ \t\n"'\\><~|&;$*?#()`]/.test(value);
 
 const escapeUrlHandlerExecTarget = (value: string): string =>
   needsExecQuoting(value)
@@ -111,7 +111,7 @@ function parseUrlHandlerExecTarget(entry: string): string | null {
   ).replaceAll("%%", "%");
 }
 
-export const appImageUrlHandlerPath = (
+const appImageUrlHandlerPath = (
   applicationsDir: string,
   desktopEntryName: string,
   join: (...segments: ReadonlyArray<string>) => string,
@@ -119,7 +119,7 @@ export const appImageUrlHandlerPath = (
 
 // The .deb installs into "/opt/T3 Code (Beta)", so its entry names this symlink to the executable.
 // A script here would not run from a home directory mounted noexec.
-export const executableLinkPath = (
+const executableLinkPath = (
   applicationsDir: string,
   desktopEntryName: string,
   join: (...segments: ReadonlyArray<string>) => string,

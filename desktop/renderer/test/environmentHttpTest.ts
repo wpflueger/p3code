@@ -94,33 +94,9 @@ export async function installEnvironmentHttpTest(scenario: EnvironmentHttpTestSc
                 return yield* scenario.session?.() ?? unexpectedEndpoint("auth.session");
               }),
             )
-            .handle(
-              "browserSession",
-              Effect.fn("test.environment.auth.browserSession")(function* ({ payload }) {
-                calls.browserSession.push(payload);
-                return yield* (
-                  scenario.browserSession?.(payload) ?? unexpectedEndpoint("auth.browserSession")
-                );
-              }),
-            )
             .handle("token", () => unexpectedEndpoint("auth.token"))
             .handle("webSocketTicket", () => unexpectedEndpoint("auth.webSocketTicket"))
-            .handle("webSocketTicketFor", () => unexpectedEndpoint("auth.webSocketTicketFor"))
-            .handle(
-              "pairingCredential",
-              Effect.fn("test.environment.auth.pairingCredential")(function* ({ payload }) {
-                calls.pairingCredential.push(payload);
-                return yield* (
-                  scenario.pairingCredential?.(payload) ??
-                  unexpectedEndpoint("auth.pairingCredential")
-                );
-              }),
-            )
-            .handle("revokePairingLink", () => unexpectedEndpoint("auth.revokePairingLink"))
-            .handle("revokeClient", () => unexpectedEndpoint("auth.revokeClient"))
-            .handle("revokeOtherClients", () => unexpectedEndpoint("auth.revokeOtherClients"))
-            .handle("approveConnectDevice", () => unexpectedEndpoint("auth.approveConnectDevice"))
-            .handle("revokeConnectDevice", () => unexpectedEndpoint("auth.revokeConnectDevice")),
+            .handle("webSocketTicketFor", () => unexpectedEndpoint("auth.webSocketTicketFor")),
         ),
       ]),
       Effect.provideService(EnvironmentAuthenticatedAuth, authenticatedAuth),

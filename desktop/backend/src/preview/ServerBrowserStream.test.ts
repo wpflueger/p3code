@@ -1,3 +1,4 @@
+import * as SessionStore from "../auth/SessionStore.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
@@ -58,11 +59,17 @@ const makeRealAuthLayer = () => {
 };
 
 const issueMediaTicket = (
-  auth: EnvironmentAuth.EnvironmentAuth["Service"],
+  auth: EnvironmentAuth.EnvironmentAuth["Service"] & {
+    sessions: SessionStore.SessionStore["Service"];
+  },
   scopes: ReadonlyArray<AuthEnvironmentScope>,
 ) =>
   Effect.gen(function* () {
-    const session = yield* auth.issueSession({ scopes });
+    const session = yield* auth.sessions.issue({
+      scopes,
+      subject: "desktop-bootstrap",
+      method: "bearer-access-token",
+    });
     const { ticket } = yield* auth.issueWebSocketTicket(session, { use: "media" });
     return { sessionId: session.sessionId, ticket: Redacted.value(ticket) };
   });
@@ -71,7 +78,10 @@ const makeWebHandler = (browser: ServerBrowser.ServerBrowser["Service"]) =>
   Effect.gen(function* () {
     const clock = yield* Clock.Clock;
     const authContext = yield* Layer.build(makeRealAuthLayer());
-    const auth = Context.get(authContext, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(authContext, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(authContext, SessionStore.SessionStore),
+    };
     const { handler } = yield* Effect.acquireRelease(
       Effect.sync(() =>
         HttpRouter.toWebHandler(
@@ -155,7 +165,10 @@ it.effect.each([
       ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(makeRealAuthLayer())),
     );
     const server = Context.get(services, HttpServer.HttpServer);
-    const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(services, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(services, SessionStore.SessionStore),
+    };
     const { ticket } = yield* issueMediaTicket(auth, scopes);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const resource = `/api/preview-stream/ws?threadId=thread&tabId=tab&wsTicket=${ticket}${interactive ? "" : "&interactive=false"}`;
@@ -252,7 +265,10 @@ it.effect("sends replies ahead of stale frames and only the newest frame after a
       ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(makeRealAuthLayer())),
     );
     const server = Context.get(services, HttpServer.HttpServer);
-    const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(services, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(services, SessionStore.SessionStore),
+    };
     const { sessionId, ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const received: Array<number | string> = [];
@@ -332,7 +348,7 @@ it.effect("sends replies ahead of stale frames and only the newest frame after a
     const closed = new Promise<void>((resolve) =>
       socket.addEventListener("close", () => resolve(), { once: true }),
     );
-    yield* auth.revokeSession(sessionId);
+    yield* auth.sessions.revoke(sessionId);
     yield* Effect.promise(() => closed);
   }),
 );
@@ -525,7 +541,10 @@ it.effect.each([
       ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(makeRealAuthLayer())),
     );
     const server = Context.get(services, HttpServer.HttpServer);
-    const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(services, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(services, SessionStore.SessionStore),
+    };
     const { ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const closed = Promise.withResolvers<{ code: number; reason: string }>();
@@ -597,7 +616,10 @@ it.effect("pauses, resumes and resizes frame streaming over the wire for read-on
       ).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(makeRealAuthLayer())),
     );
     const server = Context.get(services, HttpServer.HttpServer);
-    const auth = Context.get(services, EnvironmentAuth.EnvironmentAuth);
+    const auth = {
+      ...Context.get(services, EnvironmentAuth.EnvironmentAuth),
+      sessions: Context.get(services, SessionStore.SessionStore),
+    };
     const { ticket } = yield* issueMediaTicket(auth, [AuthOrchestrationReadScope]);
     const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
     const receivedFrames: number[] = [];

@@ -21,7 +21,7 @@ function verify(files) {
   for (const path of required) assert(files.has(path), "Missing desktop dependency: " + path);
   for (const path of files) {
     assert(
-      !/(^|\/)(?:wsl-runtime\.tar\.gz(?:\.sha256)?|\.env(?:\..*)?|[^/]+\.(?:apk|aab|ipa|deb|rpm|AppImage|msi|dmg|tgz))$/i.test(
+      !/(^|\/)(?:(?:DesktopWaylandOutputWorker\.cjs|t3-browser-secret|apple-speech|t3-apple-speech|appimagetool|relay-client|linux-unpacked|t3code-cli)(?:\.exe)?|wsl-runtime\.tar\.gz(?:\.sha256)?|\.env(?:\..*)?|[^/]+\.(?:apk|aab|ipa|deb|rpm|AppImage|msi|dmg|tgz))$/i.test(
         path,
       ),
       "Unexpected artifact: " + path,

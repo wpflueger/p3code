@@ -237,14 +237,14 @@ describe("isRelayTracingEnabled", () => {
         T3CODE_TELEMETRY_ENABLED: "1",
       }),
     );
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "" }));
   });
 
-  it("defaults on and respects the T3CODE SDK override of the standard kill switch", () => {
-    assert.isTrue(OtelEnvironment.isRelayTracingEnabled({}));
+  it("stays off even with SDK overrides", () => {
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({}));
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ OTEL_SDK_DISABLED: "true" }));
-    assert.isTrue(
+    assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({
         OTEL_SDK_DISABLED: "true",
         T3CODE_OTEL_SDK_DISABLED: "false",
@@ -293,9 +293,9 @@ describe("resolveTelemetryStatus", () => {
     return [status.effectiveTier, status.lockDetail ?? null] as const;
   };
 
-  it("uses the saved choice, with Minimal as the default", () => {
-    assert.deepStrictEqual(tierOf({}), ["minimal", null]);
-    assert.deepStrictEqual(tierOf({}, "full"), ["full", null]);
+  it("keeps telemetry off regardless of the saved choice", () => {
+    assert.deepStrictEqual(tierOf({}), ["off", null]);
+    assert.deepStrictEqual(tierOf({}, "full"), ["off", null]);
     assert.deepStrictEqual(tierOf({}, "off"), ["off", null]);
   });
 
@@ -315,23 +315,14 @@ describe("resolveTelemetryStatus", () => {
     assert.deepStrictEqual(tierOf({ CI: "true" }, "full"), ["off", "CI"]);
   });
 
-  it("locks to the environment's tier, and reads an unknown tier as off", () => {
-    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_TIER: "Full" }, "off"), [
-      "full",
-      "T3CODE_TELEMETRY_TIER",
-    ]);
-    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_TIER: "everything" }, "full"), [
-      "off",
-      "T3CODE_TELEMETRY_TIER",
-    ]);
-    // `T3CODE_TELEMETRY_ENABLED=true` turns telemetry on at the saved tier, never above it.
-    assert.deepStrictEqual(tierOf({ CI: "true", T3CODE_TELEMETRY_ENABLED: "true" }, "off"), [
-      "minimal",
-      "T3CODE_TELEMETRY_ENABLED",
-    ]);
-    assert.deepStrictEqual(tierOf({ T3CODE_TELEMETRY_ENABLED: "true" }, "full"), [
-      "full",
-      "T3CODE_TELEMETRY_ENABLED",
-    ]);
+  it("ignores inherited opt-ins for product telemetry and relay tracing", () => {
+    for (const env of [
+      { T3CODE_TELEMETRY_TIER: "Full" },
+      { T3CODE_TELEMETRY_TIER: "everything" },
+      { T3CODE_TELEMETRY_ENABLED: "true" },
+    ]) {
+      assert.strictEqual(tierOf(env, "full")[0], "off");
+      assert.isFalse(OtelEnvironment.isRelayTracingEnabled(env, { configuredTier: "full" }));
+    }
   });
 });

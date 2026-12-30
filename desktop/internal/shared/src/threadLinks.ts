@@ -505,7 +505,7 @@ export interface ParsedThreadLinks {
 }
 
 /** Mobile yields between batches of blocks so large lists don't occupy the render thread. */
-export function* parseThreadLinks(markdown: string): Generator<void, ParsedThreadLinks> {
+function* parseThreadLinks(markdown: string): Generator<void, ParsedThreadLinks> {
   if (!hasThreadLinks(markdown)) return { markdown, spans: [] };
   // Micromark omits a leading byte order mark from its offsets.
   const bom = markdown.startsWith("\uFEFF") ? 1 : 0;

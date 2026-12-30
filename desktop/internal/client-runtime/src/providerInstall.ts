@@ -47,7 +47,7 @@ const downloadPercent = ({
     : null;
 
 /** Whether signing in waits for the provider's program, which T3 Code can install there. */
-export const providerNeedsInstall = (
+const providerNeedsInstall = (
   provider: Pick<ServerProvider, "enabled" | "installed" | "setup">,
 ): boolean => provider.enabled && !provider.installed && provider.setup?.canInstall === true;
 
@@ -62,7 +62,7 @@ const VENDORS: Readonly<Record<string, string>> = {
  * Null where T3 Code downloads a copy of its own: Codex for a ChatGPT account, and an Antigravity
  * runtime that is already there or goes next to an installed CLI.
  */
-export function vendorInstallerNote(
+function vendorInstallerNote(
   provider: Pick<ServerProvider, "driver" | "installed" | "runtimePaths">,
   installation: Pick<ProviderInstallState, "canRemove"> | null,
 ): Msg | string | null {
@@ -154,7 +154,7 @@ export interface ProviderRuntimeState {
 }
 
 /** Where a provider runs a program T3 Code can install, such as Antigravity's own runtime. */
-export function providerRuntimeState(
+function providerRuntimeState(
   provider: ServerProvider,
   installation: ProviderInstallState | null,
   {
@@ -239,14 +239,14 @@ export function providerRuntimeState(
 }
 
 /** Whether the Codex that T3 Code downloaded for ChatGPT accounts is behind the one it offers. */
-export const managedCodexUpdateAvailable = (installation: ProviderInstallState | null): boolean =>
+const managedCodexUpdateAvailable = (installation: ProviderInstallState | null): boolean =>
   installation?.installedVersion != null &&
   installation.source !== "local" &&
   installation.version !== null &&
   installation.version !== installation.installedVersion;
 
 /** The Codex behind a ChatGPT account. */
-export function managedCodexStatus(
+function managedCodexStatus(
   installation: ProviderInstallState | null,
   format: Intl.NumberFormat,
   resolve: M = mSource,
@@ -277,7 +277,7 @@ export function managedCodexStatus(
 }
 
 /** Whether a provider's page has anything to say about a program T3 Code downloads for it. */
-export const hasManagedProgram = (
+const hasManagedProgram = (
   provider: Pick<ServerProvider, "driver" | "setup"> | undefined,
   config: unknown,
 ): boolean =>

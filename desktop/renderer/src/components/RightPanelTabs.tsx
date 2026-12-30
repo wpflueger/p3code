@@ -96,7 +96,7 @@ import { ScrollArea } from "~/components/ui/scroll-area";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { useTheme } from "~/hooks/useTheme";
-import { useDeviceState } from "~/state/device";
+import { getDeviceState } from "~/state/device";
 import type { PreviewPanelInlineSize } from "~/hooks/usePreviewPanelInlineSize";
 import {
   pullRequestEnvironment,
@@ -2047,7 +2047,7 @@ function DeviceTabTooltip(props: {
 }) {
   const gt = useGT();
   const target = props.surface.target;
-  const { state } = useDeviceState(target ? props.environmentId : null);
+  const { state } = getDeviceState(target ? props.environmentId : null);
   const device = target
     ? state.devices.find((entry) => entry.hostId === target.hostId && entry.id === target.deviceId)
     : undefined;

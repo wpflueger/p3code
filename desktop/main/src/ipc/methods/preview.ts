@@ -30,7 +30,6 @@ import {
   DesktopPreviewCreateTabInputSchema,
   DesktopPreviewTabInputSchema,
   DesktopPreviewTunnelAccessResolutionInputSchema,
-  DesktopPortForwardInputSchema,
   DesktopPortForwardSchema,
   DesktopSharesLoopbackInputSchema,
   DesktopPreviewWebviewConfigSchema,
@@ -42,7 +41,6 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 import * as NodeURL from "node:url";
-
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
 import * as BrowserImport from "../../preview/BrowserImport/BrowserImport.ts";
@@ -53,7 +51,6 @@ import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts"
 import { PREVIEW_WEBVIEW_PREFERENCES } from "../../preview/WebviewPreferences.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
-
 export const installPreviewEventForwarding = Effect.fn(
   "desktop.ipc.preview.installEventForwarding",
 )(function* () {
@@ -79,7 +76,6 @@ export const installPreviewEventForwarding = Effect.fn(
     electronWindow.sendAll(IpcChannels.PORT_FORWARD_CHANGE_CHANNEL, forwards),
   );
 });
-
 const setForwardedShortcuts = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_SET_FORWARDED_SHORTCUTS_CHANNEL,
   payload: Schema.Array(PreviewForwardedShortcut).check(Schema.isMaxLength(MAX_KEYBINDINGS_COUNT)),
@@ -89,7 +85,6 @@ const setForwardedShortcuts = DesktopIpc.makeIpcMethod({
     yield* manager.setForwardedShortcuts(shortcuts);
   }),
 });
-
 const createTab = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_CREATE_TAB_CHANNEL,
   payload: DesktopPreviewCreateTabInputSchema,
@@ -104,7 +99,6 @@ const createTab = DesktopIpc.makeIpcMethod({
     yield* manager.createTab(tabId, { zoomFactor, colorScheme, serverTab });
   }),
 });
-
 const closeTab = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_CLOSE_TAB_CHANNEL,
   payload: DesktopPreviewTabInputSchema,
@@ -114,7 +108,6 @@ const closeTab = DesktopIpc.makeIpcMethod({
     yield* manager.closeTab(tabId);
   }),
 });
-
 const registerWebview = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_REGISTER_WEBVIEW_CHANNEL,
   payload: DesktopPreviewRegisterWebviewInputSchema,
@@ -124,7 +117,6 @@ const registerWebview = DesktopIpc.makeIpcMethod({
     yield* manager.registerWebview(tabId, webContentsId);
   }),
 });
-
 const navigate = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_NAVIGATE_CHANNEL,
   payload: DesktopPreviewNavigateInputSchema,
@@ -134,7 +126,6 @@ const navigate = DesktopIpc.makeIpcMethod({
     yield* manager.navigate(tabId, url);
   }),
 });
-
 const findInPage = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_FIND_IN_PAGE_CHANNEL,
   payload: DesktopPreviewFindInPageInputSchema,
@@ -149,7 +140,6 @@ const findInPage = DesktopIpc.makeIpcMethod({
     yield* manager.findInPage(tabId, text, { forward, newSession });
   }),
 });
-
 const tabMethod = (
   channel: string,
   name: string,
@@ -167,7 +157,6 @@ const tabMethod = (
       yield* invoke(manager, tabId);
     }),
   });
-
 const goBack = tabMethod(
   IpcChannels.PREVIEW_GO_BACK_CHANNEL,
   "desktop.ipc.preview.goBack",
@@ -308,7 +297,6 @@ const closePictureInPicture = tabMethod(
   "desktop.ipc.preview.closePictureInPicture",
   (manager, tabId) => manager.closePictureInPicture(tabId),
 );
-
 const clearCookies = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_CLEAR_COOKIES_CHANNEL,
   payload: DesktopPreviewClearDataInputSchema,
@@ -318,7 +306,6 @@ const clearCookies = DesktopIpc.makeIpcMethod({
     yield* manager.clearCookies(yield* resolveClearPartitions(manager, environmentId, profileId));
   }),
 });
-
 const clearCache = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_CLEAR_CACHE_CHANNEL,
   payload: DesktopPreviewClearDataInputSchema,
@@ -328,7 +315,6 @@ const clearCache = DesktopIpc.makeIpcMethod({
     yield* manager.clearCache(yield* resolveClearPartitions(manager, environmentId, profileId));
   }),
 });
-
 /** Keep the default profile's bare environment id so existing logins retain their partition. */
 export function resolvePartitionScope(
   environmentId: string,
@@ -348,7 +334,6 @@ export function resolvePartitionScope(
     namespace: "profile" as const,
   };
 }
-
 /** Omitting a profile clears every partition; a named profile clears only its own partition. */
 const resolveClearPartitions = Effect.fn("desktop.ipc.preview.resolveClearPartitions")(function* (
   manager: PreviewManager.PreviewManager["Service"],
@@ -361,7 +346,6 @@ const resolveClearPartitions = Effect.fn("desktop.ipc.preview.resolveClearPartit
   yield* manager.getBrowserSession(scope, persistent, namespace);
   return [yield* manager.getBrowserPartition(scope, persistent, namespace)];
 });
-
 const getPreviewConfig = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_GET_CONFIG_CHANNEL,
   payload: DesktopPreviewConfigInputSchema,
@@ -386,7 +370,6 @@ const getPreviewConfig = DesktopIpc.makeIpcMethod({
     };
   }),
 });
-
 const resolveTunnelAccess = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_TUNNEL_ACCESS_RESOLVE_CHANNEL,
   payload: DesktopPreviewTunnelAccessResolutionInputSchema,
@@ -396,27 +379,6 @@ const resolveTunnelAccess = DesktopIpc.makeIpcMethod({
     yield* tunnel.resolveAccess(input);
   }),
 });
-
-const forwardPort = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.PORT_FORWARD_START_CHANNEL,
-  payload: DesktopPortForwardInputSchema,
-  result: DesktopPortForwardSchema,
-  handler: Effect.fn("desktop.ipc.preview.forwardPort")(function* (input) {
-    const tunnel = yield* LoopbackTunnel.LoopbackTunnel;
-    return yield* tunnel.forward(input);
-  }),
-});
-
-const stopPortForward = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.PORT_FORWARD_STOP_CHANNEL,
-  payload: DesktopPortForwardInputSchema,
-  result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.preview.stopPortForward")(function* (input) {
-    const tunnel = yield* LoopbackTunnel.LoopbackTunnel;
-    yield* tunnel.stopForward(input);
-  }),
-});
-
 const listPortForwards = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PORT_FORWARD_LIST_CHANNEL,
   payload: Schema.Void,
@@ -426,7 +388,6 @@ const listPortForwards = DesktopIpc.makeIpcMethod({
     return yield* tunnel.forwards;
   }),
 });
-
 const sharesLoopback = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PORT_FORWARD_SHARES_LOOPBACK_CHANNEL,
   payload: DesktopSharesLoopbackInputSchema,
@@ -436,7 +397,6 @@ const sharesLoopback = DesktopIpc.makeIpcMethod({
     return yield* tunnel.sharesLoopback(environmentId);
   }),
 });
-
 export const listBrowserImportSources = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_IMPORT_SOURCES_CHANNEL,
   payload: Schema.Void,
@@ -446,7 +406,6 @@ export const listBrowserImportSources = DesktopIpc.makeIpcMethod({
     return yield* browserImport.listSources;
   }),
 });
-
 export const importBrowserCookies = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_IMPORT_COOKIES_CHANNEL,
   payload: DesktopPreviewImportCookiesInputSchema,
@@ -468,7 +427,6 @@ export const importBrowserCookies = DesktopIpc.makeIpcMethod({
     });
   }),
 });
-
 const setAnnotationTheme = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_SET_ANNOTATION_THEME_CHANNEL,
   payload: DesktopPreviewAnnotationThemeInputSchema,
@@ -478,7 +436,6 @@ const setAnnotationTheme = DesktopIpc.makeIpcMethod({
     yield* manager.setAnnotationTheme(theme);
   }),
 });
-
 const pickElement = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_PICK_ELEMENT_CHANNEL,
   payload: DesktopPreviewPickElementInputSchema,
@@ -488,7 +445,6 @@ const pickElement = DesktopIpc.makeIpcMethod({
     return yield* manager.pickElement(tabId, voice);
   }),
 });
-
 const updateAnnotationVoice = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_ANNOTATION_VOICE_STATE_CHANNEL,
   payload: DesktopPreviewAnnotationVoiceStateSchema,
@@ -498,7 +454,6 @@ const updateAnnotationVoice = DesktopIpc.makeIpcMethod({
     yield* manager.updateAnnotationVoice(state);
   }),
 });
-
 const setAnnotationSendEnabled = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_SET_ANNOTATION_SEND_ENABLED_CHANNEL,
   payload: DesktopPreviewAnnotationSendEnabledInputSchema,
@@ -511,7 +466,6 @@ const setAnnotationSendEnabled = DesktopIpc.makeIpcMethod({
     yield* manager.setAnnotationSendEnabled(tabId, enabled);
   }),
 });
-
 export const captureScreenshot = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_CAPTURE_SCREENSHOT_CHANNEL,
   payload: DesktopPreviewTabInputSchema,
@@ -523,7 +477,6 @@ export const captureScreenshot = DesktopIpc.makeIpcMethod({
       .pipe(Effect.catch((error) => Effect.succeed(normalizeCaptureFailure(error, "screenshot"))));
   }),
 });
-
 const revealArtifact = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_REVEAL_ARTIFACT_CHANNEL,
   payload: DesktopPreviewArtifactInputSchema,
@@ -533,7 +486,6 @@ const revealArtifact = DesktopIpc.makeIpcMethod({
     yield* manager.revealArtifact(path);
   }),
 });
-
 const copyArtifactToClipboard = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_COPY_ARTIFACT_CHANNEL,
   payload: DesktopPreviewArtifactInputSchema,
@@ -543,7 +495,6 @@ const copyArtifactToClipboard = DesktopIpc.makeIpcMethod({
     yield* manager.copyArtifactToClipboard(path);
   }),
 });
-
 const readArtifact = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_READ_ARTIFACT_CHANNEL,
   payload: DesktopPreviewReadArtifactInputSchema,
@@ -553,7 +504,6 @@ const readArtifact = DesktopIpc.makeIpcMethod({
     return yield* manager.readArtifact(artifactId, maxBytes);
   }),
 });
-
 const saveRecording = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.PREVIEW_RECORDING_SAVE_CHANNEL,
   payload: DesktopPreviewRecordingSaveInputSchema,
@@ -563,7 +513,6 @@ const saveRecording = DesktopIpc.makeIpcMethod({
     return yield* manager.saveRecording(tabId, mimeType, data);
   }),
 });
-
 export const methods = [
   setForwardedShortcuts,
   updateAnnotationVoice,
@@ -592,8 +541,6 @@ export const methods = [
   clearCache,
   getPreviewConfig,
   resolveTunnelAccess,
-  forwardPort,
-  stopPortForward,
   listPortForwards,
   sharesLoopback,
   setAnnotationTheme,

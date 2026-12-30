@@ -3,9 +3,6 @@ import * as NodeCrypto from "node:crypto";
 
 import {
   DESKTOP_FRONTEND_HEADER,
-  DESKTOP_FRONTEND_HEARTBEAT_MS,
-  DESKTOP_FRONTEND_KEY,
-  DESKTOP_FRONTEND_KEY_TYPE,
   DESKTOP_FRONTEND_MAX_BYTES,
   DESKTOP_FRONTEND_PROOF,
   DESKTOP_FRONTEND_WATCH_PATH,
@@ -14,13 +11,9 @@ import {
   frontendProof,
   isDevProxiedPath,
 } from "@t3tools/shared/devProxy";
-import { isPrivateNetworkHost, isWildcardHost } from "@t3tools/shared/hostClassification";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import * as Scope from "effect/Scope";
-import * as Stream from "effect/Stream";
 import * as Electron from "electron";
 
 type ServerIdentity = { readonly instance: string; readonly key: NodeCrypto.KeyObject };
@@ -82,87 +75,8 @@ const frontendRequest = {
   cache: "no-store",
 } satisfies RequestInit;
 
-function frontendOrigin(value: string) {
-  if (!/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(value)) return;
-  const url = URL.parse(value);
-  if (!url || url.port === "0" || isWildcardHost(url.hostname)) return;
-  if (!isPrivateNetworkHost(url.hostname) && !url.hostname.endsWith(".lan")) return;
-  if (url.hostname === "localhost" && url.protocol === "http:") url.hostname = "127.0.0.1";
-  return url;
-}
-
-function verifyServer(headers: Headers, challenge: string) {
-  const instance = headers.get(DESKTOP_FRONTEND_HEADER);
-  const publicKey = headers.get(DESKTOP_FRONTEND_KEY);
-  const signature = headers.get(DESKTOP_FRONTEND_PROOF);
-  if (!instance || !publicKey || !signature || !/^[\w-]{1,4096}$/.test(publicKey)) return;
-  try {
-    const key = NodeCrypto.createPublicKey({
-      key: Buffer.from(publicKey, "base64url"),
-      format: "der",
-      type: "spki",
-    });
-    if (
-      key.asymmetricKeyType === DESKTOP_FRONTEND_KEY_TYPE &&
-      NodeCrypto.verify(
-        null,
-        frontendProof(challenge, instance),
-        key,
-        Buffer.from(signature, "base64url"),
-      )
-    ) {
-      return { publicKey, identity: { key, instance } };
-    }
-  } catch {
-    return;
-  }
-}
-
 export const serverFingerprint = (publicKey: string) =>
   frontendFingerprint(NodeCrypto.createHash("sha256").update(publicKey).digest("hex"));
-
-export const openDevFrontend = Effect.fn("desktop.protocol.openDevFrontend")(function* (frontend: {
-  readonly server: string;
-  readonly publicKey?: string;
-}) {
-  const targetOrigin = frontendOrigin(frontend.server);
-  if (!targetOrigin) return;
-  const challenge = NodeCrypto.randomBytes(16).toString("hex");
-  const connection = yield* Scope.make();
-  const signal = yield* Effect.abortSignal.pipe(Scope.provide(connection));
-  const cancel = Scope.close(connection, Exit.void);
-  const response = yield* netFetch(new URL(DESKTOP_FRONTEND_WATCH_PATH, targetOrigin).href, {
-    ...frontendRequest,
-    signal,
-    headers: { [DESKTOP_FRONTEND_HEADER]: challenge },
-  }).pipe(
-    Effect.timeout("3 seconds"),
-    Effect.orElseSucceed(() => null),
-  );
-  if (!response?.body) return;
-  const body = response.body;
-  const verified = verifyServer(response.headers, challenge);
-  if (
-    !response.ok ||
-    response.redirected ||
-    !verified ||
-    (frontend.publicKey !== undefined && frontend.publicKey !== verified.publicKey)
-  ) {
-    yield* cancel;
-    return;
-  }
-  return {
-    source: { targetOrigin, identity: verified.identity },
-    selection: { server: targetOrigin.origin, publicKey: verified.publicKey },
-    cancel,
-    watch: Stream.fromReadableStream({ evaluate: () => body, onError: () => undefined }).pipe(
-      Stream.timeout(DESKTOP_FRONTEND_HEARTBEAT_MS * 3),
-      Stream.runDrain,
-      Effect.ignore,
-      Effect.ensuring(cancel),
-    ),
-  };
-});
 
 // Untraced: it runs inside proxyRequest's span.
 const proxySigned = Effect.fnUntraced(function* (

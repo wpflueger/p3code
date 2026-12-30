@@ -1,15 +1,12 @@
 import { backgroundActivityOverrideSettings } from "@t3tools/client-runtime/provider-advanced";
-import { isProviderUpdateActive } from "@t3tools/client-runtime/provider-update";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import type { AcpRegistryUrlAuthAction } from "@t3tools/contracts/acpRegistry";
 import {
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
 } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 import {
   ProviderDriverKind,
   type ProviderInstanceConfig,
@@ -38,7 +35,7 @@ import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
 import { providerAccountStatus } from "@t3tools/client-runtime/provider-sign-in";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage, thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   buildProviderInstanceOverridePatch,
   canManageProviderAccount,
@@ -53,8 +50,6 @@ import {
   type ProviderInstanceSave,
   type ProviderInstanceRow as ProviderInstanceRowModel,
   providerInstanceRemovalPrompt,
-  readCodexSetupMode,
-  removedInstanceManagedAgent,
   resolveProviderInstanceEnablement,
   resolveRemoteOperateAccess,
   settleProviderInstanceSave,
@@ -75,7 +70,6 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { InfoIcon, PlusIcon } from "lucide-react";
 import { type ComponentProps, useContext, useRef, useState, type ReactNode } from "react";
 import { getMessages, plural, T, useGT, useMessages, Var } from "gt-react";
-
 import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
@@ -99,7 +93,6 @@ import { useEnvironmentSessionState } from "../../state/session";
 import { useProjects } from "../../state/entities";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
-import { ProviderUpdatesAction, UncheckedProvidersNote } from "../ProviderUpdatesAction";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
@@ -112,7 +105,7 @@ import {
   EmptyTitle,
 } from "../ui/empty";
 import { Switch } from "../ui/switch";
-import { stackedThreadToast, toastManager } from "../ui/toast";
+import { toastManager } from "../ui/toast";
 import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
@@ -122,10 +115,9 @@ import { ProviderInstanceRow } from "./ProviderInstanceRow";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
-import { ProviderSetupSection, useProviderProgramActions } from "./ProviderSetupSection";
+import { ProviderSetupSection } from "./ProviderSetupSection";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { useCodexCliSwitch } from "./CodexCliSwitch";
-import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
@@ -138,7 +130,6 @@ import {
   SettingsSection,
 } from "./settingsLayout";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
 async function confirmProviderInstanceRemoval(row: ProviderInstanceRowModel): Promise<boolean> {
   const { question, consequence } = providerInstanceRemovalPrompt(row, await getMessages());
   const confirmed = await settlePromise(() =>
@@ -146,7 +137,6 @@ async function confirmProviderInstanceRemoval(row: ProviderInstanceRowModel): Pr
   );
   return confirmed._tag === "Success" && confirmed.value;
 }
-
 function modelListChanges(current: ReadonlyArray<string>, next: ReadonlyArray<string>) {
   const currentSet = new Set(current);
   const nextSet = new Set(next.map((model) => model.trim()).filter(Boolean));
@@ -154,12 +144,10 @@ function modelListChanges(current: ReadonlyArray<string>, next: ReadonlyArray<st
     .filter((model) => currentSet.has(model) !== nextSet.has(model))
     .map((model) => ({ model, selected: nextSet.has(model) }));
 }
-
 function configuredBinaryPath(config: unknown): string {
   if (config === null || typeof config !== "object" || !("binaryPath" in config)) return "";
   return typeof config.binaryPath === "string" ? config.binaryPath.trim() : "";
 }
-
 // Subscribe only in the label so checkedAt updates and manual refreshes do not rerender the panel.
 function ProviderLastChecked({
   environmentId,
@@ -171,9 +159,7 @@ function ProviderLastChecked({
   const lastCheckedAt = useAtomValue(providerLastCheckedAtAtom(environmentId));
   const lastCheckedRelative = useRelativeTimeState(lastCheckedAt);
   const gt = useGT();
-
   if (!isRefreshing && lastCheckedRelative.status !== "relative") return null;
-
   return (
     <span aria-live="polite" className="hidden truncate text-xs text-muted-foreground sm:inline">
       {isRefreshing || lastCheckedRelative.status !== "relative" ? (
@@ -192,7 +178,6 @@ function ProviderLastChecked({
     </span>
   );
 }
-
 function ProviderSettingsPlaceholder({
   icon,
   title,
@@ -220,7 +205,6 @@ function ProviderSettingsPlaceholder({
     </SettingsSection>
   );
 }
-
 function EnvironmentUnavailablePlaceholder({
   environment,
   access,
@@ -249,7 +233,6 @@ function EnvironmentUnavailablePlaceholder({
     </ProviderSettingsPlaceholder>
   );
 }
-
 export function ProviderSettingsPanel({
   environmentId,
   instanceId,
@@ -297,7 +280,6 @@ export function ProviderSettingsPanel({
     </SettingsPageContainer>
   );
 }
-
 function AccessGatedProviderSettings({
   environment,
   openInstanceId,
@@ -333,10 +315,8 @@ function AccessGatedProviderSettings({
     />
   );
 }
-
 const NO_PROJECT_IDS: readonly ProjectId[] = [];
 const NO_FAVORITES: UnifiedSettings["favorites"] = [];
-
 export function EnvironmentProviderSettings({
   environmentId,
   environmentLabel,
@@ -388,55 +368,10 @@ export function EnvironmentProviderSettings({
   const refreshServerProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
   });
-  const updateProvider = useAtomCommand(serverEnvironment.updateProvider, {
-    reportFailure: false,
-  });
-  const uninstallAcpRegistryManagedBinary = useAtomCommand(
-    serverEnvironment.uninstallAcpRegistryManagedBinary,
-    { reportFailure: false },
-  );
-  const acceptAcpRegistryUrlAuth = useAtomCommand(serverEnvironment.acceptAcpRegistryUrlAuth, {
-    reportFailure: false,
-  });
   const [isRefreshingProviders, setIsRefreshingProviders] = useState(false);
   const [isAddInstanceDialogOpen, setIsAddInstanceDialogOpen] = useState(false);
-  const [updatingProviderInstanceIds, setUpdatingProviderInstanceIds] = useState<
-    ReadonlySet<ProviderInstanceId>
-  >(() => new Set());
   const createdInstanceId = useRef<ProviderInstanceId | null>(null);
-  const readOpenInstance = useStableCallback(() => openInstanceId);
   const refreshingRef = useRef(false);
-  const updatingInstanceIdsRef = useRef<Set<ProviderInstanceId>>(new Set());
-
-  const acceptUrlAuthentication = useStableCallback(
-    (instanceId: ProviderInstanceId, action: AcpRegistryUrlAuthAction) => {
-      void acceptAcpRegistryUrlAuth({
-        environmentId,
-        input: { instanceId, elicitationId: action.elicitationId },
-      }).then((result) => {
-        if (result._tag === "Success" && !result.value.accepted) {
-          toastManager.add({
-            type: "warning",
-            title: gt`Authentication request expired`,
-            description: gt`Refresh the provider and start the authentication flow again.`,
-          });
-          return;
-        }
-        if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-          const error = squashAtomCommandFailure(result);
-          toastManager.add({
-            type: "error",
-            title: gt`Could not continue authentication`,
-            description:
-              error instanceof Error
-                ? (thrownErrorMessage(error, resolveNow) ?? error.message)
-                : gt`The authentication request expired.`,
-          });
-        }
-      });
-    },
-  );
-
   const resolvedBackgroundActivity = resolveServerBackgroundActivitySettings(settings);
   const providerHealthPreset = getBackgroundActivityPresetSettings(
     resolvedBackgroundActivity.profile,
@@ -445,7 +380,6 @@ export function EnvironmentProviderSettings({
     resolvedBackgroundActivity.providerHealthRefreshInterval,
   );
   const defaultProviderHealthRefreshIntervalSeconds = durationToSeconds(providerHealthPreset);
-
   const refreshProviders = () => {
     if (refreshingRef.current || !readEnvironmentScope(environmentId, AuthOrchestrationReadScope))
       return;
@@ -481,50 +415,6 @@ export function EnvironmentProviderSettings({
       }
     })();
   };
-
-  const runProviderUpdate = useStableCallback(
-    async (candidate: Pick<ServerProvider, "driver" | "instanceId">, targetVersion?: string) => {
-      if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
-      // Guard re-entry with a ref; deferred state updates cannot gate dispatch.
-      if (updatingInstanceIdsRef.current.has(candidate.instanceId)) {
-        return;
-      }
-      updatingInstanceIdsRef.current.add(candidate.instanceId);
-      setUpdatingProviderInstanceIds((previous) => new Set(previous).add(candidate.instanceId));
-
-      const result = await updateProvider({
-        environmentId,
-        input: {
-          provider: candidate.driver,
-          instanceId: candidate.instanceId,
-          ...(targetVersion ? { targetVersion } : {}),
-        },
-      });
-      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        const error = squashAtomCommandFailure(result);
-        toastManager.add(
-          stackedThreadToast({
-            type: "error",
-            title: gt`Could not update ${{ provider: PROVIDER_DISPLAY_NAMES[candidate.driver] ?? candidate.driver }}`,
-            description:
-              error instanceof Error
-                ? (errorDisplayMessage(error, resolveNow) ?? error.message)
-                : gt`The provider update command could not be started.`,
-          }),
-        );
-      }
-      updatingInstanceIdsRef.current.delete(candidate.instanceId);
-      setUpdatingProviderInstanceIds((previous) => {
-        if (!previous.has(candidate.instanceId)) {
-          return previous;
-        }
-        const next = new Set(previous);
-        next.delete(candidate.instanceId);
-        return next;
-      });
-    },
-  );
-
   const localCommands = useAtomValue(
     serverEnvironment.configValueAtom(environmentId),
     (config) => config?.localProviderCommands,
@@ -534,7 +424,6 @@ export function EnvironmentProviderSettings({
   const openRow = rows.find(
     (row) => openInstanceId === undefined || row.instanceId === openInstanceId,
   );
-
   const updateInstance = useStableCallback(
     async (
       instanceId: ProviderInstanceId,
@@ -564,7 +453,6 @@ export function EnvironmentProviderSettings({
       return save;
     },
   );
-
   const removeInstance = useStableCallback(async (row: ProviderInstanceRowModel) => {
     if (!(await confirmProviderInstanceRemoval(row))) return;
     const { instanceId } = row;
@@ -579,6 +467,7 @@ export function EnvironmentProviderSettings({
       });
       return;
     }
+    if (!row.isDefault && instanceId === openInstanceId) onOpenInstance(null);
     const name = providerInstanceName(row.explicitInstance ?? { driver: row.driver });
     toastManager.add({
       type: "success",
@@ -586,32 +475,7 @@ export function EnvironmentProviderSettings({
         ? gt`${{ provider: name }} reset to its defaults`
         : gt`Removed ${{ provider: name }}`,
     });
-    // The confirm and the save may outlast the page they were started from.
-    if (!row.isDefault && readOpenInstance() === instanceId) onOpenInstance(null);
-    const agentId =
-      row.isDefault || row.explicitInstance === undefined
-        ? null
-        : removedInstanceManagedAgent(row.explicitInstance);
-    if (agentId === null) return;
-
-    // Concurrent removals race client snapshots; let the server decide whether the agent remains in use.
-    const uninstallResult = await uninstallAcpRegistryManagedBinary({
-      environmentId,
-      input: { agentId },
-    });
-    if (uninstallResult._tag === "Failure" && !isAtomCommandInterrupted(uninstallResult)) {
-      const error = squashAtomCommandFailure(uninstallResult);
-      toastManager.add({
-        type: "warning",
-        title: gt`Provider removed, but its installed files remain`,
-        description:
-          error instanceof Error
-            ? (thrownErrorMessage(error, resolveNow) ?? error.message)
-            : gt`Managed binary cleanup failed.`,
-      });
-    }
   });
-
   const writeProjectOverride = useStableCallback(
     (instanceId: ProviderInstanceId, next: boolean | undefined) => {
       updateSettings({
@@ -624,7 +488,6 @@ export function EnvironmentProviderSettings({
       });
     },
   );
-
   const openAddDialog = () => {
     createdInstanceId.current = null;
     setIsAddInstanceDialogOpen(true);
@@ -639,8 +502,6 @@ export function EnvironmentProviderSettings({
     return saved;
   });
   const actions: ProviderInstanceRowActions = {
-    acceptUrlAuthentication,
-    runProviderUpdate,
     updateInstance,
     removeInstance,
     writeProjectOverride,
@@ -648,7 +509,6 @@ export function EnvironmentProviderSettings({
   };
   // resolveModelPreferences falls back to a fresh `[]`; keep it stable for the rows.
   const favorites = modelSettings.favorites?.length ? modelSettings.favorites : NO_FAVORITES;
-
   const enablementOf = (row: ProviderInstanceRowModel) =>
     resolveProviderInstanceEnablement(
       settings,
@@ -656,7 +516,6 @@ export function EnvironmentProviderSettings({
       projectIds.length > 0 ? projectIds : null,
       supportsProjectProviderOverrides,
     );
-
   const renderRow = (row: ProviderInstanceRowModel) => {
     const enablement = enablementOf(row);
     return (
@@ -669,13 +528,12 @@ export function EnvironmentProviderSettings({
             ? { effectiveEnabled: enablement.enabled, mixed: enablement.mixed }
             : undefined
         }
-        isUpdateDispatching={updatingProviderInstanceIds.has(row.instanceId)}
+        isUpdateDispatching={false}
         selected={row.instanceId === openRow?.instanceId}
         onSelect={() => onOpenInstance(row.instanceId)}
       />
     );
   };
-
   const renderOpenProvider = (row: ProviderInstanceRowModel) => {
     const enablement = enablementOf(row);
     return (
@@ -690,7 +548,7 @@ export function EnvironmentProviderSettings({
         readOnly={readOnly}
         canWriteSettings={canWriteSettings}
         liveProvider={serverProviders.find((candidate) => candidate.instanceId === row.instanceId)}
-        isUpdateDispatching={updatingProviderInstanceIds.has(row.instanceId)}
+        isUpdateDispatching={false}
         showProjectOverride={enablement.projectScoped}
         projectOverridden={enablement.overridden}
         projectOverrideMixed={enablement.mixed}
@@ -711,7 +569,6 @@ export function EnvironmentProviderSettings({
       />
     );
   };
-
   const readOnlyNotice = readOnly ? (
     <Alert variant="info" role="note">
       <InfoIcon />
@@ -723,14 +580,12 @@ export function EnvironmentProviderSettings({
       </AlertDescription>
     </Alert>
   ) : null;
-
   return (
     <>
       {readOnlyNotice}
       <SettingsSection
         {...searchableSetting("providers")}
         variant="plain"
-        description={<UncheckedProvidersNote />}
         headerAction={
           <div className="flex min-w-0 items-center gap-2">
             <ProviderLastChecked
@@ -752,7 +607,6 @@ export function EnvironmentProviderSettings({
               }
               label={gt`Refresh provider status`}
             />
-            <ProviderUpdatesAction />
             {canAddProvider ? (
               <Button size="xs" variant="outline" onClick={openAddDialog}>
                 <PlusIcon />
@@ -800,7 +654,6 @@ export function EnvironmentProviderSettings({
           </div>
         </SettingsGroup>
       </SettingsSection>
-
       <UsageProviderSettings
         key={environmentId}
         environmentId={environmentId}
@@ -808,7 +661,6 @@ export function EnvironmentProviderSettings({
         sources={settings.usageLimitSources}
         readOnly={readOnly}
       />
-
       {/* The server drops text generators under a provider allow-list. */}
       {managedPolicy?.limits?.providers?.allowedDrivers === undefined ? (
         <TextGeneratorsSettings
@@ -819,7 +671,6 @@ export function EnvironmentProviderSettings({
           readOnly={readOnly}
         />
       ) : null}
-
       <SettingsSection {...subsection("providers-advanced")}>
         <SettingsRow
           {...searchableSetting("provider-auto-update")}
@@ -908,7 +759,6 @@ export function EnvironmentProviderSettings({
         />
         <CompactIdleThreadsRow />
       </SettingsSection>
-
       {isAddInstanceDialogOpen && !readOnly ? (
         <AddProviderInstanceDialog
           open
@@ -928,16 +778,7 @@ export function EnvironmentProviderSettings({
     </>
   );
 }
-
 interface ProviderInstanceRowActions {
-  readonly acceptUrlAuthentication: (
-    instanceId: ProviderInstanceId,
-    action: AcpRegistryUrlAuthAction,
-  ) => void;
-  readonly runProviderUpdate: (
-    candidate: Pick<ServerProvider, "driver" | "instanceId">,
-    targetVersion?: string,
-  ) => Promise<void>;
   readonly updateInstance: (
     instanceId: ProviderInstanceId,
     previous: ProviderInstanceConfig,
@@ -950,9 +791,7 @@ interface ProviderInstanceRowActions {
   ) => void;
   readonly updateModelPreferences: (patch: ServerSettingsPatch) => Promise<boolean>;
 }
-
 const NO_MODELS: ReadonlyArray<string> = [];
-
 /** Stable props let this boundary return cached cards even when settings rebuild parent row elements. */
 function ProviderInstanceEntry({
   environmentId,
@@ -1054,17 +893,8 @@ function ProviderInstanceEntry({
     if (lastSave.current === save) lastSave.current = null;
     return saved;
   };
-  const onRunUpdate =
-    readOnly || liveProvider === undefined
-      ? undefined
-      : (targetVersion: string | undefined) => {
-          if (!isUpdateDispatching && !isProviderUpdateActive(liveProvider)) {
-            void actions.runProviderUpdate(liveProvider, targetVersion);
-          }
-        };
-
+  const onRunUpdate = undefined;
   const enabled = resolveProviderInstanceEnabled(instance);
-  const codexSetupMode = driver === "codex" ? readCodexSetupMode(instance.config) : null;
   const codexCliSwitch = useCodexCliSwitch({
     environmentId,
     environmentLabel,
@@ -1087,33 +917,14 @@ function ProviderInstanceEntry({
       ? { binaryPath: configuredBinaryPath(instance.config), managedRuntime: true }
       : {}),
   };
-  // Managed Codex installs with its sign-in, and the others only where the server offers it.
-  const programActions = useProviderProgramActions({
-    ...setupProps,
-    readOnly:
-      readOnly ||
-      codexSetupMode === "managed" ||
-      (driver !== "antigravity" && liveProvider?.setup?.canInstall !== true),
-  });
   const account: ComponentProps<typeof ProviderInstanceDetail>["account"] = ({
     signInKey,
     keyRow,
   }) =>
     driver === "antigravity" ? (
       <ProviderSetupSection {...setupProps} />
-    ) : codexSetupMode === "managed" ? (
-      <CodexSetupSection
-        environmentId={environmentId}
-        instanceId={instanceId}
-        provider={liveProvider}
-        enabled={enabled}
-        readOnly={readOnly}
-      />
     ) : readOnly ? (
       keyRow
-    ) : liveProvider?.setup?.canInstall ? (
-      // The server offers install only for the default command, so no binary path is custom here.
-      <ProviderSetupSection {...setupProps} signInKey={signInKey} keyRow={keyRow} />
     ) : keyRow ? (
       keyRow
     ) : liveProvider && canManageProviderAccount(liveProvider) ? (
@@ -1143,7 +954,6 @@ function ProviderInstanceEntry({
         }
       />
     ) : null;
-
   return (
     <ProviderInstanceDetail
       environmentId={environmentId}
@@ -1157,15 +967,9 @@ function ProviderInstanceEntry({
       secretSources={secretSources}
       account={account}
       codexCliSwitch={codexCliSwitch}
-      managedRuntime={
-        codexSetupMode === "managed" ? (
-          <CodexManagedRuntimeFields
-            environmentId={environmentId}
-            instanceId={instanceId}
-            provider={liveProvider}
-          />
-        ) : null
-      }
+      managedRuntime={null}
+      programActions={[]}
+      onAcceptUrlAuth={undefined}
       acpProjects={acpProjects}
       hiddenModels={hiddenModels}
       favoriteModels={favoriteModels}
@@ -1181,11 +985,7 @@ function ProviderInstanceEntry({
                 void actions.removeInstance({ instanceId, driver, explicitInstance, isDefault }),
             }
       }
-      programActions={programActions}
       onRunUpdate={onRunUpdate}
-      onAcceptUrlAuth={
-        readOnly ? undefined : (action) => actions.acceptUrlAuthentication(instanceId, action)
-      }
       onHiddenModelsChange={(next, affectedModels) => {
         const hidden = new Set(next);
         return actions.updateModelPreferences({

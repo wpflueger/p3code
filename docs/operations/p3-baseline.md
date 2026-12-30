@@ -2,8 +2,8 @@
 
 Use a fresh macOS or native Windows runner with a clean OS account, full Git history,
 no existing app or provider profiles, no signing identities and no repository secrets.
-Keep the inherited app off production machines. This build still includes upstream
-networking and reporting code. Avoid running the T3 development, release or installer
+Use this build only in a development environment. Network behavior still needs
+qualification on both operating systems. Avoid running the T3 development, release or installer
 commands on a workstation. Never point test software at a live profile.
 
 ## Reproduce the unsigned bundles
@@ -19,7 +19,7 @@ node --test .github/scripts/p3-baseline.test.cjs
 vp install --frozen-lockfile
 vp run build:desktop
 node .github/scripts/p3-bundles.cjs
-node node_modules/vite-plus/bin/vp test run desktop/backend/src/triage desktop/backend/src/cli/triage.test.ts scripts/build-desktop-artifact.test.ts
+node node_modules/vite-plus/bin/vp test run desktop/renderer/src/connection/platform.test.ts desktop/backend/src/provider/CodexChatGptAuth.test.ts desktop/backend/src/orchestration-v2/ProviderEventIngestor.test.ts desktop/backend/src/triage desktop/backend/src/mcp/McpSessionRegistry.test.ts desktop/backend/src/auth/SettingsVault.test.ts desktop/backend/src/auth/EnvironmentAuthPolicy.test.ts scripts/build-desktop-artifact.test.ts
 ```
 
 The [manual workflow](../../.github/workflows/p3-baseline.yml) runs these checks on
@@ -28,7 +28,7 @@ disables credential persistence and remote task caching, and has no artifact upl
 signing, deployment or publishing step. This is a local source safeguard. Check the
 default branch and repository settings separately before enabling hosted execution.
 Dependency installation still uses external registries and inherited native postinstall
-downloads, including the mobile markdown dependency. Record any network exceptions.
+downloads. Record any network exceptions.
 
 Save the command outcomes, revision and working tree state, OS build, CPU, tool versions,
 lock digest and output hashes in the private evidence store. A dirty tree needs a patch
@@ -36,14 +36,12 @@ or equivalent source digest. Rebuild from a clean committed revision for qualifi
 
 ## Trace the desktop build
 
-| Input           | Dependency and output                                                                                                                                                            | Check before removal                                                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Root task graph | `package.json`, `vite.config.ts`, workspace catalog, lock, `.pnpmfile.cjs`, patches and local tarballs                                                                           | Reinstall from a clean store. Resolve workspace dependencies before deleting manifests.                                                                               |
-| Renderer        | `desktop/renderer/vite.config.ts` builds React into `dist`. The web tsconfig maps `~/*` to source and the Words core and WASM aliases to local dependencies.                     | Check compiled assets, translations, fonts, WASM, workers and startup HTML after staging.                                                                             |
-| Backend         | `desktop/backend/vite.config.ts` depends on the web build. Its CLI build copies the renderer to `dist/client`, embeds raw assets, aliases jsonc-parser and emits `dist/bin.mjs`. | Preserve the private bootstrap, SQLite migrations, runtime externals and IPC. Remove the independent CLI later.                                                       |
-| Shell           | `desktop/main/vite.config.ts` depends on the server. Preview CSS, page-world code, main, boot, compile caches and preloads go into the desktop build.                            | Exercise window startup, browser preview and terminal on both hosts. Check dynamic loads outside the bundler.                                                         |
-| Native code     | Electron, node-pty, Ghostty, native credential bindings and the Rust monitor need platform review. Apple speech uses Swift. The Linux browser helper should skip these hosts.    | Check architecture, ABI and load paths. A compiled bundle alone cannot verify native startup.                                                                         |
-| Installers      | `scripts/build-desktop-artifact.ts` stages runtime dependencies, resources and Electron packaging for DMG and NSIS.                                                              | The inherited Windows packager expects a WSL archive and sidecar. Remove that dependency before native-only qualification. Sign only through the approved P3 process. |
+The root task graph builds private dependencies, the React renderer, Electron and
+the backend. The backend build stages the renderer in `desktop/backend/dist/client`.
+Its `bin.mjs` entry point requires Electron's bootstrap descriptor. Running it
+directly as an independent server is unsupported. The packaging script stages
+native modules and resources for macOS DMG and Windows NSIS. Check the ABI,
+architecture, signing and actual installed contents on each target.
 
 The bundle check inspects the two unpacked output trees, verifies critical entry points
 and rejects selected unexpected artifacts. It does not inspect a packaged ASAR or
@@ -117,6 +115,44 @@ restoration requires a separate reviewed ledger change. Review P3-owned paths,
 especially policy, identity, CI, distribution and signing, independently of an upstream
 patch. Run the inventory before pushing. A manual workflow alone cannot prevent a
 new workflow from triggering on push.
+
+## Review a desktop port
+
+For a candidate in the runner scan, prepare a private JSON record. Copy `sha`
+and `base` from one scan entry. List prerequisite commit hashes in `dependencies`.
+Record evidence for `licenses`, `lockfile`, `native`, `migrations`, `macOS` and
+`windows` as nonempty strings. Include every upstream path exactly once in
+`files` with its `file`, `disposition`, `reason` and mapped `destination`.
+Use `adopt` for compatible changes, `adapt` for selective ports, `defer` for
+unresolved dependencies and `reject` for retired surfaces. Omit the destination
+for deferred and rejected files.
+
+```sh
+node .github/scripts/p3-change.cjs /var/lib/p3/review.git/p3-review.json /private/review-record.json
+```
+
+The validator checks record structure and path decisions. A reviewer must verify
+the evidence. Port the selected hunks and tests on a P3 branch, run both desktop
+builds and inspect the artifacts. Open a review with the source range, exclusions,
+test results and rollback plan. Advance the integration ledger after merge. Never
+merge the upstream tree wholesale or let a runner modify a developer profile.
+
+## Local data and recovery
+
+Keep the P3 profile on an access-controlled, encrypted volume. The SQLite database,
+attachments, browser storage, terminal state, local logs and traces may contain
+source code or credentials. Exclude them from general synchronization and backups
+unless encryption, access and retention are approved. Sensitive settings use the
+OS credential store. Provider login state and explicitly supplied terminal
+environment variables remain under their respective owners' control.
+
+For a disposable profile, quit P3 and confirm its backend has stopped. Revoke test
+accounts with the provider and remove saved credentials before removing profile
+data. Check OS credential entries, browser partitions, attachments, logs, temporary
+files and approved backups separately. Preserve repositories and shared provider
+profiles. Restore only approved non-secret data into a fresh profile and sign in
+again. Verify these steps on both platforms before deployment. Uninstalling the
+binary alone does not establish erasure.
 
 ## Connection qualification
 

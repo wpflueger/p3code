@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation, useMatches, useRouter, type AnyRouter } from "@tanstack/react-router";
-
 import { moveWorkspaceFocus, workspaceAreaProps } from "../lib/workspaceFocus";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { isElectron } from "../env";
@@ -70,26 +69,20 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
-
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
-
 function subscribeToViewportWidth(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
   return () => window.removeEventListener("resize", onChange);
 }
-
 function readViewportWidth(): number {
   return window.innerWidth;
 }
-
 // Cache the synchronous fullscreen IPC read until subscription.
 let windowFullscreenSnapshot: boolean | null = null;
-
 function macosDesktopBridge() {
   if (!isMacPlatform(navigator.platform)) return null;
   return window.desktopBridge ?? null;
 }
-
 function subscribeToWindowFullscreen(onChange: () => void): () => void {
   const bridge = macosDesktopBridge();
   if (
@@ -109,7 +102,6 @@ function subscribeToWindowFullscreen(onChange: () => void): () => void {
     windowFullscreenSnapshot = null;
   };
 }
-
 function readWindowFullscreen(): boolean {
   if (windowFullscreenSnapshot === null) {
     const getWindowFullscreenState = macosDesktopBridge()?.getWindowFullscreenState;
@@ -118,7 +110,6 @@ function readWindowFullscreen(): boolean {
   }
   return windowFullscreenSnapshot;
 }
-
 function readInitialThreadSidebarWidth(): number {
   try {
     return resolveInitialThreadSidebarWidth(
@@ -129,15 +120,12 @@ function readInitialThreadSidebarWidth(): number {
     return resolveInitialThreadSidebarWidth(null);
   }
 }
-
 function readUsagePageOpen(router: AnyRouter) {
   return router.state.location.pathname === "/usage";
 }
-
 function isKeybindingCaptureTarget(event: KeyboardEvent) {
   return event.target instanceof HTMLElement && event.target.closest("[data-keybinding-capture]");
 }
-
 function readRoutePanelsOpen(router: AnyRouter) {
   const routeThreadRef = resolveThreadRouteRef(router.state.matches.at(-1)?.params ?? {});
   if (!routeThreadRef) {
@@ -155,7 +143,6 @@ function readRoutePanelsOpen(router: AnyRouter) {
     rightPanelOpen: isRightPanelOpen(routeThreadRef),
   };
 }
-
 function registerNavigationHistoryCommands(router: AnyRouter): () => void {
   return registerCommands(
     {
@@ -180,7 +167,6 @@ function registerNavigationHistoryCommands(router: AnyRouter): () => void {
     },
   );
 }
-
 // Capture phase, so F6 also leaves widgets that swallow keys, such as the terminal.
 function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
   const move = (direction: 1 | -1) => (event: KeyboardEvent) => {
@@ -207,7 +193,6 @@ function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
     for (const dispose of disposers) dispose();
   };
 }
-
 // Escape leaves the pull requests page when no scope (a selection, a dialog,
 // a drag) claimed it, so it observes after every other scope.
 function registerPullRequestsEscapeCommand(router: AnyRouter): () => void {
@@ -229,13 +214,10 @@ function registerPullRequestsEscapeCommand(router: AnyRouter): () => void {
     },
   );
 }
-
 const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "Shift"]);
-
 // A held key undoes once. Module state: undoing an archive navigates, and the
 // hold must survive whatever that re-renders.
 let heldUndoKey: string | null = null;
-
 // Undoes the thread actions in the sidebar's notice. Settings and Usage own
 // mod+z while open. Captured so mod+z reaches it before the composer's own
 // undo handler consumes the key.
@@ -300,7 +282,6 @@ function registerThreadUndoCommands(
     window.removeEventListener("input", onInput, true);
   };
 }
-
 /** Keyboard and menu commands that live as long as the app shell. */
 function registerAppShellCommands(router: AnyRouter, shellElement: Element): () => void {
   // The provider mirrors the visibility it renders onto its wrapper, so the
@@ -322,13 +303,10 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     for (const dispose of disposers) dispose();
   };
 }
-
 function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const gt = useGT();
   const router = useRouter();
   const usagePageOpen = useLocation({ select: (location) => location.pathname === "/usage" });
-  // Wrapped fills the window under the dialogs, where this control would sit on top of it.
-  const wrappedOpen = useLocation({ select: (location) => location.pathname === "/wrapped" });
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const { toggleSidebar } = useSidebar();
   const mobileSidebarSheetMounted = useMobileSidebarSheetMounted();
@@ -338,7 +316,6 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
   const shortcutLabel = shortcutLabelForCommand(keybindings, "sidebar.toggle", {
     context: { usagePageOpen },
   });
-
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener that toggles the sidebar on its shortcut
   useEffect(() => {
     // A hidden sidebar would still save the toggle, so the shortcut does nothing without one.
@@ -371,12 +348,10 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
         })
       )
         return;
-
       event.preventDefault();
       event.stopPropagation();
       toggleSidebar();
     };
-
     window.addEventListener("keydown", onKeyDown, true);
     const unsubscribe = window.desktopBridge?.onMenuAction((action) => {
       if (action === "sidebar.toggle") toggleSidebar();
@@ -386,20 +361,18 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
       unsubscribe?.();
     };
   }, [keybindings, router, showSidebar, toggleSidebar, usagePageOpen]);
-
   // The control lives as long as the shell, so it carries the shell's commands. Created
   // once so re-renders never re-register them.
   const [appShellCommandsRef] = useState(
     () => (node: HTMLDivElement | null) =>
       node === null ? undefined : registerAppShellCommands(router, node),
   );
-
   return (
     <div
       ref={appShellCommandsRef}
       className={cn(
         "pointer-events-none fixed left-[var(--workspace-controls-left)] top-[var(--workspace-controls-top)] z-50 flex h-[var(--workspace-topbar-height)] items-center",
-        (mobileSidebarSheetMounted || wrappedOpen) && "hidden",
+        mobileSidebarSheetMounted && "hidden",
       )}
       data-sidebar-control=""
     >
@@ -426,7 +399,6 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
     </div>
   );
 }
-
 export function AppSidebarLayout({
   children,
   showSidebar = true,
@@ -482,7 +454,6 @@ export function AppSidebarLayout({
   const threadsLabel = gt`Threads`;
   const sidebarArea = workspaceAreaProps("sidebar", 0, threadsLabel);
   const threadSidebar = <ThreadSidebar routeReveal={sidebarRouteReveal} />;
-
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider

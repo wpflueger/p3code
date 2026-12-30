@@ -1,3 +1,4 @@
+import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import type { McpServerName, McpServerProjectOverride } from "@t3tools/contracts/agentTools";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import type { ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
@@ -62,7 +63,7 @@ import {
   fallbackTextGenerationModelSelection,
   isModelSelectionProviderEnabled,
 } from "@t3tools/shared/serverSettings";
-import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
+import { settingsVault } from "./auth/SettingsVault.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
 import { watchDirectoryReplacements } from "./watchDirectoryReplacements.ts";
@@ -886,7 +887,9 @@ function decodeSettingsFile(
       ? legacy.cause
       : undefined;
   const settings: ServerSettings =
-    Exit.isSuccess(decoded) && failure === undefined ? decoded.value : unreadableSettings(managed);
+    Exit.isSuccess(decoded) && failure === undefined
+      ? { ...decoded.value, telemetryTier: "off" }
+      : unreadableSettings(managed);
   return {
     settings,
     legacy: Exit.isSuccess(legacy) ? legacy.value : undefined,
@@ -1177,11 +1180,13 @@ function foldLegacyProjectSettings(
   };
 }
 
-const make = Effect.gen(function* () {
+const make = Effect.fn("ServerSettings.make")(function* <R>(
+  vault: (profile: string) => Effect.Effect<ReturnType<typeof settingsVault>, never, R>,
+) {
   const { settingsPath } = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const pathService = yield* Path.Path;
-  const secretStore = yield* ServerSecretStore.ServerSecretStore;
+  const secretStore = yield* vault(settingsPath);
   const sql = yield* SqlClient.SqlClient;
   const {
     settings: managed,
@@ -2052,7 +2057,14 @@ const make = Effect.gen(function* () {
   } satisfies ServerSettingsService["Service"];
 });
 
-export const layer = Layer.effect(ServerSettingsService, make);
+export const layer = Layer.effect(
+  ServerSettingsService,
+  make((profile) => Effect.succeed(settingsVault(profile))),
+);
+export const layerWithTestStore = Layer.effect(
+  ServerSettingsService,
+  make(() => ServerSecretStore.ServerSecretStore),
+);
 
 /**
  * Whether the user turned off `server`'s MCP sign-in notice on this environment, or turned the

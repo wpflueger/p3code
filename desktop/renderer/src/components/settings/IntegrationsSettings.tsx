@@ -1,10 +1,6 @@
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { DeviceHostUpdates } from "../device/DeviceHostUpdates";
-import { DeviceToolVersions } from "../device/DeviceToolVersions";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { ScopedSwitch } from "./ScopedSwitch";
-import { DeviceSourcesSettings } from "./DeviceSourcesSettings";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   BrowserImportFailureReason,
@@ -50,26 +46,16 @@ import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
 import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { type MessageResolver } from "../../i18n/messages";
-
 import { ScreenRotationIcon } from "~/browser/ScreenRotationIcon";
 import { resolveEnvironmentOptionLabel } from "~/components/BranchToolbar.logic";
 import { previewBridge } from "~/components/preview/previewBridge";
 import { cn, randomUUID } from "~/lib/utils";
 import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
-import { deviceEnvironment, useDeviceState } from "~/state/device";
-import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { formatEnvironmentQueryError } from "~/state/query";
 import { previewEnvironment } from "~/state/preview";
 import { useServerConfigs } from "~/state/entities";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  AgentDeviceSetupStatus,
-  DeviceHubSetupStatus,
-  deviceHubReadiness,
-} from "~/components/device/DeviceSetup";
 import { isElectron } from "../../env";
-
 import { Badge } from "../ui/badge";
 import {
   Menu,
@@ -81,7 +67,6 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { readLocalApi } from "~/localApi";
-
 import { toastManager } from "../ui/toast";
 import {
   AlertDialog,
@@ -112,7 +97,6 @@ import {
   useClientSettingsHydrated,
   useUpdatePrimarySettings,
 } from "~/hooks/useSettings";
-
 import {
   SettingsUnavailableGroup,
   SettingResetButton,
@@ -127,20 +111,16 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { BrowserImportWizard, type WizardTarget } from "./BrowserImportWizard";
 import type { ImportOutcome } from "./browserImportWizard.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-
 const FILL_VALUE = "fill";
 const RESPONSIVE_VALUE = "responsive";
-
 type BrowserProfileDataBridge = Pick<
   NonNullable<typeof previewBridge>,
   "clearCookies" | "clearCache"
 >;
-
 export interface ServerProfileData {
   readonly environmentIds: ReadonlyArray<EnvironmentId>;
   readonly clear: (environmentId: EnvironmentId, profileId: string) => Promise<void>;
 }
-
 export async function clearBrowserProfileData(
   bridge: BrowserProfileDataBridge | null,
   environmentIds: ReadonlyArray<EnvironmentId>,
@@ -160,7 +140,6 @@ export async function clearBrowserProfileData(
     ...serverEnvironmentIds.map((environmentId) => server!.clear(environmentId, profileId)),
   ]);
 }
-
 function browserProfileRemovalAvailable(
   bridgeAvailable: boolean,
   environmentsReady: boolean,
@@ -169,19 +148,14 @@ function browserProfileRemovalAvailable(
 ): boolean {
   return (bridgeAvailable || serverBrowserCount > 0) && environmentsReady && environmentCount > 0;
 }
-
 const RESPONSIVE_SEED_SIZE = { width: 1280, height: 800 } as const;
-
 const NO_GROUPING: Intl.NumberFormatOptions = { useGrouping: false };
-
 const APPEARANCE_LABELS: Readonly<Record<PreviewAppearancePreference, string | Msg>> = {
   system: msg({ context: "appearance follows the system" })`System`,
   light: msg({ context: "appearance" })`Light`,
   dark: msg({ context: "appearance" })`Dark`,
 };
-
 const zoomLabel = (zoomFactor: number) => `${Math.round(zoomFactor * 100)}%`;
-
 /** IPC carries reason tokens inside messages; treat unknown tokens as read failures without exposing raw
  * text. */
 class ProfileLimitReachedError extends Schema.TaggedError<ProfileLimitReachedError>()(
@@ -192,9 +166,7 @@ class ProfileLimitReachedError extends Schema.TaggedError<ProfileLimitReachedErr
     return "Browser profile limit reached.";
   }
 }
-
 const isProfileLimitReachedError = Schema.is(ProfileLimitReachedError);
-
 const importFailureReason = (cause: unknown): BrowserImportFailureReason => {
   const message = String((cause as { message?: unknown } | undefined)?.message ?? "");
   return (
@@ -202,7 +174,6 @@ const importFailureReason = (cause: unknown): BrowserImportFailureReason => {
     "readFailed"
   );
 };
-
 /**
  * The desktop's refusal when the machine's managed policy forbids cookie import. IPC wraps the
  * message in its own prefixes, so the sentence is matched on the contract's wording.
@@ -214,7 +185,6 @@ const importPolicyRefusal = (cause: unknown): string | undefined => {
     /(?:^|: )([^:]*'s policy does not allow importing browser cookies\.)/u.exec(message)?.[1]
   );
 };
-
 async function importBrowserCookiesIntoTarget(
   bridge: NonNullable<typeof previewBridge>,
   source: BrowserImportSource,
@@ -296,7 +266,6 @@ async function importBrowserCookiesIntoTarget(
       : { kind: "blocked", reason: importFailureReason(cause) };
   }
 }
-
 const viewportSelectValue = (viewport: PreviewViewportSetting): string => {
   if (viewport._tag === "fill") return FILL_VALUE;
   if (
@@ -307,7 +276,6 @@ const viewportSelectValue = (viewport: PreviewViewportSetting): string => {
   }
   return RESPONSIVE_VALUE;
 };
-
 /** Inline options lack an items map; bare SelectValue would display the stored fill token. */
 const viewportSelectLabel = (
   viewport: PreviewViewportSetting,
@@ -321,12 +289,10 @@ const viewportSelectLabel = (
     resolve(msg("Responsive"))
   );
 };
-
 const isValidDimension = (value: number) =>
   Number.isInteger(value) &&
   value >= PREVIEW_VIEWPORT_MIN_DIMENSION &&
   value <= PREVIEW_VIEWPORT_MAX_DIMENSION;
-
 const rotateViewport = (
   viewport: Exclude<PreviewViewportSetting, { readonly _tag: "fill" }>,
 ): PreviewViewportSetting => ({
@@ -334,20 +300,17 @@ const rotateViewport = (
   width: viewport.height,
   height: viewport.width,
 });
-
 function BrowserViewportSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
   const viewport = useClientSettings((settings) => settings.browserDefaultViewport);
   const updateSettings = useUpdateScopedSettings();
-
   const sized = viewport._tag === "fill" ? null : viewport;
   const presentedSize = {
     width: sized?.width ?? RESPONSIVE_SEED_SIZE.width,
     height: sized?.height ?? RESPONSIVE_SEED_SIZE.height,
   };
-
   const selectViewport = (value: string | null) => {
     if (value === FILL_VALUE) {
       updateSettings({ browserDefaultViewport: FILL_PREVIEW_VIEWPORT });
@@ -374,7 +337,6 @@ function BrowserViewportSetting({ disabled }: { readonly disabled: boolean }) {
       },
     });
   };
-
   // Commit on blur to avoid persisting valid intermediate dimensions and rewriting settings per keystroke.
   const commitDimension = (axis: "width" | "height", value: number | null) => {
     if (value === null || !isValidDimension(value)) return;
@@ -383,7 +345,6 @@ function BrowserViewportSetting({ disabled }: { readonly disabled: boolean }) {
     if (sized && next.width === sized.width && next.height === sized.height) return;
     updateSettings({ browserDefaultViewport: { _tag: "freeform", ...next } });
   };
-
   return (
     <SettingsRow
       {...searchableSetting("browser-default-viewport")}
@@ -435,7 +396,6 @@ function BrowserViewportSetting({ disabled }: { readonly disabled: boolean }) {
               </SelectGroup>
             </SelectPopup>
           </Select>
-
           {sized ? (
             <div className="flex min-w-0 items-center gap-1">
               <NumberField
@@ -504,13 +464,11 @@ function BrowserViewportSetting({ disabled }: { readonly disabled: boolean }) {
     />
   );
 }
-
 function BrowserZoomSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const zoomFactor = useClientSettings((settings) => settings.browserDefaultZoomFactor);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <SettingsRow
       {...searchableSetting("browser-default-zoom")}
@@ -550,14 +508,12 @@ function BrowserZoomSetting({ disabled }: { readonly disabled: boolean }) {
     />
   );
 }
-
 function BrowserAppearanceSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
   const appearance = useClientSettings((settings) => settings.browserDefaultAppearance);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <SettingsRow
       {...searchableSetting("browser-default-appearance")}
@@ -600,7 +556,6 @@ function BrowserAppearanceSetting({ disabled }: { readonly disabled: boolean }) 
     />
   );
 }
-
 function BrowserRecordingInputSettings({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -642,13 +597,11 @@ function BrowserRecordingInputSettings({ disabled }: { readonly disabled: boolea
     </>
   );
 }
-
 function BrowserRecordingFrameRateSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const frameRate = useClientSettings((settings) => settings.browserRecordingFrameRate);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <SettingsRow
       {...searchableSetting("browser-recording-frame-rate")}
@@ -694,19 +647,16 @@ function BrowserRecordingFrameRateSetting({ disabled }: { readonly disabled: boo
     />
   );
 }
-
 const LINK_TARGET_LABELS: Readonly<Record<BrowserLinkTarget, string>> = {
   system: msg("Your default browser"),
   app: "T3 Code",
 };
-
 function BrowserLinkTargetSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const m = useMessages();
   const linkTarget = useClientSettings((settings) => settings.browserLinkTarget);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <SettingsRow
       {...searchableSetting("browser-link-target")}
@@ -749,7 +699,6 @@ function BrowserLinkTargetSetting({ disabled }: { readonly disabled: boolean }) 
     />
   );
 }
-
 const SEARCH_ENGINE_LABELS: Readonly<Record<BrowserSearchEngine, string | Msg>> = {
   duckduckgo: "DuckDuckGo",
   google: "Google",
@@ -759,7 +708,6 @@ const SEARCH_ENGINE_LABELS: Readonly<Record<BrowserSearchEngine, string | Msg>> 
   ecosia: "Ecosia",
   custom: msg({ context: "custom search engine" })`Custom`,
 };
-
 function BrowserSearchEngineSetting() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -767,7 +715,6 @@ function BrowserSearchEngineSetting() {
   const engine = useClientSettings((settings) => settings.browserSearchEngine);
   const customUrl = useClientSettings((settings) => settings.browserCustomSearchUrl);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <>
       <SettingsRow
@@ -839,13 +786,11 @@ function BrowserSearchEngineSetting() {
     </>
   );
 }
-
 export function PullRequestLinksOpenInAppSetting() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const openInApp = useClientSettings((settings) => settings.pullRequestLinksOpenInApp);
   const updateSettings = useUpdatePrimarySettings();
-
   return (
     <SettingsRow
       {...searchableSetting("pull-request-links-open-in-app")}
@@ -870,240 +815,6 @@ export function PullRequestLinksOpenInAppSetting() {
     />
   );
 }
-
-function DeviceIntegrationSettings() {
-  const gt = useGT();
-  const { search, environment: selected } = useSettingsScope();
-  const settings = useScopedSettings();
-  const connected = selected?.connection.phase === "connected" && selected.serverConfig !== null;
-  const environmentId = connected ? selected.environmentId : null;
-
-  const { state } = useDeviceState(environmentId);
-
-  return (
-    <>
-      <SettingsSection id="devices" title={gt`Devices`}>
-        <DeviceIntegrationControls
-          key={`${environmentId}:${JSON.stringify(search)}`}
-          environmentId={environmentId}
-          enabled={settings.enableDeviceSupport}
-          agentAccessEnabled={settings.enableAgentDeviceAccess}
-        />
-      </SettingsSection>
-      <DeviceSourcesSettings
-        supportsEas={state.supportsEasHosts === true}
-        supportsSimlock={state.supportsSimlockHosts === true}
-      />
-    </>
-  );
-}
-
-function DeviceIntegrationControls({
-  environmentId,
-  enabled,
-  agentAccessEnabled,
-}: {
-  environmentId: EnvironmentId | null;
-  enabled: boolean;
-  agentAccessEnabled: boolean;
-}) {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const canConfigure = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
-  const { state, loaded } = useDeviceState(environmentId);
-  const { scope, environments, connectedEnvironments } = useSettingsScope();
-  const updateSettings = useUpdateScopedSettings();
-  const projectScope = scope.kind === "project" || scope.kind === "checkout";
-  const anyHubEnabled = connectedEnvironments.some(
-    (environment) => environment.serverConfig?.settings.enableDeviceSupport,
-  );
-  const configure = useAtomCommand(deviceEnvironment.configure, { reportFailure: false });
-  const list = useAtomCommand(deviceEnvironment.list, { reportFailure: false });
-  const [pending, setPending] = useState<
-    "hub" | "check" | "agent" | "update-hub" | "update-agent" | null
-  >(null);
-  const { busy } = deviceHubReadiness(state);
-
-  const update = async (
-    kind: NonNullable<typeof pending>,
-    input: { enabled?: boolean; agentAccessEnabled?: boolean },
-  ) => {
-    if (!environmentId || !readEnvironmentScope(environmentId, AuthSettingsWriteScope)) return;
-    setPending(kind);
-    const results = await Promise.allSettled(
-      environments.map(async (environment) => {
-        if (environment.connection.phase !== "connected" || !environment.serverConfig) {
-          throw new Error("Environment disconnected");
-        }
-        if (!readEnvironmentScope(environment.environmentId, AuthSettingsWriteScope)) {
-          throw new Error("This connection cannot change device settings.");
-        }
-        return configure({
-          environmentId: environment.environmentId,
-          input: { ...input, ...(input.enabled ? { onboardingCompleted: true } : {}) },
-        });
-      }),
-    );
-    setPending(null);
-    const failed = environments.filter((_, index) => {
-      const result = results[index];
-      return result?.status !== "fulfilled" || result.value._tag === "Failure";
-    });
-    if (failed.length > 0) {
-      toastManager.add({
-        type: "error",
-        title: gt`Device settings not saved on all environments`,
-        description: gt`Could not update ${{ environments: failed.map((environment) => environment.label).join(", ") }}.`,
-      });
-    }
-  };
-
-  const messages = useMessages();
-  const [updateError, setUpdateError] = useState<{ tool: "hub" | "agent"; message: string } | null>(
-    null,
-  );
-  const localTools = state.hosts.find((host) => host.kind === "local")?.tools;
-  const versionActions = (tool: "hub" | "agent") => {
-    const version = localTools?.[tool];
-    const needsUpdate = version && !version.installedVersions.includes(version.requiredVersion);
-    return (
-      <div className="space-y-2">
-        <div className="flex flex-wrap gap-2">
-          {state.supportsToolUpdate && needsUpdate ? (
-            <Button
-              size="sm"
-              disabled={!environmentId || pending !== null || busy}
-              onClick={() => {
-                if (!environmentId) return;
-                setUpdateError(null);
-                setPending(`update-${tool}`);
-                void list({ environmentId, input: { updateTool: tool } })
-                  .then((result) => {
-                    if (result._tag === "Failure")
-                      setUpdateError({
-                        tool,
-                        message: formatEnvironmentQueryError(result.cause, messages),
-                      });
-                  })
-                  .finally(() => setPending(null));
-              }}
-            >
-              {pending === `update-${tool}` ? gt`Updating…` : gt({ context: "verb" })`Update`}
-            </Button>
-          ) : null}
-          {state.supportsToolInspection ? (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!environmentId || pending !== null || busy}
-              onClick={() => {
-                if (!environmentId) return;
-                setPending("check");
-                void list({ environmentId, input: { inspectOnly: true } }).finally(() =>
-                  setPending(null),
-                );
-              }}
-            >
-              {pending === "check" ? gt`Checking…` : gt`Check versions`}
-            </Button>
-          ) : null}
-        </div>
-        {updateError?.tool === tool ? (
-          <p role="alert" className="text-xs text-destructive">
-            {updateError.message}
-          </p>
-        ) : null}
-      </div>
-    );
-  };
-
-  return (
-    <>
-      <SettingsRow
-        {...searchableSetting("device-hub")}
-        serverScoped
-        settingKeys={["enableDeviceSupport"]}
-        description={
-          <T>
-            Open simulators and emulators in the Device panel. Hub:{" "}
-            <DeviceToolVersions
-              action={versionActions("hub")}
-              kind="hub"
-              tools={state.hosts.find((host) => host.kind === "local")?.tools}
-            />
-          </T>
-        }
-        control={
-          <>
-            {pending === "hub" ? <DeviceHubSetupStatus state={state} pending compact /> : null}
-            <ScopedSwitch
-              settingKeys={["enableDeviceSupport"]}
-              checked={enabled}
-              disabled={
-                !canConfigure ||
-                projectScope ||
-                !loaded ||
-                !environmentId ||
-                busy ||
-                pending !== null
-              }
-              aria-label={gt`Device hub`}
-              onCheckedChange={(checked) =>
-                void update("hub", {
-                  enabled: Boolean(checked),
-                  ...(checked ? {} : { agentAccessEnabled: false }),
-                })
-              }
-            />
-          </>
-        }
-      />
-      <SettingsRow
-        {...searchableSetting("agent-device-access")}
-        serverScoped
-        settingKeys={["enableAgentDeviceAccess"]}
-        description={
-          <T>
-            New agent sessions can open and drive these devices. agent-device:{" "}
-            <DeviceToolVersions
-              action={versionActions("agent")}
-              kind="agent"
-              tools={state.hosts.find((host) => host.kind === "local")?.tools}
-            />
-          </T>
-        }
-        control={
-          <>
-            {pending === "agent" ? <AgentDeviceSetupStatus state={state} pending compact /> : null}
-            <ScopedSwitch
-              settingKeys={["enableAgentDeviceAccess"]}
-              checked={agentAccessEnabled}
-              disabled={
-                !canConfigure ||
-                connectedEnvironments.length === 0 ||
-                (!projectScope && (!loaded || !anyHubEnabled || busy)) ||
-                pending !== null
-              }
-              aria-label={gt`Agent device access`}
-              onCheckedChange={(checked) =>
-                projectScope
-                  ? updateSettings({ enableAgentDeviceAccess: Boolean(checked) })
-                  : void update("agent", { agentAccessEnabled: Boolean(checked) })
-              }
-            />
-          </>
-        }
-      />
-      {environmentId ? (
-        <DeviceHostUpdates
-          state={{ ...state, hosts: state.hosts.filter((host) => host.kind === "local") }}
-          environmentId={environmentId}
-        />
-      ) : null}
-    </>
-  );
-}
-
 function AgentBrowserAccessSetting() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -1111,7 +822,6 @@ function AgentBrowserAccessSetting() {
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
-
   return (
     <SettingsRow
       serverScoped
@@ -1145,13 +855,11 @@ function AgentBrowserAccessSetting() {
     />
   );
 }
-
 function BrowserAutoShowFloatingPreviewSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const autoShow = useClientSettings((settings) => settings.browserAutoShowFloatingPreview);
   const updateSettings = useUpdateScopedSettings();
-
   return (
     <SettingsRow
       {...searchableSetting("browser-auto-show-floating-preview")}
@@ -1182,7 +890,6 @@ function BrowserAutoShowFloatingPreviewSetting({ disabled }: { readonly disabled
     />
   );
 }
-
 function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -1239,12 +946,10 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
   const importInFlightRef = useRef(false);
   const [importInFlight, setImportInFlight] = useState(false);
   const profileWritesDisabled = disabled || !settingsHydrated;
-
   const profiles = resolveBrowserProfiles(userProfiles);
   const listedProfiles = profiles.filter((profile) => profile.kind !== "incognito");
   const resolvedDefaultId =
     findBrowserProfile(listedProfiles, defaultProfileId)?.id ?? DEFAULT_BROWSER_PROFILE_ID;
-
   const createProfile = (baseName: string) => {
     if (!settingsHydrated || importInFlightRef.current) return undefined;
     const currentProfiles = getClientSettings().browserProfiles;
@@ -1258,7 +963,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
     updateSettings({ browserProfiles: [...currentProfiles, profile] });
     return profile;
   };
-
   const renameProfile = (id: string, next: string) => {
     if (!settingsHydrated || importInFlightRef.current) return;
     const name = next.trim().slice(0, BROWSER_PROFILE_NAME_MAX_LENGTH);
@@ -1270,7 +974,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
       ),
     });
   };
-
   const clearProfileData = (id: string, name: string) => {
     if (!settingsHydrated || importInFlightRef.current) return;
     if (!removalAvailable) {
@@ -1297,7 +1000,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
         toastManager.add({ type: "error", title: gt`Could not clear ${{ name }}'s data` });
       });
   };
-
   const removeProfile = async (id: string) => {
     if (!settingsHydrated || importInFlightRef.current) return;
     if (!removalAvailable) {
@@ -1328,12 +1030,10 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
     setProfileRemovalInFlight(false);
     setProfilePendingRemoval(null);
   };
-
   const importableSources = (sources ?? []).filter(
     (source) =>
       source.unavailable !== "notInstalled" && source.unavailable !== "unsupportedPlatform",
   );
-
   const loadSources = () => {
     if (!previewBridge) return;
     void previewBridge
@@ -1341,7 +1041,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
       .then(setSources)
       .catch(() => setSources((previous) => previous ?? []));
   };
-
   const runWizardImport = async (
     source: BrowserImportSource,
     environmentId: EnvironmentId,
@@ -1367,7 +1066,6 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
       },
     );
   };
-
   const refreshImportSource = async (
     sourceId: BrowserImportSource["id"],
   ): Promise<BrowserImportSource | undefined> => {
@@ -1380,9 +1078,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
       return undefined;
     }
   };
-
   const atProfileLimit = userProfiles.length >= BROWSER_PROFILE_MAX_COUNT;
-
   return (
     <SettingsRow
       {...searchableSetting("browser-profiles")}
@@ -1689,14 +1385,12 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
     </SettingsRow>
   );
 }
-
 export function BrowserSettingsPanel() {
   const subsection = useSettingsSubsection();
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const desktopOnly = !isElectron;
   const desktopOnlyMessage = desktopOnly ? gt`Only available in the desktop app.` : undefined;
-
   return (
     <SettingsPageContainer>
       <SettingsSection id="browser-agent-access" title={gt`Agent access`}>
@@ -1730,14 +1424,6 @@ export function BrowserSettingsPanel() {
           <BrowserRecordingInputSettings disabled={desktopOnly} />
         </SettingsUnavailableGroup>
       </SettingsSection>
-    </SettingsPageContainer>
-  );
-}
-
-export function DevicesSettingsPanel() {
-  return (
-    <SettingsPageContainer>
-      <DeviceIntegrationSettings />
     </SettingsPageContainer>
   );
 }

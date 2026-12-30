@@ -3,8 +3,8 @@
 P3 Code is an unofficial fork of T3 Code for macOS and native Windows desktops.
 It is independent of T3 Tools, Inc. and is under development.
 
-**This checkout still contains upstream networking, telemetry and product code.**
-Use synthetic data and an isolated build environment. Enterprise qualification is pending.
+**This is a desktop MVP. Enterprise qualification is pending.**
+Use synthetic data and an isolated build environment.
 
 - [Desktop baseline and checks](docs/operations/p3-baseline.md)
 - [Conversion roadmap](https://github.com/wpflueger/p3code/issues/46)
@@ -17,7 +17,14 @@ The Electron application lives in `desktop/main`, with the bundled React UI
 in `desktop/renderer`, the local process in `desktop/backend` and private
 modules in `desktop/internal`. These directories build together. The original
 source paths are retained in the review ledger to map future upstream changes.
-Other inherited applications outside this tree await Phase 2 cleanup.
+The desktop starts a private backend on IPv4 loopback. The renderer accepts
+matching HTTP and WebSocket endpoints supplied by Electron. The application
+has no separate browser login or public server distribution.
+
+Supported local agents use their own accounts and configuration. Organizations
+manage access through provider and device controls. Git, browser tabs, the
+terminal and provider tools can use the network. Local usage and resource
+views remain available. Treat the profile and local logs as sensitive.
 
 ## Local desktop build
 

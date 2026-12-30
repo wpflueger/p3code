@@ -4,16 +4,13 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { Project } from "@t3tools/contracts/project";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
-import { sendingTelemetryTier } from "@t3tools/contracts/server";
 import {
   DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL,
   DEFAULT_SERVER_SETTINGS,
-  resolveProviderInstanceEnabled,
 } from "@t3tools/contracts/settings";
 import { replaceHiddenModel } from "@t3tools/shared/listedModels";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
-import * as Console from "effect/Console";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -24,27 +21,20 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import * as Struct from "effect/Struct";
-
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as ServerConfig from "./config.ts";
-import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
-import * as DeviceService from "./device/DeviceService.ts";
 import { flushCompileCache } from "./compileCache.ts";
 import * as Keybindings from "./keybindings.ts";
-import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as EffectWorker from "./orchestration-v2/EffectWorker.ts";
 import * as LegacyV1ThreadImporter from "./orchestration-v2/legacy/LegacyV1ThreadImporter.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
 import * as ProviderRuntimeRecovery from "./orchestration-v2/ProviderRuntimeRecoveryService.ts";
 import * as ProviderSessionManager from "./orchestration-v2/ProviderSessionManager.ts";
 import * as ThreadLaunch from "./orchestration-v2/ThreadLaunchService.ts";
-import * as ThreadManagement from "./orchestration-v2/ThreadManagementService.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
@@ -53,19 +43,11 @@ import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
 import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
 import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
-import * as SqlitePersistence from "./persistence/Sqlite.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
-import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { forkParked, forkParkedFiber } from "./serverActivation.ts";
-import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
-import * as HealthTelemetry from "./telemetry/HealthTelemetry.ts";
-import { getServerOwners } from "./telemetry/Identify.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
-import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
-import { headlessServeOutput, resolveLocalOrigin } from "./startupAccess.ts";
-
 export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeStartupError>()(
   "ServerRuntimeStartupError",
   {
@@ -79,7 +61,6 @@ export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeS
     return "Server runtime startup failed before command readiness.";
   }
 }
-
 export class ServerRuntimeStartup extends Context.Service<
   ServerRuntimeStartup,
   {
@@ -90,13 +71,10 @@ export class ServerRuntimeStartup extends Context.Service<
     ) => Effect.Effect<A, E | ServerRuntimeStartupError>;
   }
 >()("t3/serverRuntimeStartup") {}
-
 interface QueuedCommand {
   readonly run: Effect.Effect<void, never>;
 }
-
 type CommandReadinessState = "pending" | "ready" | ServerRuntimeStartupError;
-
 interface CommandGate {
   readonly awaitCommandReady: Effect.Effect<void, ServerRuntimeStartupError>;
   readonly signalCommandReady: Effect.Effect<void>;
@@ -105,22 +83,18 @@ interface CommandGate {
     effect: Effect.Effect<A, E>,
   ) => Effect.Effect<A, E | ServerRuntimeStartupError>;
 }
-
 const settleQueuedCommand = <A, E>(deferred: Deferred.Deferred<A, E>, exit: Exit.Exit<A, E>) =>
   Exit.isSuccess(exit)
     ? Deferred.succeed(deferred, exit.value)
     : Deferred.failCause(deferred, exit.cause);
-
 export const makeCommandGate = Effect.gen(function* () {
   const commandReady = yield* Deferred.make<void, ServerRuntimeStartupError>();
   const commandQueue = yield* Queue.unbounded<QueuedCommand>();
   const commandReadinessState = yield* Ref.make<CommandReadinessState>("pending");
-
   const commandWorker = Effect.forever(
     Queue.take(commandQueue).pipe(Effect.flatMap((command) => command.run)),
   );
   yield* Effect.forkScoped(commandWorker);
-
   const enqueueCommand = Effect.fn("serverRuntimeStartup.enqueueCommand")(function* <A, E>(
     effect: Effect.Effect<A, E>,
   ): Effect.fn.Return<A, E | ServerRuntimeStartupError> {
@@ -131,7 +105,6 @@ export const makeCommandGate = Effect.gen(function* () {
     if (readinessState !== "pending") {
       return yield* readinessState;
     }
-
     const result = yield* Deferred.make<A, E | ServerRuntimeStartupError>();
     yield* Queue.offer(commandQueue, {
       run: Deferred.await(commandReady).pipe(
@@ -142,7 +115,6 @@ export const makeCommandGate = Effect.gen(function* () {
     });
     return yield* Deferred.await(result);
   });
-
   return {
     awaitCommandReady: Deferred.await(commandReady),
     signalCommandReady: Effect.gen(function* () {
@@ -156,75 +128,10 @@ export const makeCommandGate = Effect.gen(function* () {
     enqueueCommand,
   } satisfies CommandGate;
 });
-
-const recordStartupHeartbeat = Effect.gen(function* () {
-  const analytics = yield* AnalyticsService.AnalyticsService;
-  const tier = sendingTelemetryTier(yield* analytics.status);
-  if (tier === "off") return;
-  const projects = yield* ProjectService.ProjectService;
-  const threads = yield* ThreadManagement.ThreadManagementService;
-
-  const { threadCount, projectCount } = yield* Effect.all({
-    projects: projects.snapshot,
-    threadCount: threads.countThreads(),
-  }).pipe(
-    Effect.map(({ projects: projectSnapshot, threadCount }) => ({
-      projectCount: projectSnapshot.projects.length,
-      threadCount,
-    })),
-    Effect.catch((cause) =>
-      Effect.logWarning("failed to gather V2 startup counts for telemetry", {
-        cause,
-      }).pipe(
-        Effect.as({
-          threadCount: 0,
-          projectCount: 0,
-        }),
-      ),
-    ),
-  );
-
-  yield* analytics.record("server.boot.heartbeat", {
-    threadCount,
-    projectCount,
-    ...(tier === "full" ? yield* fullStartupProperties : {}),
-  });
-  yield* analytics.recordOwners(yield* getServerOwners, "server");
-});
-
-const fullStartupProperties = Effect.gen(function* () {
-  const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService).pipe(
-    Effect.flatMap(
-      Option.match({
-        onNone: () => Effect.succeed(DEFAULT_SERVER_SETTINGS),
-        onSome: (service) => service.getSettings,
-      }),
-    ),
-    Effect.orElseSucceed(() => DEFAULT_SERVER_SETTINGS),
-  );
-  const instances = Object.values(settings.providerInstances);
-  return {
-    providerInstanceCount: instances.length,
-    enabledDrivers: [
-      ...new Set(instances.filter(resolveProviderInstanceEnabled).map(({ driver }) => driver)),
-    ].toSorted(),
-    nonDefaultSettingKeys: Struct.keys(DEFAULT_SERVER_SETTINGS)
-      .filter(
-        (key) =>
-          !key.startsWith("telemetryTier") &&
-          JSON.stringify(settings[key]) !== JSON.stringify(DEFAULT_SERVER_SETTINGS[key]),
-      )
-      .toSorted(),
-    dbSetupMs: SqlitePersistence.lastSetup.durationMs,
-    dbMigrated: SqlitePersistence.lastSetup.migrated,
-  };
-});
-
 const getAutoBootstrapThreadModelSelection = (): ModelSelection => ({
   instanceId: ProviderInstanceId.make("codex"),
   model: DEFAULT_MODEL,
 });
-
 interface AutoBootstrapWelcomeTargets {
   readonly bootstrapProjectId?: ProjectId;
   readonly bootstrapThreadId?: ThreadId;
@@ -233,17 +140,14 @@ interface AutoBootstrapWelcomeTargets {
   readonly bootstrapProjectCreated?: boolean;
   readonly bootstrapThreadCreated?: boolean;
 }
-
 // A slow scan that succeeds (e.g. a dirty checkout that stays behind) waits this many times its own
 // duration, so a huge checkout cannot keep Git busy around the clock.
 const AUTO_PULL_DURATION_PACING_FACTOR = 4;
 const AUTO_PULL_MAX_PACING_DELAY = Duration.minutes(15);
-
 export interface AutoPullPacing {
   readonly interval: Duration.Duration;
   readonly roots: Map<string, { readonly consecutiveFailures: number; readonly retryAtMs: number }>;
 }
-
 export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
   projects: ReadonlyArray<Pick<Project, "id" | "workspaceRoot" | "autoPull">>,
   settings = DEFAULT_SERVER_SETTINGS,
@@ -262,7 +166,6 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
   const dueRoots = pacing
     ? workspaceRoots.filter((cwd) => (pacing.roots.get(cwd)?.retryAtMs ?? 0) <= passStartedAtMs)
     : workspaceRoots;
-
   yield* Effect.forEach(
     dueRoots,
     (cwd) =>
@@ -288,7 +191,6 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
           if (!remote.hasUpstream) return yield* skip("no-upstream");
           if (remote.aheadCount > 0) return yield* skip("local-commits");
           if (remote.behindCount <= 0) return;
-
           const result = yield* workflow.autoPullDefaultBranch(cwd, remote.branch);
           if (typeof result === "string") return yield* skip(result);
           yield* Effect.logDebug("Automatic project pull completed", {
@@ -332,18 +234,15 @@ export const autoPullProjects = Effect.fn("autoPullProjects")(function* (
     { concurrency: 4, discard: true },
   );
 });
-
 const resolveWelcomeBase = Effect.gen(function* () {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const segments = serverConfig.cwd.split(/[/\\]/).filter(Boolean);
   const projectName = segments.at(-1)?.trim() || "project";
-
   return {
     cwd: serverConfig.cwd,
     projectName,
   } as const;
 });
-
 const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const randomUUID = random.uuidV4();
@@ -352,12 +251,10 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   const threads = yield* ProjectionStore.ProjectionStoreV2;
   const threadLaunch = yield* ThreadLaunch.ThreadLaunchService;
   const path = yield* Path.Path;
-
   let bootstrapProjectId: ProjectId | undefined;
   let bootstrapThreadId: ThreadId | undefined;
   let bootstrapProjectCreated = false;
   let bootstrapThreadCreated = false;
-
   if (serverConfig.autoBootstrapProjectFromCwd) {
     const threadModelSelection = getAutoBootstrapThreadModelSelection();
     const bootstrapped = yield* projects
@@ -425,68 +322,22 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
       bootstrapThreadId = existingThreadId;
     }
   }
-
   return {
     ...(bootstrapProjectId ? { bootstrapProjectId, bootstrapProjectCreated } : {}),
     ...(bootstrapThreadId ? { bootstrapThreadId, bootstrapThreadCreated } : {}),
   } satisfies AutoBootstrapWelcomeTargets;
 });
-
-/** Prints the one-time admin pairing URL to stdout only; logger records reach trace files and collectors. */
-export const announceStartupPairingUrl = (pairingUrl: string) =>
-  Effect.logInfo("Authentication required. Open T3 Code using the pairing URL.").pipe(
-    Effect.andThen(Console.log(`  pairingUrl: ${pairingUrl}`)),
-  );
-
-// Pairing tokens belong only in announceStartupPairingUrl's stdout output.
-export const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
-  hint: "Open the pairing URL above in your browser.",
-});
-
-export const maybeOpenBrowser = Effect.fn("serverRuntimeStartup.maybeOpenBrowser")(function* (
-  target: string,
-) {
-  const serverConfig = yield* ServerConfig.ServerConfig;
-  if (serverConfig.noBrowser) {
-    return;
-  }
-  const externalLauncher = yield* ExternalLauncher.ExternalLauncher;
-
-  yield* externalLauncher.launchBrowser(target).pipe(
-    // A failed launch records its command line on the span, so this call stays out of traces.
-    Effect.withTracerEnabled(false),
-    Effect.catch(() => logBrowserAutoOpenUnavailable),
-  );
-});
-
 const runStartupPhase = <A, E, R>(phase: string, effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
     // Use span attributes; annotations would follow long-lived forked fibers for the server's lifetime.
     Effect.withSpan(`server.startup.${phase}`, { attributes: { "startup.phase": phase } }),
   );
-
-/**
- * Web mode prints the one-time pairing URL; the browser opens on the pairing page without it,
- * because another OS account can read the launcher's command line.
- */
-export const openStartupBrowser = Effect.gen(function* () {
-  const serverConfig = yield* ServerConfig.ServerConfig;
-  const target =
-    serverConfig.devUrl?.toString() ?? resolveLocalOrigin(serverConfig.host, serverConfig.port);
-  if (serverConfig.mode !== "desktop") {
-    const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-    yield* announceStartupPairingUrl(yield* serverAuth.issueStartupPairingUrl(target));
-  }
-  yield* runStartupPhase("browser.open", maybeOpenBrowser(target));
-});
-
 interface StartupOptions {
   readonly activate?: Effect.Effect<void>;
   readonly awaitAuxiliaryParked?: Effect.Effect<void>;
   readonly awaitTailscaleServePublished?: Effect.Effect<boolean>;
   readonly abort?: (error: ServerRuntimeStartupError) => Effect.Effect<void>;
 }
-
 const startEffectWorkerWithRelay = Effect.fn("ServerRuntimeStartup.startEffectWorkerWithRelay")(
   function* <WorkerContext, RelayContext>(input: {
     readonly runWorker: Effect.Effect<void, never, WorkerContext>;
@@ -508,7 +359,6 @@ const startEffectWorkerWithRelay = Effect.fn("ServerRuntimeStartup.startEffectWo
     );
   },
 );
-
 const runOrderedV2StartupPhases = Effect.fn("serverRuntimeStartup.runOrderedV2StartupPhases")(
   function* <
     Import,
@@ -539,7 +389,6 @@ const runOrderedV2StartupPhases = Effect.fn("serverRuntimeStartup.runOrderedV2St
     return { recovery, bootstrap } as const;
   },
 );
-
 const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: StartupOptions) {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const keybindings = yield* Keybindings.Keybindings;
@@ -548,19 +397,13 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
-  const devices = yield* DeviceService.DeviceService;
-  const agentAwarenessRelay = yield* AgentAwarenessRelay.AgentAwarenessRelay;
   const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
   const random = yield* SecureRandom.SecureRandom;
-  const launcher = yield* ServiceLauncherClient.ServiceLauncherClient;
-  const healthTelemetry = yield* Effect.serviceOption(HealthTelemetry.HealthTelemetry);
-
   const commandGate = yield* makeCommandGate;
   const httpListening = yield* Deferred.make<void>();
   const effectWorkerFiber = yield* Ref.make<Fiber.Fiber<void, never> | null>(null);
-
   yield* Effect.addFinalizer(() =>
     Effect.gen(function* () {
       yield* commandGate.failCommandReady(
@@ -579,16 +422,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         Effect.ensuring(providerSessions.shutdown),
       );
       // Provider sessions no longer need the device helpers. Keep the database alive for reconciliation.
-      const [reconciliation] = yield* Effect.all(
-        [
-          providerRuntimeRecovery.reconcile("shutdown"),
-          devices.stopLocalHelpers.pipe(
-            Effect.withSpan("server.shutdown.deviceHelpers"),
-            Effect.ignoreCause({ log: true }),
-          ),
-        ],
-        { concurrency: 2 },
-      );
+      const [reconciliation] = yield* Effect.all([providerRuntimeRecovery.reconcile("shutdown")], {
+        concurrency: 2,
+      });
       yield* Effect.logInfo("V2 orchestration shutdown reconciliation completed", reconciliation);
     }).pipe(
       Effect.withSpan("server.shutdown"),
@@ -599,7 +435,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       ),
     ),
   );
-
   const startup = Effect.gen(function* () {
     yield* Effect.logDebug("startup phase: starting keybindings runtime");
     yield* runStartupPhase(
@@ -614,7 +449,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         ),
       ),
     );
-
     yield* Effect.logDebug("startup phase: starting server settings runtime");
     yield* runStartupPhase(
       "settings.start",
@@ -630,7 +464,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         ),
       ),
     );
-
     const welcomeBase = yield* resolveWelcomeBase;
     const environment = yield* serverEnvironment.getDescriptor;
     const legacyMigrationThreadCount = yield* legacyV1ThreadImporter.pendingThreadCount;
@@ -670,7 +503,7 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
             "orchestration-v2.effect-worker.start",
             startEffectWorkerWithRelay({
               runWorker: EffectWorker.runDaemon,
-              startRelay: agentAwarenessRelay.start(),
+              startRelay: Effect.void,
               workerFiberRef: effectWorkerFiber,
             }),
           ),
@@ -720,7 +553,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       Effect.andThen(autoPullOnFetchInterval),
       forkParked,
     );
-
     const importPendingTranscripts = legacyV1ThreadImporter.importPendingTranscripts.pipe(
       Effect.tap((summary) =>
         summary.importedThreadCount === 0
@@ -744,41 +576,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
           )
         : importPendingTranscripts
     ).pipe(forkParked);
-
-    yield* forkParked(
-      Effect.gen(function* () {
-        yield* Effect.logDebug("startup phase: recording startup heartbeat");
-        yield* recordStartupHeartbeat.pipe(
-          Effect.withSpan("server.startup.heartbeat.record", {
-            attributes: { "startup.phase": "heartbeat.record" },
-          }),
-          Effect.ignoreCause({ log: true }),
-        );
-        if (serverConfig.startupPresentation === "headless") {
-          yield* Effect.logDebug("startup phase: headless access info");
-          const output = yield* headlessServeOutput({
-            serviceManaged: launcher.managed,
-            ...(options?.awaitTailscaleServePublished
-              ? { awaitTailscaleServePublished: options.awaitTailscaleServePublished }
-              : {}),
-          });
-          yield* runStartupPhase("headless.output", Console.log(output));
-        } else {
-          yield* Effect.logDebug("startup phase: browser open check");
-          yield* openStartupBrowser;
-        }
-      }),
-    );
-
     yield* Effect.logDebug("startup phase: waiting for http listener");
     yield* runStartupPhase("http.wait", Deferred.await(httpListening));
     yield* runStartupPhase("auxiliary-roots.parked", options?.awaitAuxiliaryParked ?? Effect.void);
-
-    const updateOutcome = yield* launcher.prepareTrial({ baseDir: serverConfig.baseDir });
-    if (updateOutcome !== undefined && Option.isSome(healthTelemetry)) {
-      yield* healthTelemetry.value.updateSettled(updateOutcome);
-    }
-
     yield* Effect.logDebug("startup phase: publishing welcome event", {
       environmentId: environment.environmentId,
       cwd: welcomeBase.cwd,
@@ -798,7 +598,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         },
       }),
     );
-
     yield* options?.activate ?? Effect.void;
     yield* Effect.logDebug("Accepting commands");
     yield* commandGate.signalCommandReady;
@@ -811,7 +610,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         payload: {
           at: DateTime.formatIso(yield* DateTime.now),
           environment,
-          ...(updateOutcome === undefined ? {} : { updateOutcome }),
         },
       }),
     );
@@ -828,7 +626,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       },
     }),
   );
-
   yield* Effect.forkScoped(
     Effect.exit(startup).pipe(
       Effect.flatMap((startupExit) => {
@@ -848,13 +645,11 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       }),
     ),
   );
-
   return {
     awaitCommandReady: commandGate.awaitCommandReady,
     markHttpListening: Deferred.succeed(httpListening, undefined),
     enqueueCommand: commandGate.enqueueCommand,
   } satisfies ServerRuntimeStartup["Service"];
 });
-
 export const layerWithOptions = (options?: StartupOptions) =>
   Layer.effect(ServerRuntimeStartup, make(options));

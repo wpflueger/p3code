@@ -1,6 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { previewPdfAssetUrl } from "@t3tools/shared/preview";
 import { useEnvironmentHttpBaseUrl } from "~/state/environments";
@@ -14,7 +12,6 @@ import {
   useState,
 } from "react";
 import { useMessages, T, useGT } from "gt-react";
-
 import { useChatCanvas } from "../chat/ChatCanvasContext";
 import { BrowserSurfaceSlot } from "~/browser/BrowserSurfaceSlot";
 import {
@@ -37,7 +34,6 @@ import { cn } from "~/lib/utils";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import {
   type PreviewMiniPlayerSize,
-  type PreviewMiniPlayerSource,
   type PreviewMiniPlayerState,
   browserMiniPlayerSource,
   previewMiniPlayerSourceKey,
@@ -46,10 +42,6 @@ import {
 } from "~/previewMiniPlayerStore";
 import { whenPreviewTabKnown } from "~/previewStateStore";
 import { useRightPanelStore } from "~/rightPanelStore";
-import { useDeviceState } from "~/state/device";
-
-import { deviceStreamScreenAtom } from "../device/deviceStreamScreen";
-import { DeviceStreamView } from "../device/DeviceStreamView";
 import { previewBridge } from "./previewBridge";
 import { PreviewUnreachable } from "./PreviewUnreachable";
 import { showPreviewPopup } from "./showPreviewPopup";
@@ -63,11 +55,8 @@ import {
   PREVIEW_MINI_PLAYER_WEBVIEW_Z_INDEX,
   type PreviewMiniPlayerFrame,
   type PreviewMiniPlayerSourceSize,
-  resolveDeviceMiniPlayerCornerRadius,
-  resolveDeviceMiniPlayerSourceSize,
 } from "./previewMiniPlayerLayout";
 import {
-  miniPlayerDeviceViewId,
   streamedSourceKey,
   useBrowserMiniPlayerSource,
   useControlBarHeight,
@@ -75,14 +64,11 @@ import {
   useStreamedSourceSize,
 } from "./threadPreviewMiniPlayerState";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
-
 interface Props {
   readonly threadRef: ScopedThreadRef;
   readonly miniPlayer: PreviewMiniPlayerState;
 }
-
 const frameCornerRadius = () => PREVIEW_MINI_PLAYER_CORNER_RADIUS;
-
 const RESIZE_HANDLES: ReadonlyArray<{
   readonly direction: BrowserViewportResizeDirection;
   readonly className: string;
@@ -96,7 +82,6 @@ const RESIZE_HANDLES: ReadonlyArray<{
   { direction: "southwest", className: "-bottom-2 -left-2 size-4 cursor-nesw-resize" },
   { direction: "southeast", className: "-bottom-2 -right-2 size-4 cursor-nwse-resize" },
 ];
-
 export function ThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
   const { source } = miniPlayer;
   return source.kind === "browser" ? (
@@ -106,16 +91,8 @@ export function ThreadPreviewMiniPlayer({ threadRef, miniPlayer }: Props) {
       tabId={source.tabId}
       miniPlayer={miniPlayer}
     />
-  ) : (
-    <DeviceMiniPlayer
-      key={previewMiniPlayerSourceKey(source)}
-      threadRef={threadRef}
-      source={source}
-      miniPlayer={miniPlayer}
-    />
-  );
+  ) : null;
 }
-
 function BrowserMiniPlayer({
   threadRef: hostRef,
   tabId,
@@ -140,12 +117,10 @@ function BrowserMiniPlayer({
     threadRef,
     previewMiniPlayerSourceKey(browserMiniPlayerSource(tabId)),
   );
-
   const openInPanel = () => {
     usePreviewMiniPlayerStore.getState().close(hostRef);
     useRightPanelStore.getState().openBrowser(hostRef, tabId);
   };
-
   const toggleNativePictureInPicture = async () => {
     try {
       if (serverTab) {
@@ -170,7 +145,6 @@ function BrowserMiniPlayer({
       });
     }
   };
-
   if (!snapshot) return null;
   const pdfUrl =
     snapshot.navStatus._tag === "Success"
@@ -181,7 +155,6 @@ function BrowserMiniPlayer({
   const canPopOut = serverTab
     ? poppedOut || (pdfUrl === null && supportsServerPictureInPicture())
     : true;
-
   return (
     <MiniPlayerShell
       threadRef={hostRef}
@@ -282,67 +255,6 @@ function BrowserMiniPlayer({
     </MiniPlayerShell>
   );
 }
-
-function DeviceMiniPlayer({
-  threadRef,
-  source,
-  miniPlayer,
-}: Props & { readonly source: Extract<PreviewMiniPlayerSource, { kind: "device" }> }) {
-  const gt = useGT();
-  const { state: deviceState } = useDeviceState(threadRef.environmentId);
-  const viewId = miniPlayerDeviceViewId(threadRef, source);
-  const screen = useAtomValue(deviceStreamScreenAtom(viewId));
-  const sourceSize = resolveDeviceMiniPlayerSourceSize(source.platform, screen);
-  const device = deviceState.devices.find(
-    (entry) => entry.hostId === source.hostId && entry.id === source.deviceId,
-  );
-  const host = deviceState.hosts.find((entry) => entry.id === source.hostId);
-  const hostLabel = host?.label ?? gt`Device host`;
-  const cornerRadius = (player: PreviewMiniPlayerSize) =>
-    resolveDeviceMiniPlayerCornerRadius(source.platform, player);
-
-  const openInPanel = () => {
-    usePreviewMiniPlayerStore.getState().close(threadRef);
-    useRightPanelStore.getState().openDevice(threadRef, {
-      hostId: source.hostId,
-      deviceId: source.deviceId,
-      platform: source.platform,
-      name: source.name,
-    });
-  };
-
-  return (
-    <MiniPlayerShell
-      threadRef={threadRef}
-      miniPlayer={miniPlayer}
-      sourceSize={sourceSize}
-      label={gt`Floating device preview`}
-      onOpenInPanel={openInPanel}
-      cornerRadius={cornerRadius}
-    >
-      {() => (
-        <div
-          className="pointer-events-auto absolute inset-0 overflow-hidden rounded-[inherit]"
-          style={{ zIndex: PREVIEW_MINI_PLAYER_WEBVIEW_Z_INDEX }}
-        >
-          <DeviceStreamView
-            environmentId={threadRef.environmentId}
-            platform={source.platform}
-            deviceId={source.deviceId}
-            hostId={source.hostId}
-            deviceName={device?.name ?? source.name}
-            deviceDescription={`${hostLabel} · ${device?.version ?? source.platform}`}
-            visible
-            viewId={viewId}
-            serveSimOnly={host?.kind === "simlock"}
-          />
-        </div>
-      )}
-    </MiniPlayerShell>
-  );
-}
-
-/** Match native clipping and DOM radii to align their separately composited edges. */
 function MiniPlayerShell({
   threadRef,
   miniPlayer,
@@ -389,14 +301,11 @@ function MiniPlayerShell({
   const sourceKey = previewMiniPlayerSourceKey(miniPlayer.source);
   const heldSourceKey = streamedSourceKey(threadRef, sourceKey);
   const frame = canvas?.previewKey === sourceKey ? canvas.layout.frame : null;
-
   const radius = frame ? cornerRadius(frame) : PREVIEW_MINI_PLAYER_CORNER_RADIUS;
   const pillInset = Math.max(8, Math.round(radius * 0.55));
-
   const close = () => {
     usePreviewMiniPlayerStore.getState().close(threadRef);
   };
-
   /** Every way a gesture stops comes through here; returns the gesture it ended. */
   const finishGesture = () => {
     const gesture = gestureRef.current;
@@ -438,7 +347,6 @@ function MiniPlayerShell({
       useHeldSourceSize.setState((state) => (state?.key === heldSourceKey ? null : state), true);
     };
   }, [heldSourceKey, view]);
-
   const beginGesture = (
     event: ReactPointerEvent<HTMLElement>,
     direction: BrowserViewportResizeDirection | null,
@@ -463,7 +371,6 @@ function MiniPlayerShell({
     event.preventDefault();
     event.stopPropagation();
   };
-
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const gesture = gestureRef.current;
     if (!gesture || !container) return;
@@ -481,7 +388,6 @@ function MiniPlayerShell({
     }
     store.resize(threadRef, sourceKey, step.frame.width, { x: step.frame.x, y: step.frame.y });
   };
-
   const endGesture = (event: ReactPointerEvent<HTMLElement>) => {
     if (gestureRef.current?.pointerId !== event.pointerId) return;
     const gesture = finishGesture();
@@ -491,7 +397,6 @@ function MiniPlayerShell({
       gesture.pointerType === "touch" &&
       !gesture.moved;
   };
-
   // Capture can go without a release or cancel: the handle is replaced, or the platform takes it.
   const handleLostCapture = (event: ReactPointerEvent<HTMLElement>) => {
     if (
@@ -501,7 +406,6 @@ function MiniPlayerShell({
       finishGesture();
     }
   };
-
   return (
     <div className="pointer-events-none absolute inset-0">
       {frame ? (
@@ -595,7 +499,6 @@ function MiniPlayerShell({
               </SharedTooltipTrigger>
             </div>
           </div>
-
           <div className="absolute inset-0 z-[47] rounded-[inherit] bg-muted shadow-2xl/35" />
           {children(frame)}
           <div className="pointer-events-none absolute inset-0 z-[49] rounded-[inherit] ring-1 ring-inset ring-border/80" />

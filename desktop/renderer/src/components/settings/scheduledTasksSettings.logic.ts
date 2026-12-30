@@ -36,7 +36,7 @@ import {
 } from "@t3tools/client-runtime/scheduled-task-time-zone";
 import { weekdayShortLabel as sharedWeekdayShortLabel } from "@t3tools/client-runtime/weekday-label";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import { type M, mSource, getLocale, msg, type Msg } from "gt-react";
+import { type M, mSource, getLocale, msg } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
 import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
@@ -212,33 +212,6 @@ export function scheduleDraftErrors(draft: DraftState, resolve: MessageResolver 
       description: resolve(msg("Coalesce window must be whole seconds from 10 to 3600.")),
     });
   return errors;
-}
-
-const WEBHOOK_DELIVERY_LABELS: Record<string, string | Msg> = {
-  dispatch_failed: msg("Run failed"),
-  duplicate: msg({ context: "webhook delivery outcome" })`Duplicate`,
-  coalesced: msg("Coalesced"),
-  filtered: msg({ context: "webhook delivery outcome" })`Filtered`,
-  rejected_signature: msg("Bad signature"),
-  disabled: msg("Task paused"),
-  rate_limited: msg("Rate limited"),
-  expired: msg("Too old"),
-};
-
-export function webhookDeliveryLabel(
-  delivery: {
-    readonly outcome: string;
-    readonly pendingWindow?: boolean | undefined;
-  },
-  resolve: MessageResolver = mSource,
-) {
-  if (delivery.outcome === "accepted") {
-    return delivery.pendingWindow
-      ? resolve(msg("Opened window"))
-      : resolve(msg({ context: "webhook delivery outcome" })`Ran`);
-  }
-  const label = WEBHOOK_DELIVERY_LABELS[delivery.outcome];
-  return label ? resolve(label) : delivery.outcome.replaceAll("_", " ");
 }
 
 export function scheduleFromDraft(

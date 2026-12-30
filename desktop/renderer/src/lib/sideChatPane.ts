@@ -6,22 +6,15 @@ import {
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import type { SideThreadOpenTarget } from "@t3tools/contracts/settings";
-
 import type { ToolCallDiffTarget } from "../diffPanelStore";
-import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
-import type { useNavigate } from "@tanstack/react-router";
-
 import { getClientSettings } from "../hooks/useSettings";
-import { linkedThreadRouteParams } from "../linkedThreadSurface";
 import { isElementOfAnyWindow } from "./ownerWindow";
 import { openPanelInPlace, rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { isThreadPoppedOut } from "../threadPopoutStore";
-
 /** Whether an event started in the side chat pane (`data-side-chat-pane`), which the main chat ignores. */
 export function isInSideChatPane(target: EventTarget | null): boolean {
   return isElementOfAnyWindow(target) && target.closest("[data-side-chat-pane]") !== null;
 }
-
 /**
  * Opens an embedded side thread's tool diffs in its parent's diff panel and runs its shell commands
  * in the parent's terminal drawer, since the embedded view hides its own. Other panel actions reach
@@ -33,7 +26,6 @@ export interface SideChatParentPanel {
   readonly openToolDiff: (target: ToolCallDiffTarget) => void;
   readonly runShellCommand: (command: string) => void;
 }
-
 /**
  * Where opening `threadRef` should route. A side chat opens as a tab of its parent and returns the
  * parent; any other thread returns `threadRef`. So does the side chat of a parent in a thread
@@ -55,7 +47,6 @@ export function resolveThreadOpenRoute(
   openPanelInPlace(() => useRightPanelStore.getState().openThread(parentRef, threadRef.threadId));
   return parentRef;
 }
-
 /**
  * Whether `panelRef`'s right panel can show `threadRef` as a tab: a thread of the same environment
  * that is not the one the panel belongs to. A thread pop-out shows one conversation, so its panel
@@ -73,7 +64,6 @@ function canOpenThreadInPanel(
     !isThreadPoppedOut(host)
   );
 }
-
 /**
  * Opens a side chat or subagent where the click asked: as a tab beside `panelRef`, the thread the
  * click happened in, or on the main screen through `navigate`. Returns where it went.
@@ -97,29 +87,7 @@ export function openSideThread(input: {
   }
   return target;
 }
-
 /**
  * Opens the read-only view of a linked environment's thread where the click asked: as a tab in
  * `panelRef`'s right panel, or on the main screen, which is also where it goes without a panel.
  */
-export function openLinkedThreadRead(input: {
-  readonly panelRef: ScopedThreadRef | null;
-  readonly target: LinkedThreadTarget;
-  readonly intent: SideThreadOpenIntent;
-  readonly navigate: ReturnType<typeof useNavigate>;
-}) {
-  const { panelRef, target } = input;
-  const place = resolveSideThreadOpenTarget({
-    preference: getClientSettings().sideThreadOpenTarget,
-    intent: input.intent,
-    panelAvailable: panelRef !== null && !isThreadPoppedOut(rightPanelHostRef(panelRef)),
-  });
-  if (place === "panel" && panelRef !== null) {
-    useRightPanelStore.getState().openLinkedThread(panelRef, target);
-    return;
-  }
-  void input.navigate({
-    to: "/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId",
-    params: linkedThreadRouteParams(target),
-  });
-}
