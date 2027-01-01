@@ -5,7 +5,7 @@ import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT, useMessages } from "gt-react";
 import {
-  formatHostedThreadLink,
+  formatThreadLink,
   guessThreadLinkRef,
   threadLinkCandidates,
   type ThreadLink,
@@ -91,7 +91,7 @@ export function MarkdownThreadLink(props: {
     <ThreadContextChip
       record={{ ...ref, title }}
       projectId={resolved?.metadata.projectId ?? null}
-      copyMarkdown={formatHostedThreadLink(ref, title, configuredHostedAppUrl())}
+      copyMarkdown={formatThreadLink(ref, title)}
     />
   );
 }

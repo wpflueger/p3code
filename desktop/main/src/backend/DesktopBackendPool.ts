@@ -27,16 +27,13 @@ import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopBackendRecoveryProcess from "./DesktopBackendRecoveryProcess.ts";
 import * as DesktopHomeOwner from "./DesktopHomeOwner.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
-import * as DesktopLifecycle from "../app/DesktopLifecycle.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
-import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublisher.ts";
 import * as DesktopBrowserHost from "../preview/DesktopBrowserHost.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
-import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import { m } from "../i18n/messages.ts";
 const { logInfo: logBackendPoolInfo, logWarning: logBackendPoolWarning } =
   DesktopObservability.makeComponentLogger("desktop-backend-pool");
@@ -134,9 +131,6 @@ export const layer = Layer.effect(
     const desktopWindow = yield* DesktopWindow.DesktopWindow;
     const electronDialog = yield* ElectronDialog.ElectronDialog;
     const electronApp = yield* ElectronApp.ElectronApp;
-    const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
-    const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
     const { primaryBackendStartup, databaseMigrationProgress } = yield* DesktopState.DesktopState;
     const recovery = yield* makeRecovery;
     // Parent instance scopes to the pool so shutdown runs stop finalizers before the OS kills backends.
@@ -145,8 +139,6 @@ export const layer = Layer.effect(
     const homeOwnerContext = yield* Effect.context<
       FileSystem.FileSystem | Path.Path | DesktopEnvironment.DesktopEnvironment
     >();
-    const lifecycleContext =
-      yield* Effect.context<DesktopLifecycle.DesktopLifecycleRuntimeServices>();
     const updateMarkerPath = environment.path.join(
       environment.baseDir,
       "runtime",
@@ -181,46 +173,13 @@ export const layer = Layer.effect(
     });
     // One wait at a time: each run's shutdown or readiness ends the previous run's wait.
     const updateMarkerWait = yield* FiberHandle.make<void>();
-    const offerTurnOffLocalEnvironment = Effect.fn("desktop.backendPool.offerTurnOff")(
-      function* () {
-        const mainWindow = Option.getOrUndefined(yield* electronWindow.main);
-        if (mainWindow !== undefined) yield* electronWindow.reveal(mainWindow);
-        const { response } = yield* electronDialog.showMessageBox(
-          DesktopHomeOwner.serviceOwnedHomePrompt(),
-          mainWindow,
-        );
-        if (response !== DesktopHomeOwner.TURN_OFF_LOCAL_ENVIRONMENT_RESPONSE) {
-          yield* electronApp.quit;
-          return;
-        }
-        yield* appSettings.setLocalEnvironmentEnabled(false);
-        yield* lifecycle
-          .relaunch("localEnvironmentEnabled=false")
-          .pipe(Effect.provideContext(lifecycleContext));
-      },
-    );
     const handlePrimaryStateDirOwned = Effect.fn("desktop.backendPool.primaryStateDirOwned")(
       function* () {
-        let message: string;
         const owner = yield* DesktopHomeOwner.awaitLiveHomeOwner();
-        // Services older than 0.1.0 do not hold the lock, and only uninstalling them helps.
-        if (
-          Option.isSome(owner) &&
-          owner.value.serviceManaged === true &&
-          (yield* DesktopHomeOwner.isHomeOwnershipLocked())
-        ) {
-          const answered = yield* offerTurnOffLocalEnvironment().pipe(
-            Effect.as(true),
-            Effect.catch((error) =>
-              logBackendPoolWarning("failed to turn off local environment for running service", {
-                error: error.message,
-              }).pipe(Effect.as(false)),
-            ),
-          );
-          if (answered) return;
-        }
-        message = DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir);
-        yield* electronDialog.showErrorBox(m(msg("This T3 home is unavailable")), message);
+        yield* electronDialog.showErrorBox(
+          m(msg("The P3 Code profile is in use")),
+          DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir),
+        );
         yield* electronApp.quit;
       },
       Effect.provideContext(homeOwnerContext),

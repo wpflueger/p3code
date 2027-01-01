@@ -426,12 +426,12 @@ describe("DesktopBackendPool", () => {
   );
 
   it.effect.each([
-    { choice: "Turn off and open", locked: true, recordedLate: true, outcome: "relaunch" },
-    { choice: "Quit", locked: true, recordedLate: false, outcome: "quit" },
-    { choice: null, locked: false, recordedLate: false, outcome: "uninstall advice" },
+    { locked: true, recordedLate: true },
+    { locked: true, recordedLate: false },
+    { locked: false, recordedLate: false },
   ])(
-    "a home owned by the background service (lock held: $locked, recorded late: $recordedLate) ends in $outcome",
-    ({ choice, locked, recordedLate, outcome }) =>
+    "reports a profile conflict and quits (lock held: $locked, recorded late: $recordedLate)",
+    ({ locked, recordedLate }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -448,20 +448,20 @@ describe("DesktopBackendPool", () => {
         if (locked) lock.exec("BEGIN EXCLUSIVE;");
 
         const ownerRead = yield* Deferred.make<void>();
-        const ended = yield* Deferred.make<string>();
-        const poolReady = yield* Deferred.make<DesktopBackendPool.DesktopBackendPool["Service"]>();
+        const ended = yield* Deferred.make<void>();
+        const reported = yield* Deferred.make<void>();
         yield* Effect.gen(function* () {
           const pool = yield* DesktopBackendPool.DesktopBackendPool;
-          yield* Deferred.succeed(poolReady, pool);
           yield* (yield* pool.primary).start;
           if (recordedLate) {
             yield* Deferred.await(ownerRead);
             yield* recordOwner;
             yield* TestClock.adjust(Duration.seconds(1));
           }
-          assert.equal(yield* Deferred.await(ended), outcome);
+          yield* Deferred.await(ended);
+          yield* Deferred.await(reported);
           const settings = yield* (yield* DesktopAppSettings.DesktopAppSettings).get;
-          assert.equal(settings.localEnvironmentEnabled, outcome !== "relaunch");
+          assert.isTrue(settings.localEnvironmentEnabled);
         }).pipe(
           Effect.provide(
             layerPool(Ref.makeUnsafe("Local"), {
@@ -475,20 +475,12 @@ describe("DesktopBackendPool", () => {
                     .pipe(Effect.ensuring(Deferred.succeed(ownerRead, undefined))),
               },
               spawner: exitsWithStateDirOwned,
-              onMessageBox: ({ buttons = [] }) =>
-                Effect.gen(function* () {
-                  assert.isNotNull(choice);
-                  // Quitting stops the backend while the prompt is still open.
-                  const pool = yield* Deferred.await(poolReady);
-                  yield* (yield* pool.primary).stop();
-                  return { response: buttons.indexOf(choice), checkboxChecked: false };
-                }),
-              onErrorBox: (_title, content) => {
-                assert.include(content, `t3 service uninstall --base-dir "${homeDirectory}"`);
-                return Deferred.succeed(ended, "uninstall advice").pipe(Effect.asVoid);
+              onErrorBox: (title, content) => {
+                assert.equal(title, "The P3 Code profile is in use");
+                assert.include(content, homeDirectory);
+                return Deferred.succeed(reported, undefined).pipe(Effect.asVoid);
               },
-              onQuit: Deferred.succeed(ended, "quit").pipe(Effect.asVoid),
-              onRelaunch: Deferred.succeed(ended, "relaunch").pipe(Effect.asVoid),
+              onQuit: Deferred.succeed(ended, undefined).pipe(Effect.asVoid),
             }),
           ),
         );

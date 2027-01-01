@@ -15,6 +15,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
 } from "@t3tools/contracts/environment";
 import type { VcsStatusStreamEvent } from "@t3tools/contracts/git";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID, type DesktopBridge } from "@t3tools/contracts/ipc";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
@@ -657,9 +658,41 @@ export function installFakeEnvironment(
   ];
   publishSnapshots();
   holdCommand = options?.holdCommand ?? (() => false);
+  const previousBridge = window.desktopBridge;
+  const httpBaseUrl = "http://127.0.0.1:3773/";
+  const noopSubscribe = () => () => {};
+  window.desktopBridge = {
+    ...previousBridge,
+    getLocalEnvironmentBootstraps: () => [
+      {
+        id: PRIMARY_LOCAL_ENVIRONMENT_ID,
+        label: descriptor.label,
+        runningDistro: null,
+        httpBaseUrl,
+        wsBaseUrl: "ws://127.0.0.1:3773/",
+      },
+    ],
+    getLocalEnvironmentEnabled: () => true,
+    getLocalEnvironmentBearerToken: async () => "fixture-desktop-token",
+    getClientPlatform: () => descriptor.platform.os,
+    allowThreadPopout: async () => {},
+    revealThreadPopout: async () => {},
+    revealWindow: async () => {},
+    getAppBranding: () => null,
+    getWindowZoomFactor: () => 1,
+    getPreferredSystemLanguages: () => ["en"],
+    onMenuAction: noopSubscribe,
+    onNotificationBadgeClear: noopSubscribe,
+    onQuitShortcut: noopSubscribe,
+    onTrackpadScrollBegin: noopSubscribe,
+    onTrackpadScrollEnd: noopSubscribe,
+  } as DesktopBridge;
+  const fixtureOrigin = new URL(httpBaseUrl).origin;
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
-    if (url.origin !== window.location.origin) return realFetch(input, init);
+    if (url.origin !== fixtureOrigin && url.origin !== window.location.origin) {
+      return realFetch(input, init);
+    }
     if (url.pathname === "/.well-known/t3/environment") return json(encodedDescriptor);
     if (url.pathname === "/api/auth/session") {
       return json({
@@ -678,6 +711,8 @@ export function installFakeEnvironment(
   return {
     [Symbol.dispose]: () => {
       globalThis.fetch = realFetch;
+      if (previousBridge === undefined) delete window.desktopBridge;
+      else window.desktopBridge = previousBridge;
       threads = [];
       baseServerConfig = makeServerConfig([CODEX_PROVIDER]);
       dispatched = [];

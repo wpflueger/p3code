@@ -49,12 +49,6 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
   return cliReleaseChannelOf(version) === "nightly" ? "nightly" : "latest";
 }
 
-export function desktopDownloadPage(channel: "latest" | "nightly"): string {
-  return channel === "nightly"
-    ? "https://t3.codes/download?channel=nightly"
-    : "https://t3.codes/download";
-}
-
 /** Draft assets are not publicly downloadable; include them only when authenticated. */
 export function newestCliReleaseVersion(
   releases: ReadonlyArray<{

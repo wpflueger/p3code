@@ -7,7 +7,6 @@ import {
   DESKTOP_FRONTEND_PROOF,
   DESKTOP_FRONTEND_WATCH_PATH,
   desktopViteClient,
-  frontendFingerprint,
   frontendProof,
   isDevProxiedPath,
 } from "@t3tools/shared/devProxy";
@@ -74,9 +73,6 @@ const frontendRequest = {
   redirect: "error",
   cache: "no-store",
 } satisfies RequestInit;
-
-export const serverFingerprint = (publicKey: string) =>
-  frontendFingerprint(NodeCrypto.createHash("sha256").update(publicKey).digest("hex"));
 
 // Untraced: it runs inside proxyRequest's span.
 const proxySigned = Effect.fnUntraced(function* (

@@ -3,7 +3,9 @@ import { enableCliCompileCache } from "./cliCompileCache.ts";
 // Packaged builds load this graph with require(esm): top-level await anywhere in it breaks them.
 // ACP agents spawn `acp-mcp-bridge` per session and `acp-mcp-call` per tool call, so those fast
 // paths dispatch before the full CLI module graph (seconds of evaluation) loads.
-export async function runCliCommand() {
+export async function runCliCommand(
+  loadDesktopBackend: () => Promise<typeof import("./binCli.ts")>,
+) {
   const command = process.argv[2];
   // Install the socket guards before importing code that can open outbound connections.
   // Fast paths such as the Cursor SDK worker never reach runCli, so they need these here too.
@@ -53,7 +55,7 @@ export async function runCliCommand() {
     const { attachConsoleStdin } = await import("./cli/consoleStdin.ts");
     attachConsoleStdin();
     const importStart = performance.now();
-    const { runCli } = await import("./binCli.ts");
+    const { runCli } = await loadDesktopBackend();
     if (process.env.T3CODE_STARTUP_PROFILE_DIR) {
       performance.measure("server.import.binCli", { start: importStart });
     }

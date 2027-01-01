@@ -1,3 +1,6 @@
+/** @public Loads the desktop backend for startup and the package probe without starting it. */
+export const loadDesktopBackend = () => import("./binCli.ts");
+
 // Desktop child process and private agent workers only.
 if (import.meta.main) {
   process.stdout.on("error", () => {});
@@ -7,6 +10,6 @@ if (import.meta.main) {
     run();
   } else {
     const { runCliCommand } = await import("./binMain.ts");
-    await runCliCommand();
+    await runCliCommand(loadDesktopBackend);
   }
 }

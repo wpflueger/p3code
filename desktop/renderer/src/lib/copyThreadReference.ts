@@ -70,7 +70,6 @@ export interface ResolveActiveReferenceCopyTargetInput {
     readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink> | undefined;
     readonly linkedPullRequestUrl?: string | null | undefined;
   } | null;
-  readonly hostedAppUrl?: string | undefined;
 }
 
 function pullRequestCopyTarget(url: string, resolve: MessageResolver): ActiveReferenceCopyTarget {
@@ -307,7 +306,7 @@ export function resolveActiveReferenceCopyTarget(
         if (input.panelEnvironmentId) {
           const ref = scopeThreadRef(input.panelEnvironmentId, activeSurface.threadId);
           return threadCopyTarget(
-            threadChipCopyTarget(ref, input.sideThreadTitle ?? "", input.hostedAppUrl, resolve),
+            threadChipCopyTarget(ref, input.sideThreadTitle ?? "", resolve),
             resolve,
           );
         }
@@ -316,10 +315,7 @@ export function resolveActiveReferenceCopyTarget(
       case "linked-thread": {
         const ref = scopeThreadRef(activeSurface.environmentId, activeSurface.threadId);
         const title = linkedThreadTitle(activeSurface, activeSurface.label);
-        return threadCopyTarget(
-          threadChipCopyTarget(ref, title, input.hostedAppUrl, resolve),
-          resolve,
-        );
+        return threadCopyTarget(threadChipCopyTarget(ref, title, resolve), resolve);
       }
       case "pull-requests":
       case "subagents":
@@ -341,7 +337,6 @@ export function resolveActiveReferenceCopyTarget(
       ...(input.thread.linkedPullRequestUrl === undefined
         ? {}
         : { linkedPullRequestUrl: input.thread.linkedPullRequestUrl }),
-      ...(input.hostedAppUrl === undefined ? {} : { hostedAppUrl: input.hostedAppUrl }),
     },
     resolve,
   );

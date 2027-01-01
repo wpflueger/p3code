@@ -1953,7 +1953,15 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
       ChildProcess.make(
         process.execPath,
         // Clearing NODE_PATH leaves CommonJS global fallbacks; disable them so host packages cannot satisfy missing dependencies.
-        ["--no-global-search-paths", entryPoint, "--version"],
+        [
+          "--no-global-search-paths",
+          "--input-type=module",
+          "--eval",
+          `import { pathToFileURL } from "node:url";
+           const { loadDesktopBackend } = await import(pathToFileURL(process.argv[1]).href);
+           await loadDesktopBackend();`,
+          entryPoint,
+        ],
         {
           cwd: probeApp,
           stdout: "pipe",
@@ -1962,7 +1970,7 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
         },
       ),
       {
-        label: "server sidecar self-containment check (node bin.mjs --version)",
+        label: "desktop backend self-containment check",
         verbose: input.verbose,
       },
     ).pipe(
@@ -1972,7 +1980,7 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
           Effect.fail(
             new BundleNotSelfContainedError({
               exitCode: -1,
-              output: `The packaged bundle did not print its version within ${Duration.toSeconds(BUNDLE_SELF_CHECK_TIMEOUT)}s; it is hanging rather than failing to resolve.`,
+              output: `The packaged desktop backend did not load within ${Duration.toSeconds(BUNDLE_SELF_CHECK_TIMEOUT)}s; it is hanging rather than failing to resolve.`,
             }),
           ),
         BuildCommandFailedError: (error) =>

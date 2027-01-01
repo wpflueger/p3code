@@ -2746,7 +2746,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     {
       initialBranch: "main",
       commitMessage: "Fix desktop/renderer crash",
-      expectedBranch: "feature/fix-apps-web-crash",
+      expectedBranch: "feature/fix-desktop-renderer-crash",
     },
   ])(
     "creates $expectedBranch and commits $commitMessage from unborn $initialBranch",

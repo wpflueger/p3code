@@ -754,28 +754,10 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("notification sound quiet completion finished approval input failure")],
   },
   {
-    id: "host-request-notifications",
-    title: msg("T3 Connect join requests"),
-    to: "/settings/general",
-    desktopOnly: true,
-    searchTerms: [msg("Add machine")],
-  },
-  {
     id: "in-app-notifications",
     title: msg("In-app notifications"),
     to: "/settings/general",
     searchTerms: [msg("notification toast popup completion input approval failure")],
-  },
-  {
-    id: "telemetry",
-    title: msg("Telemetry"),
-    to: "/settings/general",
-    searchTerms: [
-      msg("Privacy & telemetry"),
-      msg(
-        "privacy analytics usage data tracking opt out diagnostics crash reports off minimal full",
-      ),
-    ],
   },
   {
     id: "language",
@@ -1033,27 +1015,7 @@ const SETTINGS_ROWS = [
     id: "app-version",
     title: msg("Version"),
     to: "/settings/about",
-    searchTerms: [msg("about check for updates download install upgrade release")],
-  },
-  {
-    id: "update-track",
-    title: msg("Update track"),
-    to: "/settings/about",
-    searchTerms: [msg("release channel stable latest nightly prerelease")],
-    releaseChannelOnly: true,
-  },
-  {
-    id: "cli-command",
-    title: msg("t3 command"),
-    to: "/settings/about",
-    searchTerms: [msg("cli terminal shell path install command line")],
-    desktopOnly: true,
-  },
-  {
-    id: "mobile-app",
-    title: msg("Mobile app"),
-    to: "/settings/about",
-    searchTerms: [msg("phone tablet iPhone iPad iOS Android App Store Google Play QR")],
+    searchTerms: [msg("about installed application version")],
   },
   {
     id: "welcome-page",
@@ -1061,20 +1023,6 @@ const SETTINGS_ROWS = [
     to: "/settings/about",
     primaryEnvironmentOnly: true,
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
-  },
-  {
-    id: "privacy-policy",
-    title: msg("Privacy policy"),
-    to: "/settings/about",
-    searchTerms: [msg("Legal"), msg("telemetry analytics usage data tracking legal opt out")],
-  },
-  {
-    id: "telemetry-export",
-    title: msg("OpenTelemetry export"),
-    to: "/settings/diagnostics",
-    targetId: "telemetry-export",
-    scope: "environment",
-    searchTerms: [msg("OTel OTLP telemetry export endpoints logs traces metrics Grafana")],
   },
   {
     id: "diagnostics",
@@ -1094,16 +1042,6 @@ const SETTINGS_ROWS = [
       msg("Resource timeline"),
       msg("Live process tree"),
       msg("Instrumented application I/O"),
-    ],
-  },
-  {
-    id: "agent-feedback",
-    title: msg("Agent feedback"),
-    to: "/settings/maintenance",
-    scope: "environment-defaults",
-    agentFeedbackOnly: true,
-    searchTerms: [
-      msg("report bug problem t3 team send feedback agents tools automatic when i ask"),
     ],
   },
   {
@@ -1486,12 +1424,7 @@ export type SettingsSearchItemId = (typeof SETTINGS_ROWS)[number]["id"];
 const SETTINGS_SUBSECTIONS = {
   notifications: {
     title: msg("Notifications"),
-    rows: [
-      "thread-notifications",
-      "notifications-only-when-needed",
-      "in-app-notifications",
-      "host-request-notifications",
-    ],
+    rows: ["thread-notifications", "notifications-only-when-needed", "in-app-notifications"],
   },
   sidebar: {
     title: msg("Sidebar"),
@@ -1557,7 +1490,7 @@ const SETTINGS_SUBSECTIONS = {
     title: msg("Background activity"),
     rows: ["background-activity", "keep-awake-while-agents-work", "git-fetch-interval"],
   },
-  "diagnostics-section": { title: msg("Diagnostics"), rows: ["agent-feedback", "diagnostics"] },
+  "diagnostics-section": { title: msg("Diagnostics"), rows: ["diagnostics"] },
   browser: {
     title: msg("Browsing"),
     rows: [
@@ -1659,7 +1592,7 @@ const SETTINGS_SUBSECTIONS = {
   },
   about: {
     title: msg("App"),
-    rows: ["app-version", "update-track", "cli-command", "mobile-app", "welcome-page"],
+    rows: ["app-version", "welcome-page"],
   },
 } satisfies Record<string, { title: string | Msg; rows: SettingsSearchItemId[] }>;
 

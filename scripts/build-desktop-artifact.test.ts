@@ -506,6 +506,20 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("loads the bundled desktop backend without invoking its command entry point", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* makePackagedAppFixture({
+          serverEntrySource: [
+            'if (import.meta.main) throw new Error("Desktop bootstrap descriptor required");',
+            'export const loadDesktopBackend = () => import("node:fs");',
+          ].join("\n"),
+        });
+        yield* validateMacPackagedPayload({ stageDistDir: fixture.stageDistDir });
+      }),
+    ),
+  );
+
   it.effect("rejects a macOS app whose packaged server bundle cannot resolve", () =>
     Effect.scoped(
       Effect.gen(function* () {
