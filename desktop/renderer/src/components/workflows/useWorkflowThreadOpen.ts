@@ -1,8 +1,8 @@
 import {
   type LinkedThreadOpen,
   resolveLinkedThreadOpen,
-} from "@t3tools/client-runtime/linked-thread";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/client-runtime/linked-thread";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 
 import { useConnectedEnvironmentIds, useEnvironmentLabel } from "../../state/environments";
 import { getLinkedEnvironments } from "../../state/peerLinks";

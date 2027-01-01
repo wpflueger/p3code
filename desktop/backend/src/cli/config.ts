@@ -1,7 +1,5 @@
 import * as NodeUtil from "node:util";
-import { DEFAULT_SIGNAL_EXPORT } from "@t3tools/shared/observability";
-import * as OtelEnvironment from "@t3tools/shared/otelEnvironment";
-import { DesktopBackendBootstrap } from "@t3tools/contracts/desktopBootstrap";
+import { DesktopBackendBootstrap } from "@p3tools/contracts/desktopBootstrap";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -15,11 +13,11 @@ import * as CliError from "effect/cli/CliError";
 import { readBootstrapEnvelope } from "../bootstrap.ts";
 import * as ServerConfig from "../config.ts";
 import { resolveBaseDir } from "../os-jank.ts";
-const traceFileConfig = Config.String("T3CODE_TRACE_FILE").pipe(
+const traceFileConfig = Config.String("P3CODE_TRACE_FILE").pipe(
   Config.option,
   Config.map(Option.getOrUndefined),
 );
-const traceMaxFilesConfig = Config.Int("T3CODE_TRACE_MAX_FILES").pipe(Config.withDefault(10));
+const traceMaxFilesConfig = Config.Int("P3CODE_TRACE_MAX_FILES").pipe(Config.withDefault(10));
 // `--log-level` takes lowercase names and `warning`; the env vars accept the same spellings.
 const logLevelsByName = new Map<string, LogLevel.LogLevel>([
   ...LogLevel.values.map((level) => [level.toLowerCase(), level] as const),
@@ -44,15 +42,15 @@ const LogLevelFromString = Schema.String.pipe(
   ),
 );
 const EnvServerConfig = Config.all({
-  logLevel: Config.schema(LogLevelFromString, "T3CODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
-  traceMinLevel: Config.schema(LogLevelFromString, "T3CODE_TRACE_MIN_LEVEL").pipe(
+  logLevel: Config.schema(LogLevelFromString, "P3CODE_LOG_LEVEL").pipe(Config.withDefault("Info")),
+  traceMinLevel: Config.schema(LogLevelFromString, "P3CODE_TRACE_MIN_LEVEL").pipe(
     Config.withDefault("Info"),
   ),
-  traceTimingEnabled: Config.Boolean("T3CODE_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
+  traceTimingEnabled: Config.Boolean("P3CODE_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
   traceFile: traceFileConfig,
-  traceMaxBytes: Config.Int("T3CODE_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
+  traceMaxBytes: Config.Int("P3CODE_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
   traceMaxFiles: traceMaxFilesConfig,
-  traceBatchWindowMs: Config.Int("T3CODE_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
+  traceBatchWindowMs: Config.Int("P3CODE_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
 });
 export interface CliServerFlags {
   readonly bootstrapFd: number;
@@ -72,14 +70,14 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     !bootstrap ||
     bootstrap.mode !== "desktop" ||
     !bootstrap.port ||
-    !bootstrap.t3Home ||
+    !bootstrap.p3Home ||
     !bootstrap.desktopBootstrapSecret ||
     !bootstrap.desktopBootstrapToken
   ) {
     return yield* Effect.die(new Error("Missing private desktop bootstrap."));
   }
   const mode = "desktop";
-  const baseDir = yield* resolveBaseDir(bootstrap.t3Home);
+  const baseDir = yield* resolveBaseDir(bootstrap.p3Home);
   const cwd = path.resolve(process.cwd());
   const derivedPaths = yield* ServerConfig.deriveServerPaths(baseDir, undefined, {
     baseDirIsExplicit: true,
@@ -123,8 +121,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const host = "127.0.0.1";
   const port = bootstrap.port;
   const logLevel = Option.getOrElse(cliLogLevel, () => env.logLevel);
-  const signalExport = DEFAULT_SIGNAL_EXPORT;
-  const otel = OtelEnvironment.none;
   const config: ServerConfig.ServerConfig["Service"] = {
     logLevel,
     traceMinLevel: env.traceMinLevel,
@@ -132,13 +128,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     traceBatchWindowMs: env.traceBatchWindowMs,
     traceMaxBytes: env.traceMaxBytes,
     traceMaxFiles: env.traceMaxFiles,
-    otlpTracesUrl: undefined,
-    otlpMetricsUrl: undefined,
-    otlpLogsUrl: undefined,
-    otlpTracesExport: signalExport,
-    otlpMetricsExport: signalExport,
-    otlpLogsExport: signalExport,
-    otelEnvironment: otel,
     mode,
     port,
     cwd,
@@ -147,7 +136,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     serverTracePath,
     host,
 
-    loopbackByDefault: true,
     staticDir,
     devUrl: undefined,
 

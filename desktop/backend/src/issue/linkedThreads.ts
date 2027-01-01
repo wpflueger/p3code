@@ -3,8 +3,8 @@ import {
   IssueOperationError,
   threadIssueKeysEqual,
   type ThreadIssueKey,
-} from "@t3tools/contracts/issue";
-import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
+} from "@p3tools/contracts/issue";
+import * as NodeSqliteClient from "@p3tools/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";

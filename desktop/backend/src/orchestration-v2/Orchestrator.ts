@@ -1,4 +1,4 @@
-import { graphemeSegmenter } from "@t3tools/shared/graphemes";
+import { graphemeSegmenter } from "@p3tools/shared/graphemes";
 
 import {
   type GuestShareId,
@@ -14,15 +14,15 @@ import {
   ThreadId,
   TurnItemId,
   TrimmedNonEmptyString,
-} from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/baseSchemas";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-} from "@t3tools/contracts/chatAttachment";
-import type { GuestShareListResult } from "@t3tools/contracts/guestShare";
-import { threadIssueKeysEqual } from "@t3tools/contracts/issue";
-import { managedRuntimeModeCeilingMessage } from "@t3tools/contracts/managedPolicy";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@p3tools/contracts/chatAttachment";
+import type { GuestShareListResult } from "@p3tools/contracts/guestShare";
+import { threadIssueKeysEqual } from "@p3tools/contracts/issue";
+import { managedRuntimeModeCeilingMessage } from "@p3tools/contracts/managedPolicy";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   type OrchestrationV2ThreadLinkMetadata,
   type OrchestrationV2SearchThreadInput,
@@ -79,26 +79,26 @@ import {
   orchestrationV2RunWorkStartedAt,
   RUN_STOPPED_BY_USER_REASON,
   WORKSPACE_MISSING_ERROR_CODE,
-} from "@t3tools/contracts/orchestrationV2";
-import { orchestratorMcpQuestionBlocksSend } from "@t3tools/contracts/orchestratorMcp";
-import { ProviderInstanceId, type ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/orchestrationV2";
+import { orchestratorMcpQuestionBlocksSend } from "@p3tools/contracts/orchestratorMcp";
+import { ProviderInstanceId, type ProviderDriverKind } from "@p3tools/contracts/providerInstance";
 import {
   ProviderInteractionMode,
   isRuntimeModeAbove,
   RuntimeMode,
-} from "@t3tools/contracts/providerPolicy";
+} from "@p3tools/contracts/providerPolicy";
 import {
   type ServerSettings as ServerSettingsValue,
   resolveProviderInstanceEnabled,
   resolveProjectProviderInstanceEnabled,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import {
   type ThreadPullRequestLink,
   type ThreadPullRequestKey,
   type ThreadPullRequestWatch,
   type PullRequestWatchUntil,
   ThreadLinkedPullRequest,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@p3tools/contracts/threadPullRequest";
 import {
   latestExecutedRun,
   latestRootProviderFailure,
@@ -107,8 +107,8 @@ import {
   usageLimitBlockedRun,
   usageLimitContinuationChain,
   usageLimitRecoveryResetAt,
-} from "@t3tools/shared/orchestrationV2ThreadError";
-import { canonicalizeGitCafePullRequestUrl } from "@t3tools/source-control-definitions/registry";
+} from "@p3tools/shared/orchestrationV2ThreadError";
+import { canonicalizeGitCafePullRequestUrl } from "@p3tools/source-control-definitions/registry";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   normalizeThreadPullRequestKey,
@@ -116,12 +116,12 @@ import {
   threadPullRequestKeysEqual,
   legacyThreadPullRequestKey,
 } from "../sourceControl/threadPullRequests.ts";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { Quiescence } from "@t3tools/shared/Quiescence";
-import { threadToolOverridesEqual } from "@t3tools/shared/agentTools";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
-import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
-import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
+import * as KeyedLock from "@p3tools/shared/KeyedLock";
+import { Quiescence } from "@p3tools/shared/Quiescence";
+import { threadToolOverridesEqual } from "@p3tools/shared/agentTools";
+import { modelSelectionsEqual } from "@p3tools/shared/model";
+import { countProjectMonogramGraphemes } from "@p3tools/shared/projectMonogram";
+import { expandAssistantCitationsForProvider } from "@p3tools/shared/assistantCitations";
 import { modelSwitchSince } from "./modelSwitch.ts";
 import {
   contextBoundaryOrdinal,
@@ -141,15 +141,15 @@ import { outputRequestProblem, wasCutOwingOutput } from "./runOutput.ts";
 import { BACKGROUND_WORK_REFUSALS, userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { ServerActivation, withoutParentSpan } from "../serverActivation.ts";
-import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
-import { isSlashCommand } from "@t3tools/shared/composerTrigger";
+import { recordThreadOpen } from "@p3tools/shared/paletteSearch";
+import { isSlashCommand } from "@p3tools/shared/composerTrigger";
 import {
   collectComposerContextReferences,
   isAttachmentOnlyBootstrapPrompt,
   projectComposerContextForProvider,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
+} from "@p3tools/shared/composerContextReferences";
+import { voiceMessageDuration } from "@p3tools/shared/speech";
 import {
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
@@ -157,7 +157,7 @@ import {
   hasPendingBackgroundSubagent,
   isPullRequestWatchTask,
   pendingBackgroundTurnItems,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+} from "@p3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -208,7 +208,7 @@ import {
   visibleConversationItems,
   visibleDeltaRunOrdinals,
 } from "./ContextHandoffService.ts";
-import { notificationTurnItem } from "@t3tools/provider-core/server/notification";
+import { notificationTurnItem } from "@p3tools/provider-core/server/notification";
 import {
   cancelledBeforeStart,
   carriesAwaitedWorkOf,
@@ -246,7 +246,7 @@ import {
 import * as EffectOutbox from "./EffectOutbox.ts";
 import { withCommandMetrics } from "../observability/Metrics.ts";
 import type { OrchestrationEffectRequestV2, PendingOrchestrationEffectV2 } from "./EffectOutbox.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@p3tools/provider-core/server/IdAllocator";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import {
   DispatchModeLimit,
@@ -281,8 +281,8 @@ import {
   isSilentRunForShell,
 } from "./ProjectionStore.ts";
 import { ProviderAdapterRegistryV2 } from "./ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
+import * as ProviderContinuationRequests from "@p3tools/provider-core/server/ProviderContinuationRequests";
+import { makeProviderFailure } from "@p3tools/provider-core/server/failure";
 import * as RunExecutionService from "./RunExecutionService.ts";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import { BackgroundCompactions } from "./BackgroundCompactionService.ts";
@@ -306,7 +306,7 @@ import {
   delegatedTaskReportRuns,
   monitorUpdateRunIds,
   subagentThreadTitle,
-} from "@t3tools/provider-core/server/subagentProjection";
+} from "@p3tools/provider-core/server/subagentProjection";
 import {
   forkableSourceRunStatusError,
   isForkableSourceRunStatus,
@@ -314,7 +314,7 @@ import {
 } from "./ThreadForkService.ts";
 import { canShareGroup, newGroupFor } from "./threadGroups.ts";
 import { planThreadDeletion } from "./ThreadDeletion.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
 import * as ServerSettings from "../serverSettings.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
@@ -836,7 +836,7 @@ export interface OrchestratorV2Shape {
 }
 
 export class OrchestratorV2 extends Context.Service<OrchestratorV2, OrchestratorV2Shape>()(
-  "t3/orchestration-v2/Orchestrator/OrchestratorV2",
+  "p3/orchestration-v2/Orchestrator/OrchestratorV2",
 ) {}
 
 /** Run ordinals can skip values: a queued run moves past newer runs when it starts. */
@@ -1070,7 +1070,7 @@ const WORKSPACE_PREPARATION_INPUT = "Preparing workspace";
 /** How long automatic settlement waits for a queued turn to start. */
 export const QUEUED_TURN_START_GRACE_MS = 2 * 60 * 1_000;
 const RUNTIME_REQUEST_DELIVERY_FAILED_MESSAGE =
-  "T3 Code could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
+  "P3 Code could not confirm that your answer reached the agent. If the run stays stuck, stop it and try again.";
 
 function withoutPreparationResult(
   item: Extract<OrchestrationV2TurnItem, { readonly type: "command_execution" }>,
@@ -4955,7 +4955,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       return plan.parentRun?.id;
     }
-    // task_status and t3_thread_read use distinct command IDs, so two
+    // task_status and p3_thread_read use distinct command IDs, so two
     // valid observations can race after their read preflight. Re-emit the
     // existing task row so the second dispatch is a successful idempotent
     // no-op rather than "already acknowledged/disposed" or empty-events.
@@ -8346,7 +8346,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     readonly text: string;
     readonly attachments: ReadonlyArray<ChatAttachment>;
     readonly context?:
-      | import("@t3tools/contracts/composerContext").OrchestrationMessageContext
+      | import("@p3tools/contracts/composerContext").OrchestrationMessageContext
       | undefined;
     readonly createdBy: OrchestrationV2ConversationMessage["createdBy"];
     readonly creationSource: OrchestrationV2ConversationMessage["creationSource"];
@@ -13933,98 +13933,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         providerInstanceId: run.providerInstanceId,
         occurredAt: now,
         payload: turnItem,
-      });
-    },
-  );
-
-  /** Records or updates the card for a feedback report the user asked the agent to send. */
-  const dispatchFeedbackRequestRecord = Effect.fn("orchestrationV2.dispatch.feedbackRequestRecord")(
-    function* (
-      command: Extract<
-        OrchestrationV2InternalCommand,
-        { readonly type: "feedback_request.record" }
-      >,
-      events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
-    ) {
-      const projection = yield* projectionStore
-        .getThreadRecords(
-          command.threadId,
-          ["runs", "nodes", "turnItems", "attempts", "providerTurns"],
-          { turnItemTypes: ["feedback_request"], messageRoles: [] },
-        )
-        .pipe(
-          Effect.mapError(
-            (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
-          ),
-        );
-      const fail = (cause: string) =>
-        new OrchestratorDispatchError({
-          commandId: command.commandId,
-          commandType: command.type,
-          cause,
-        });
-      const run = projection.runs.find((candidate) => candidate.id === command.runId);
-      const existing = projection.turnItems.find((item) => item.id === command.turnItemId);
-      if (
-        existing !== undefined &&
-        (existing.type !== "feedback_request" || existing.runId !== command.runId)
-      ) {
-        return yield* fail(
-          `Turn item ${command.turnItemId} is not a feedback report of run ${command.runId}.`,
-        );
-      }
-      // A decided card stays decided, so a late close cannot reopen or relabel it.
-      if (existing !== undefined && existing.feedbackStatus !== "pending") return;
-      if (existing !== undefined && command.feedbackStatus === "pending") return;
-      if (run === undefined) return yield* fail(`Run ${command.runId} does not exist.`);
-      // Only a new card must sit on the run's current root. A steering restart can replace the
-      // root before the user answers, and the answer must still close the card.
-      if (existing === undefined && run.rootNodeId !== command.nodeId) {
-        return yield* fail(`Node ${command.nodeId} is not the root of run ${command.runId}.`);
-      }
-      const nodeId = existing?.nodeId ?? command.nodeId;
-      const now = yield* DateTime.now;
-      const pending = command.feedbackStatus === "pending";
-      yield* emit(
-        events,
-        command,
-      )({
-        type: "turn-item.updated",
-        threadId: command.threadId,
-        runId: command.runId,
-        ...(nodeId === null ? {} : { nodeId }),
-        providerInstanceId: run.providerInstanceId,
-        occurredAt: now,
-        payload: {
-          id: command.turnItemId,
-          threadId: command.threadId,
-          runId: command.runId,
-          nodeId,
-          providerThreadId: existing?.providerThreadId ?? run.providerThreadId,
-          providerTurnId:
-            existing === undefined
-              ? (providerTurnForRun(projection, run)?.id ?? null)
-              : existing.providerTurnId,
-          nativeItemRef: null,
-          parentItemId: null,
-          ordinal: existing?.ordinal ?? (yield* nextTurnItemOrdinal(projection)),
-          status: pending
-            ? "waiting"
-            : command.feedbackStatus === "sent"
-              ? "completed"
-              : "cancelled",
-          title: "Feedback for the T3 team",
-          startedAt: existing?.startedAt ?? now,
-          completedAt: pending ? null : now,
-          updatedAt: now,
-          type: "feedback_request",
-          preview: command.preview,
-          // An answered card keeps only what was sent, so its answer drops the unsent text.
-          ...(command.conversationTrace === undefined
-            ? {}
-            : { conversationTrace: command.conversationTrace }),
-          feedbackStatus: command.feedbackStatus,
-        },
       });
     },
   );
@@ -20590,8 +20498,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         yield* dispatchSecretRequestRecord(command, events);
         break;
       case "feedback_request.record":
-        yield* dispatchFeedbackRequestRecord(command, events);
-        break;
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Agent feedback reports are no longer supported.",
+        });
       case "handoff_request.record":
         yield* dispatchHandoffRequestRecord(command, events);
         break;
@@ -21443,7 +21354,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: CommandId.make(`server:dropped-steer:${key}`),
         threadId: senderThreadId,
         messageId: MessageId.make(`message:dropped-steer:${key}`),
-        text: `Your steer to thread ${threadId} may not have been delivered: Stop ended its turn before the agent confirmed reading it, though the agent may already have acted on it. Read that thread with t3_thread_read before you send it again with t3_thread_send: "${message.text}"`,
+        text: `Your steer to thread ${threadId} may not have been delivered: Stop ended its turn before the agent confirmed reading it, though the agent may already have acted on it. Read that thread with p3_thread_read before you send it again with p3_thread_send: "${message.text}"`,
         notification: {
           source: { kind: "system" },
           outcome: "unknown",

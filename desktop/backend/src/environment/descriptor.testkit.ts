@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ExecutionEnvironmentDescriptor } from "@t3tools/contracts/environment";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ExecutionEnvironmentDescriptor } from "@p3tools/contracts/environment";
 export const descriptorOf = (
   environmentId: string,
   label: string,

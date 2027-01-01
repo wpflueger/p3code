@@ -3,20 +3,20 @@ import type { FileDiffContentsLoader, FileDiffMetadata } from "@pierre/diffs";
 import {
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/client-runtime/state/runtime";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import type {
   PullRequestDiffFileContentsInput,
   PullRequestDiffFileContentsResult,
   PullRequestRef,
-} from "@t3tools/contracts/pullRequest";
+} from "@p3tools/contracts/pullRequest";
 import type {
   ReviewDiffFileContentsInput,
   ReviewDiffFileContentsResult,
   ReviewDiffPreviewSourceKind,
-} from "@t3tools/contracts/review";
+} from "@p3tools/contracts/review";
 
-import { GIT_IGNORED_WHITESPACE } from "@t3tools/client-runtime/whitespace-changes";
+import { GIT_IGNORED_WHITESPACE } from "@p3tools/client-runtime/whitespace-changes";
 
 import { resolveFileDiffPath } from "./diffRendering";
 

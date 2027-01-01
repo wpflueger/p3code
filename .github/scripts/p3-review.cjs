@@ -48,7 +48,7 @@ function classify(file) {
   return {
     file,
     disposition,
-    destination: blocked ? null : destination,
+    destination: blocked ? null : (ledger.renamed[destination] ?? destination),
     area,
     decision: rule?.[2] ?? "Review",
     item: rule?.[3] ?? null,
@@ -59,7 +59,8 @@ async function advisories() {
   const entries = [];
   for (let page = 1; page <= 20; page++) {
     const response = await fetch(
-      "https://api.github.com/repos/pingdotgg/t3code/security-advisories?per_page=100&page=" + page,
+      `https://api.github.com/repos${new URL(ledger.upstream).pathname}/security-advisories?per_page=100&page=` +
+        page,
       { signal: AbortSignal.timeout(30000), redirect: "error" },
     );
     assert(response.ok, "Advisory fetch failed " + response.status);

@@ -1,7 +1,7 @@
 import {
   scheduledTaskEffectiveIntervalMs,
   type ScheduledTaskSchedule,
-} from "@t3tools/contracts/scheduledTask";
+} from "@p3tools/contracts/scheduledTask";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 

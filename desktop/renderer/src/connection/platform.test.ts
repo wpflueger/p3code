@@ -2,7 +2,7 @@ import {
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type DesktopBridge,
   type DesktopEnvironmentBootstrap,
-} from "@t3tools/contracts/ipc";
+} from "@p3tools/contracts/ipc";
 import { describe, expect, it } from "@effect/vitest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -57,7 +57,6 @@ describe("desktop primary bearer refresh", () => {
     vi.stubGlobal("window", {
       location: { origin: "p3code://app", href: "p3code://app/" },
       desktopBridge: {
-        getLocalEnvironmentEnabled: () => true,
         getLocalEnvironmentBootstraps,
         getLocalEnvironmentBearerToken,
       } as unknown as DesktopBridge,
@@ -105,7 +104,7 @@ describe("desktop primary bearer refresh", () => {
               policy: "desktop-managed-local",
               bootstrapMethods: ["desktop-bootstrap"],
               sessionMethods: ["bearer-access-token"],
-              sessionCookieName: "t3_session",
+              sessionCookieName: "p3_session",
             },
           });
         }),

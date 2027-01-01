@@ -4,14 +4,14 @@ import {
   SERVER_EXIT_CODE_STATE_DIR_OWNED,
   DesktopBackendBootstrap,
   type DesktopBackendBootstrap as DesktopBackendBootstrapValue,
-} from "@t3tools/contracts/desktopBootstrap";
-import { DesktopTelemetryControlMessage } from "@t3tools/contracts/resourceTelemetry";
+} from "@p3tools/contracts/desktopBootstrap";
+import { DesktopTelemetryControlMessage } from "@p3tools/contracts/resourceTelemetry";
 import {
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
   DATABASE_MIGRATIONS_FINISHED_MESSAGE,
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
-} from "@t3tools/shared/databaseMigrationLog";
-import * as NetService from "@t3tools/shared/Net";
+} from "@p3tools/shared/databaseMigrationLog";
+import * as NetService from "@p3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -56,7 +56,7 @@ const baseConfig: DesktopBackendManager.DesktopBackendStartConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3773,
-    t3Home: "/tmp/t3",
+    p3Home: "/tmp/p3",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,

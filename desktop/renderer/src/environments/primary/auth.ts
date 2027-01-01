@@ -1,9 +1,9 @@
-import { markedTextEnglish, type MarkedText } from "@t3tools/client-runtime/errors";
-import type { AuthSessionState } from "@t3tools/contracts/auth";
+import { markedTextEnglish, type MarkedText } from "@p3tools/client-runtime/errors";
+import type { AuthSessionState } from "@p3tools/contracts/auth";
 import {
   EnvironmentHttpCommonError,
   type EnvironmentHttpCommonError as EnvironmentHttpCommonErrorType,
-} from "@t3tools/contracts/environmentHttp";
+} from "@p3tools/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as HttpClientError from "effect/http/HttpClientError";

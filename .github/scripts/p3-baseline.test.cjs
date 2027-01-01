@@ -20,7 +20,7 @@ test("rejects missing desktop preloads and extra platform artifacts", () => {
   assert.throws(() => verify(files), /Unexpected artifact/);
 });
 
-test("rejects restored T3 jobs, cache configuration and publication credentials", () => {
+test("rejects restored upstream jobs, cache configuration and publication credentials", () => {
   for (const name of [
     ".github/workflows/release.yml",
     ".github/actions/deploy/action.yml",
@@ -232,7 +232,7 @@ test("desktop intake rejects restored handlers, reporters and release targets", 
       JSON.stringify({ private: true, scripts: { other: "builder --linux" } }),
     ),
   );
-  for (const dep of ["@clerk/react", "@t3tools/tailscale", "electron-updater"]) {
+  for (const dep of ["@clerk/react", "@p3tools/tailscale", "electron-updater"]) {
     assert.throws(() =>
       checkContent("package.json", JSON.stringify({ private: true, dependencies: { [dep]: "*" } })),
     );

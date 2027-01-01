@@ -20,7 +20,7 @@ export class DesktopPreReadyElectronOptions extends Context.Service<
     /** Call before a launch that lost the single-instance lock exits, which it does before ready. */
     readonly completeForwardedLaunch: Effect.Effect<void>;
   }
->()("@t3tools/desktop/app/DesktopPreReadyPlatform/DesktopPreReadyElectronOptions") {}
+>()("@p3tools/desktop/app/DesktopPreReadyPlatform/DesktopPreReadyElectronOptions") {}
 const make = Effect.sync((): DesktopPreReadyElectronOptions["Service"] => {
   Electron.app.on("child-process-gone", keepAliveAfterLastGpuFallback);
   return {

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import { createThreadDialog } from "../components/chat/threadOverlayRetention";
 import { appAtomRegistry } from "../rpc/atomRegistry";

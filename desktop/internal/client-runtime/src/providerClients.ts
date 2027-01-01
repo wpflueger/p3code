@@ -1,15 +1,15 @@
-import { isProviderDriverKind, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { AntigravitySettings, ClaudeSettings, CodexSettings } from "@t3tools/contracts/settings";
-import { acpRegistryClient } from "@t3tools/provider-acp-registry/client";
-import { makeProviderClientRegistry } from "@t3tools/provider-core/client";
-import { modelShortName } from "@t3tools/provider-core/modelShortName";
-import { copilotClient } from "@t3tools/provider-copilot/client";
-import { cursorClient } from "@t3tools/provider-cursor/client";
-import { fxClient } from "@t3tools/provider-fx/client";
-import { kiroClient } from "@t3tools/provider-kiro/client";
-import { museClient } from "@t3tools/provider-muse/client";
-import { openCodeClient } from "@t3tools/provider-opencode/client";
-import { piClient } from "@t3tools/provider-pi/client";
+import { isProviderDriverKind, ProviderDriverKind } from "@p3tools/contracts/providerInstance";
+import { AntigravitySettings, ClaudeSettings, CodexSettings } from "@p3tools/contracts/settings";
+import { acpRegistryClient } from "@p3tools/provider-acp-registry/client";
+import { makeProviderClientRegistry } from "@p3tools/provider-core/client";
+import { modelShortName } from "@p3tools/provider-core/modelShortName";
+import { copilotClient } from "@p3tools/provider-copilot/client";
+import { cursorClient } from "@p3tools/provider-cursor/client";
+import { fxClient } from "@p3tools/provider-fx/client";
+import { kiroClient } from "@p3tools/provider-kiro/client";
+import { museClient } from "@p3tools/provider-muse/client";
+import { openCodeClient } from "@p3tools/provider-opencode/client";
+import { piClient } from "@p3tools/provider-pi/client";
 
 export const providerClients = makeProviderClientRegistry([
   {

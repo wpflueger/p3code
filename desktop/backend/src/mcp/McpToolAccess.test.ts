@@ -9,10 +9,10 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
+} from "@p3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@p3tools/contracts/orchestratorMcp";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { ProviderInteractionMode, RuntimeMode } from "@p3tools/contracts/providerPolicy";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -27,7 +27,7 @@ import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 
-import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@p3tools/provider-core/server/ProviderContinuationRequests";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -186,7 +186,7 @@ const seedUnknownOwnerSubagent = (
 
 const makeSeededThreadsLayer = () => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
-    prefix: "t3-mcp-tool-access-",
+    prefix: "p3-mcp-tool-access-",
     name: "mcp-tool-access",
     environmentDescriptor: descriptorOf(here, "Here"),
   });

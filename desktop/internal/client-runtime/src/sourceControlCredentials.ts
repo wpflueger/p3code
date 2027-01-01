@@ -1,5 +1,5 @@
-import type { SecretReference } from "@t3tools/contracts/secretReference";
-import type { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
+import type { SecretReference } from "@p3tools/contracts/secretReference";
+import type { ServerSettings, ServerSettingsPatch } from "@p3tools/contracts/settings";
 
 type Settings = Pick<ServerSettings, "sourceControlHosts">;
 type CredentialPatch = (latest: Settings) => ServerSettingsPatch;

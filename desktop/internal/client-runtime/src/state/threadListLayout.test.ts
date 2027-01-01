@@ -1,5 +1,5 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import { mSource, type M } from "gt-i18n";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

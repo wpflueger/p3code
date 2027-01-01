@@ -3,9 +3,9 @@ import {
   DesktopUpdateChannelSchema,
   type DesktopServerExposureMode,
   type DesktopUpdateChannel,
-} from "@t3tools/contracts/ipc";
-import { fromLenientJson } from "@t3tools/shared/schemaJson";
-import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
+} from "@p3tools/contracts/ipc";
+import { fromLenientJson } from "@p3tools/shared/schemaJson";
+import { resolveSymlinkTarget } from "@p3tools/shared/symlink";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -18,15 +18,8 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
-import { desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
-const CustomFrontend = Schema.Union([
-  Schema.Struct({ directory: Schema.NonEmptyString }),
-  Schema.Struct({ server: Schema.NonEmptyString, publicKey: Schema.NonEmptyString }),
-]);
-export type CustomFrontend = typeof CustomFrontend.Type;
+import { desktopUpdateChannelOf } from "@p3tools/shared/cliRelease";
 export interface DesktopSettings {
-  readonly customFrontend: CustomFrontend | null;
-  readonly localEnvironmentEnabled: boolean;
   readonly mainWindowBounds: DesktopWindowBounds | null;
   readonly mainWindowMaximized: boolean;
   readonly serverExposureMode: DesktopServerExposureMode;
@@ -56,8 +49,6 @@ export const DEFAULT_MAIN_WINDOW_SIZE = {
   height: 780,
 } as const;
 export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
-  customFrontend: null,
-  localEnvironmentEnabled: true,
   mainWindowBounds: null,
   mainWindowMaximized: false,
   serverExposureMode: "local-only",
@@ -75,8 +66,6 @@ const DesktopWindowBoundsDocument = Schema.Struct({
 const optionalReadableKey = <S extends Schema.Top>(schema: S) =>
   Schema.optionalKey(schema.pipe(Schema.catchDecoding(() => Effect.succeedNone)));
 const DesktopSettingsDocument = Schema.Struct({
-  customFrontend: optionalReadableKey(CustomFrontend),
-  localEnvironmentEnabled: optionalReadableKey(Schema.Boolean),
   mainWindowBounds: optionalReadableKey(Schema.NullOr(DesktopWindowBoundsDocument)),
   mainWindowMaximized: optionalReadableKey(Schema.Boolean),
   serverExposureMode: optionalReadableKey(DesktopServerExposureModeSchema),
@@ -121,12 +110,6 @@ export class DesktopAppSettings extends Context.Service<
     readonly load: Effect.Effect<DesktopSettings>;
     readonly get: Effect.Effect<DesktopSettings>;
     readonly getPreferences: Effect.Effect<DesktopSettings>;
-    readonly setCustomFrontend: (
-      frontend: CustomFrontend | null,
-    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
-    readonly setLocalEnvironmentEnabled: (
-      enabled: boolean,
-    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
     readonly setMainWindowBounds: (
       bounds: DesktopWindowBounds,
       isMaximized: boolean,
@@ -138,7 +121,7 @@ export class DesktopAppSettings extends Context.Service<
       channel: DesktopUpdateChannel,
     ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
   }
->()("@t3tools/desktop/settings/DesktopAppSettings") {}
+>()("@p3tools/desktop/settings/DesktopAppSettings") {}
 export function resolveDefaultDesktopSettings(appVersion: string): DesktopSettings {
   return {
     ...DEFAULT_DESKTOP_SETTINGS,
@@ -160,8 +143,6 @@ function normalizeDesktopSettingsDocument(
     parsed.updateChannelConfiguredByUser === true ||
     (isLegacySettings && Option.contains(parsedUpdateChannel, "nightly"));
   return {
-    customFrontend: null,
-    localEnvironmentEnabled: parsed.localEnvironmentEnabled !== false,
     mainWindowBounds,
     mainWindowMaximized: mainWindowBounds !== null && parsed.mainWindowMaximized === true,
     serverExposureMode: "local-only",
@@ -176,10 +157,6 @@ function toDesktopSettingsDocument(
   defaults: DesktopSettings,
 ): DesktopSettingsDocument {
   const document: Mutable<DesktopSettingsDocument> = {};
-  if (settings.customFrontend) document.customFrontend = settings.customFrontend;
-  if (settings.localEnvironmentEnabled !== defaults.localEnvironmentEnabled) {
-    document.localEnvironmentEnabled = settings.localEnvironmentEnabled;
-  }
   if (settings.mainWindowBounds !== null) {
     document.mainWindowBounds = settings.mainWindowBounds;
   }
@@ -414,15 +391,6 @@ export const make = Effect.gen(function* () {
       yield* Effect.annotateCurrentSpan({ channel });
       return yield* persist((settings) => setUpdateChannel(settings, channel));
     }),
-    setCustomFrontend: Effect.fn("desktop.settings.setCustomFrontend")((customFrontend) =>
-      persist((settings) => ({ ...settings, customFrontend })),
-    ),
-    setLocalEnvironmentEnabled: Effect.fn("desktop.settings.setLocalEnvironmentEnabled")(
-      function* (enabled) {
-        yield* Effect.annotateCurrentSpan({ enabled });
-        return yield* persist((settings) => setLocalEnvironmentEnabled(settings, enabled));
-      },
-    ),
   });
 });
 export const layer = Layer.effect(DesktopAppSettings, make);
@@ -462,20 +430,6 @@ export const layerTest = (initialSettings: DesktopSettings = DEFAULT_DESKTOP_SET
         setUpdateChannel: Effect.fn("DesktopAppSettings.setUpdateChannel")(function (channel) {
           return update((settings) => setUpdateChannel(settings, channel));
         }),
-        setCustomFrontend: Effect.fn("DesktopAppSettings.setCustomFrontend")((customFrontend) =>
-          update((settings) => ({ ...settings, customFrontend })),
-        ),
-        setLocalEnvironmentEnabled: Effect.fn("DesktopAppSettings.setLocalEnvironmentEnabled")(
-          function (enabled) {
-            return update((settings) => setLocalEnvironmentEnabled(settings, enabled));
-          },
-        ),
       });
     }),
   );
-
-function setLocalEnvironmentEnabled(settings: DesktopSettings, enabled: boolean): DesktopSettings {
-  return settings.localEnvironmentEnabled === enabled
-    ? settings
-    : { ...settings, localEnvironmentEnabled: enabled };
-}

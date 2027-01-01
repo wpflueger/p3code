@@ -3,7 +3,7 @@
 Use a fresh macOS or native Windows runner with a clean OS account, full Git history,
 no existing app or provider profiles, no signing identities and no repository secrets.
 Use this build only in a development environment. Network behavior still needs
-qualification on both operating systems. Avoid running the T3 development, release or installer
+qualification on both operating systems. Avoid running inherited release or installer
 commands on a workstation. Never point test software at a live profile.
 
 ## Reproduce the unsigned bundles

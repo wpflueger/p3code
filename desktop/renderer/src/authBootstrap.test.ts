@@ -2,9 +2,9 @@ import type {
   AuthBrowserSessionResult,
   AuthCreatePairingCredentialInput,
   AuthSessionState,
-} from "@t3tools/contracts/auth";
-import { EnvironmentAuthInvalidError } from "@t3tools/contracts/environmentHttp";
-import type { DesktopBridge } from "@t3tools/contracts/ipc";
+} from "@p3tools/contracts/auth";
+import { EnvironmentAuthInvalidError } from "@p3tools/contracts/environmentHttp";
+import type { DesktopBridge } from "@p3tools/contracts/ipc";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -25,7 +25,7 @@ const DESKTOP_AUTH = {
   policy: "desktop-managed-local",
   bootstrapMethods: ["desktop-bootstrap"],
   sessionMethods: ["bearer-access-token"],
-  sessionCookieName: "t3_session",
+  sessionCookieName: "p3_session",
 } as const;
 
 const SESSION_EXPIRES_AT = DateTime.makeUnsafe("2026-04-05T00:00:00.000Z");
@@ -56,7 +56,7 @@ function installTestBrowser(url: string) {
   };
 
   vi.stubGlobal("window", testWindow);
-  vi.stubGlobal("document", { title: "T3 Code" });
+  vi.stubGlobal("document", { title: "P3 Code" });
 
   return testWindow;
 }

@@ -2,15 +2,15 @@ import type {
   AuthEnvironmentScope,
   AuthSessionState,
   EnvironmentAuthorizationError,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+} from "@p3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@p3tools/contracts/environment";
 import {
   ProjectReadFileError,
   ProjectReadFileResult,
   type ProjectReadFileResult as ProjectReadFileResultType,
-} from "@t3tools/contracts/project";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@p3tools/contracts/project";
+import { WS_METHODS } from "@p3tools/contracts/rpc";
 import { expect } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

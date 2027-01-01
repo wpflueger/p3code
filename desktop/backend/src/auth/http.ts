@@ -3,12 +3,11 @@ import {
   AuthAccessTokenType,
   AuthGrantScope,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts/auth";
-import type { DpopFailureReason } from "@t3tools/contracts/baseSchemas";
-import { EnvironmentScopeRequiredError } from "@t3tools/contracts/environmentConnectHttp";
+} from "@p3tools/contracts/auth";
+import type { DpopFailureReason } from "@p3tools/contracts/baseSchemas";
+import { EnvironmentScopeRequiredError } from "@p3tools/contracts/environmentConnectHttp";
 import {
   EnvironmentAuthInvalidError,
-  EnvironmentConnectApprovalPendingError,
   EnvironmentHttpApi,
   EnvironmentInternalError,
   EnvironmentRequestInvalidError,
@@ -20,9 +19,9 @@ import {
   type EnvironmentInternalErrorReason,
   type EnvironmentRequestInvalidReason,
   type EnvironmentResourceNotFoundReason,
-} from "@t3tools/contracts/environmentHttp";
-import { parseOAuthScope } from "@t3tools/shared/oauthScope";
-import { causeErrorTag } from "@t3tools/shared/observability";
+} from "@p3tools/contracts/environmentHttp";
+import { parseOAuthScope } from "@p3tools/shared/oauthScope";
+import { causeErrorTag } from "@p3tools/shared/observability";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -372,19 +371,6 @@ export const layer = HttpApiBuilder.group(
               EnvironmentAuth.serverAuthCredentialFailureReason(error),
             ),
           ),
-          Effect.catchTags({
-            ServerAuthConnectApprovalPendingError: () =>
-              currentEnvironmentTraceId.pipe(
-                Effect.flatMap((traceId) =>
-                  Effect.fail(
-                    new EnvironmentConnectApprovalPendingError({
-                      code: "connect_approval_pending",
-                      traceId,
-                    }),
-                  ),
-                ),
-              ),
-          }),
           Effect.catchIf(EnvironmentAuth.isServerAuthInvalidRequestError, (error) =>
             failEnvironmentInvalidRequest(EnvironmentAuth.serverAuthInvalidRequestReason(error)),
           ),

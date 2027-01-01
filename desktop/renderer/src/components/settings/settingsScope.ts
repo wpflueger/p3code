@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import { mSource, msg } from "gt-react";
 
 import type {

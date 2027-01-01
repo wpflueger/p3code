@@ -1,42 +1,30 @@
-# Architecture
+# P3 desktop architecture
 
-T3 Code keeps execution in the environment that owns the workspace. Web, desktop, and mobile
-clients control it over authenticated RPC. A remote client must never substitute its own filesystem,
-provider credentials, or machine state for the environment's. The desktop app bundles a server,
-but its renderer follows the same boundary.
+Electron starts a private backend on loopback and supplies the renderer with
+matching endpoints. The renderer has no standalone server configuration.
 
 ## Ownership boundaries
 
-- **Server (`apps/server`).** Owns provider processes, terminals, Git, checkpoints, durable state,
-  and project files.
-- **Client runtime (`packages/client-runtime`).** Owns shared connection management and domain
-  state across web, desktop, and mobile so reconnect and multi-environment behavior do not diverge.
-  Clients supply platform services and UI. See [connection runtime](./09_connection-runtime.md) and
-  [remote environments](./05_remote.md).
-- **Contracts (`packages/contracts`).** The typed wire boundary between independently versioned
-  clients and servers. Subscriptions send only the state a client needs. Authentication of a socket
-  does not authorize every method on it; see [environment auth](./04_environment-auth.md).
-- **Providers (`packages/provider-*`).** Provider-specific protocols and quirks stay behind an
-  adapter. Orchestration and clients read capabilities, never provider names. See
-  [providers](./03_providers.md).
-
-## Settings ownership
-
-Client preferences live in the current client; environment defaults and project overrides live on
-their owning server. An unavailable settings target must never fall back to another environment.
-**All environments** is an explicit bulk edit of currently connected servers, not a durable global
-default or sync promise.
+- `desktop/main` owns windows, preload, process lifecycle and OS integration.
+- `desktop/backend` owns provider processes, terminals, Git, checkpoints,
+  durable state and project files.
+- `desktop/renderer` consumes the [connection runtime](09_connection-runtime.md)
+  from `desktop/internal/client-runtime`. Keep retries out of React views.
+- `desktop/internal/contracts` defines the wire protocol. A socket connection
+  does not authorize every method. See [authentication](04_environment-auth.md).
+- Provider adapters isolate provider protocols. Orchestration uses their
+  capabilities. See [providers](03_providers.md).
 
 ## Durable intent and side effects
 
 Orchestration state is decided as events, and persisted projections are the source of truth once
-applied. The [orchestrator](../../apps/server/src/orchestration-v2/Orchestrator.ts) serializes
+applied. The orchestrator serializes
 commands and decides events from current state.
-[EventSink](../../apps/server/src/orchestration-v2/EventSink.ts) commits events, persisted
+EventSink commits events, persisted
 projections, command receipts, and outbox effects in one database transaction, then notifies
 subscribers.
 
-The [effect worker](../../apps/server/src/orchestration-v2/EffectWorker.ts) runs side effects after
+The effect worker runs side effects after
 commit and feeds results back as commands. A command acknowledgement therefore means intent
 committed, not that provider, checkpoint, or follow-up work finished. Never put external I/O in the
 database transaction. Keep it out of command decisions too, except for short local file system reads
@@ -52,7 +40,7 @@ history at startup, not just live RPC traffic.
 
 Projected steps (tool calls, their output, reasoning) are not permanent either. Where the Labs
 setting `deleteOldToolCalls` is on,
-[step retention](../../apps/server/src/orchestration-v2/StepRetention.ts) deletes them in the
+step retention deletes them in the
 background, without an event: the text a person or a later provider needs is in the messages. A
 feature must not depend on an old step or its output, and a reader must not treat a missing one as
 an error. Output that has to last belongs in a message, an attachment, or a row flagged

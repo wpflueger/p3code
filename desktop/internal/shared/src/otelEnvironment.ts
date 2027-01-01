@@ -6,8 +6,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
-import type { OtlpEndpointSource, ServerTelemetryStatus } from "@t3tools/contracts/server";
-import { DEFAULT_TELEMETRY_TIER, type TelemetryTier } from "@t3tools/contracts/settings";
+import type { OtlpEndpointSource, ServerTelemetryStatus } from "@p3tools/contracts/server";
+import { DEFAULT_TELEMETRY_TIER, type TelemetryTier } from "@p3tools/contracts/settings";
 
 import { OtlpHeadersFromString, OtlpProtocol, type SignalExport } from "./observability.ts";
 
@@ -78,8 +78,8 @@ const flag = (
   );
 
 // `Config.Boolean`'s literals, which effect does not export on their own.
-const T3CODE_TRUE = ["true", "yes", "on", "1", "y"];
-const T3CODE_FALSE = ["false", "no", "off", "0", "n"];
+const P3CODE_TRUE = ["true", "yes", "on", "1", "y"];
+const P3CODE_FALSE = ["false", "no", "off", "0", "n"];
 
 const RESOURCE_ATTRIBUTES = "OTEL_RESOURCE_ATTRIBUTES";
 
@@ -178,7 +178,7 @@ const exporter = (name: string): Config.Config<Setting<Exporter>> =>
         ? { value }
         : {
             value,
-            warning: `${name} names ${ignored.join(", ")}, which T3 Code does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
+            warning: `${name} names ${ignored.join(", ")}, which P3 Code does not export to, so ${ignored.length === 1 ? "it was" : "they were"} ignored`,
           };
     }),
   );
@@ -254,11 +254,11 @@ const endpointSignal = (name: OtlpSignalName, own: Settings, generic: Settings):
 };
 
 const sdkFlags = {
-  t3: flag(
-    "T3CODE_OTEL_SDK_DISABLED",
-    T3CODE_TRUE,
-    T3CODE_FALSE,
-    (value) => `T3CODE_OTEL_SDK_DISABLED=${value} is not a yes or a no and was ignored`,
+  p3: flag(
+    "P3CODE_OTEL_SDK_DISABLED",
+    P3CODE_TRUE,
+    P3CODE_FALSE,
+    (value) => `P3CODE_OTEL_SDK_DISABLED=${value} is not a yes or a no and was ignored`,
   ),
   // OTEL booleans are true only for case-insensitive true; warn on unrecognized values.
   spec: flag(
@@ -266,7 +266,7 @@ const sdkFlags = {
     ["true"],
     ["false"],
     (value) =>
-      `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or T3CODE_OTEL_SDK_DISABLED to say it any other way`,
+      `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or P3CODE_OTEL_SDK_DISABLED to say it any other way`,
   ),
 };
 
@@ -283,8 +283,8 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
     logs: exporter("OTEL_LOGS_EXPORTER"),
   }),
 }).pipe(
-  Effect.map(({ t3, spec, resource, generic, exporters, ...own }) => {
-    const disabled = t3.value ?? spec.value ?? false;
+  Effect.map(({ p3, spec, resource, generic, exporters, ...own }) => {
+    const disabled = p3.value ?? spec.value ?? false;
     const signals = disabled
       ? undefined
       : {
@@ -296,16 +296,16 @@ export const load: Effect.Effect<OtelEnvironment> = Config.all({
       signals === undefined ? [] : Object.values(signals).flatMap((resolved) => resolved.used),
     );
     const warnings = [
-      t3.warning,
+      p3.warning,
       spec.warning,
       resource.warning,
       ...Array.from(used, (setting) => setting.warning),
     ].filter((warning) => warning !== undefined);
     if (disabled) {
       warnings.push(
-        t3.value
-          ? "T3CODE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it"
-          : "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set T3CODE_OTEL_SDK_DISABLED=false to export anyway",
+        p3.value
+          ? "P3CODE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it"
+          : "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set P3CODE_OTEL_SDK_DISABLED=false to export anyway",
       );
     }
     return {
@@ -366,12 +366,12 @@ export function resolveTelemetryStatus(input: {
   if (input.deniedByPolicy !== undefined) {
     return locked(input.deniedByPolicy.trim(), "managed_policy");
   }
-  if (T3CODE_TRUE.includes(read("DO_NOT_TRACK"))) return locked("DO_NOT_TRACK");
-  const enabled = read("T3CODE_TELEMETRY_ENABLED");
-  if (T3CODE_FALSE.includes(enabled)) return locked("T3CODE_TELEMETRY_ENABLED");
-  const tier = read("T3CODE_TELEMETRY_TIER");
-  if (tier !== "") return locked("T3CODE_TELEMETRY_TIER");
-  if (T3CODE_TRUE.includes(enabled)) return locked("T3CODE_TELEMETRY_ENABLED");
+  if (P3CODE_TRUE.includes(read("DO_NOT_TRACK"))) return locked("DO_NOT_TRACK");
+  const enabled = read("P3CODE_TELEMETRY_ENABLED");
+  if (P3CODE_FALSE.includes(enabled)) return locked("P3CODE_TELEMETRY_ENABLED");
+  const tier = read("P3CODE_TELEMETRY_TIER");
+  if (tier !== "") return locked("P3CODE_TELEMETRY_TIER");
+  if (P3CODE_TRUE.includes(enabled)) return locked("P3CODE_TELEMETRY_ENABLED");
   if (isCiEnvironment(input.env)) return locked("CI");
   return { effectiveTier: "off", configuredTier };
 }
@@ -383,9 +383,9 @@ export const isRelayTracingEnabled = (
 ) =>
   Config.all(sdkFlags).pipe(
     Effect.map(
-      ({ t3, spec }) =>
+      ({ p3, spec }) =>
         resolveTelemetryStatus({ env, ...telemetry }).effectiveTier !== "off" &&
-        !(t3.value ?? spec.value ?? false),
+        !(p3.value ?? spec.value ?? false),
     ),
     Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
     Effect.orDie,
@@ -405,25 +405,25 @@ export interface SignalEndpoint {
 export const resolveSignalEndpoint = (
   otel: OtelEnvironment,
   signal: SignalName,
-  t3: { readonly url: string | undefined; readonly export: SignalExport },
+  p3: { readonly url: string | undefined; readonly export: SignalExport },
   fallback: { readonly bootstrapUrl: string | undefined; readonly settingsUrl: string | undefined },
 ): SignalEndpoint | undefined => {
   if (otel.disabled) {
     return undefined;
   }
-  const t3Url = blankAsUnset(t3.url);
-  if (t3Url !== undefined) {
+  const p3Url = blankAsUnset(p3.url);
+  if (p3Url !== undefined) {
     return {
-      url: t3Url,
-      export: t3.export,
+      url: p3Url,
+      export: p3.export,
       source: "environment",
-      variable: `T3CODE_OTLP_${signal.toUpperCase()}_URL`,
+      variable: `P3CODE_OTLP_${signal.toUpperCase()}_URL`,
     };
   }
   return OtelSignal.$match(otel[signal], {
     Export: ({ url, variable, protocol, headers }): SignalEndpoint => ({
       url,
-      export: { protocol, headers, exportIntervalMs: t3.export.exportIntervalMs },
+      export: { protocol, headers, exportIntervalMs: p3.export.exportIntervalMs },
       source: "environment",
       variable,
     }),
@@ -434,9 +434,9 @@ export const resolveSignalEndpoint = (
       // the desktop's own.
       const url = blankAsUnset(fallback.bootstrapUrl) ?? settingsUrl;
       if (url === undefined) return undefined;
-      if (url !== settingsUrl) return { url, export: t3.export, source: "bootstrap" };
-      // A saved endpoint is not the operator's, so it does not get their T3CODE_OTLP_HEADERS.
-      return { url, export: { ...t3.export, headers: undefined }, source: "settings" };
+      if (url !== settingsUrl) return { url, export: p3.export, source: "bootstrap" };
+      // A saved endpoint is not the operator's, so it does not get their P3CODE_OTLP_HEADERS.
+      return { url, export: { ...p3.export, headers: undefined }, source: "settings" };
     },
   });
 };

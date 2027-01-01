@@ -1,4 +1,4 @@
-import { graphemePrefix } from "@t3tools/shared/graphemes";
+import { graphemePrefix } from "@p3tools/shared/graphemes";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -11,7 +11,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
+import * as FeatureFlags from "@p3tools/shared/FeatureFlags";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -28,10 +28,10 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { PreviewAutomationError } from "@t3tools/contracts/previewAutomation";
-import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { ThreadId, type ProjectId } from "@p3tools/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@p3tools/contracts/orchestratorMcp";
+import { PreviewAutomationError } from "@p3tools/contracts/previewAutomation";
+import { ProviderInteractionMode, RuntimeMode } from "@p3tools/contracts/providerPolicy";
 import packageJson from "../../package.json" with { type: "json" };
 import * as PendingUploadOwners from "../assets/PendingUploadOwners.ts";
 import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
@@ -48,21 +48,20 @@ import * as McpClientInput from "./McpClientInput.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
 import * as McpToolExposure from "./McpToolExposure.ts";
-import * as ToolFailures from "./ToolFailures.ts";
-import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
+import { HTML_RENDER_TOOL_NAME } from "@p3tools/shared/htmlRender";
 import {
-  compactT3McpToolOutput,
+  compactP3McpToolOutput,
   MAX_TOOL_OUTPUT_IMAGE_BASE64_LENGTH,
   MAX_TOOL_OUTPUT_IMAGES,
-} from "@t3tools/shared/toolOutput";
-import { resolveT3McpToolId, type T3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+} from "@p3tools/shared/toolOutput";
+import { resolveP3McpToolId, type P3McpToolId } from "@p3tools/shared/p3McpToolPresentation";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
 import {
-  CODEX_DIRECT_ONLY_T3_TOOL_SET,
+  CODEX_DIRECT_ONLY_P3_TOOL_SET,
   MCP_DIRECT_TOOLS_HEADER,
   MCP_TOOL_EXPOSURE_HEADER,
   parseMcpToolExposureMode,
-} from "@t3tools/provider-core/server/mcpSession";
+} from "@p3tools/provider-core/server/mcpSession";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
 import * as PreviewControlsHandlers from "./toolkits/previewControls/handlers.ts";
@@ -105,8 +104,7 @@ import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
 import { MCP_HTTP_PATH } from "../httpCors.ts";
-import { requestUrl } from "../requestUrl.ts";
-import { routineSpan } from "@t3tools/shared/observability";
+import { routineSpan } from "@p3tools/shared/observability";
 const unauthorized = (presentedToken: boolean) => {
   const challenge = presentedToken ? 'Bearer error="invalid_token"' : "Bearer";
   return HttpServerResponse.jsonUnsafe(
@@ -188,7 +186,7 @@ const parseModeLimit = (value: string) => {
 const invalidModeLimit = HttpServerResponse.jsonUnsafe(
   {
     error: "invalid_mode_limit",
-    message: "T3-Mode-Limit must be <runtimeMode>/<interactionMode>, e.g. auto/default.",
+    message: "P3-Mode-Limit must be <runtimeMode>/<interactionMode>, e.g. auto/default.",
   },
   { status: 400, headers: { "cache-control": "no-store" } },
 );
@@ -213,12 +211,10 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
   const runtimeModeCeiling = serverSettings.managedPolicy?.limits?.maxRuntimeMode;
   const settingsFlags = serverSettings.getSettings.pipe(
     Effect.map((settings) => ({
-      agentFeedback: settings.agentFeedback.mode,
       workflows: settings.workflowsEnabled,
       threadGroups: settings.threadGroupsEnabled,
     })),
     Effect.orElseSucceed(() => ({
-      agentFeedback: "off" as const,
       workflows: false,
       threadGroups: false,
     })),
@@ -322,8 +318,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const asked = withModeLimit(invocation, request);
     if (asked === undefined) return invalidModeLimit;
     const limited = McpInvocationContext.withRuntimeModeCeiling(asked, runtimeModeCeiling);
-    const { agentFeedback, workflows, threadGroups } = yield* settingsFlags;
-    const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
+    const { workflows, threadGroups } = yield* settingsFlags;
     const forge =
       limited.thread === undefined ? undefined : yield* lookupForge(limited.thread.threadId);
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
@@ -333,11 +328,8 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
         limited.client?.linked === true
           ? request.headers[McpInvocationContext.QUESTION_CURSOR_HEADER]
           : undefined,
-      linkedEnvironments: false,
-      agentFeedback,
       workflows,
       threadGroups,
-      origin,
       ...(forge === undefined ? {} : { forge }),
       ...(toolExposure === undefined ? {} : { toolExposure }),
     };
@@ -992,13 +984,13 @@ const withToolResultCapture = Effect.fn("McpHttpServer.withToolResultCapture")(f
                 }
                 const screenshot =
                   exit._tag === "Success" &&
-                  SCREENSHOT_TOOLS.has(resolveT3McpToolId(toolName) ?? toolName) &&
+                  SCREENSHOT_TOOLS.has(resolveP3McpToolId(toolName) ?? toolName) &&
                   (yield* mcpSessions.value.areToolResultImagesRecovered(thread.providerInstanceId))
                     ? screenshotToolOutput(exit.value)
                     : undefined;
                 const output =
                   exit._tag === "Success"
-                    ? (screenshot ?? compactT3McpToolOutput(toolName, exit.value))
+                    ? (screenshot ?? compactP3McpToolOutput(toolName, exit.value))
                     : { isError: true };
                 if (output === undefined) return;
                 yield* mcpSessions.value.recordToolResult(
@@ -1142,11 +1134,11 @@ export const toolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, 
     Layer.provide(McpServer.McpServer.layer),
     Layer.provide(McpToolAccess.HandlersLayer.layer(handlers)),
   );
-/** A served tool without work-log copy in `T3_MCP_TOOLS` fails to compile here. */
-type RequirePresentation<Tools> = [Exclude<keyof Tools & string, T3McpToolId>] extends [never]
+/** A served tool without work-log copy in `P3_MCP_TOOLS` fails to compile here. */
+type RequirePresentation<Tools> = [Exclude<keyof Tools & string, P3McpToolId>] extends [never]
   ? unknown
-  : { readonly missingT3McpToolPresentation: Exclude<keyof Tools & string, T3McpToolId> };
-/** Registers one of T3's own toolkits. */
+  : { readonly missingP3McpToolPresentation: Exclude<keyof Tools & string, P3McpToolId> };
+/** Registers one of P3's own toolkits. */
 const servedToolkitRegistration = <Tools extends Record<string, Tool.Any>, EX, RX>(
   toolkit: Toolkit.Toolkit<Tools>,
   handlers: McpToolAccess.HandlersLayer<Tools, EX, RX> & RequirePresentation<Tools>,
@@ -1245,7 +1237,7 @@ export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE,
     allowSessionTermination: true,
     registrations,
   }).pipe(Layer.provide(layerMcpAuthMiddleware));
-/** Every tool the T3 MCP server advertises. AgentContextBudget.test.ts measures this set. */
+/** Every tool the P3 MCP server advertises. AgentContextBudget.test.ts measures this set. */
 export const layerTools = Layer.mergeAll(
   layerPreviewToolkit,
   layerOrchestratorToolkit,
@@ -1266,7 +1258,7 @@ export const layerTools = Layer.mergeAll(
 const enabledWhenFallbackClient = {
   protocolVersion: "2025-06-18",
   capabilities: {},
-  clientInfo: { name: "t3-code", version: packageJson.version },
+  clientInfo: { name: "p3-code", version: packageJson.version },
 } as const;
 const isToolRegistrationEnabled = (
   annotations: Context.Context<never>,
@@ -1315,7 +1307,7 @@ const withoutUndeclaredToolSummary = (
   return rest;
 };
 /**
- * Runs a deferred T3 MCP tool by name for ACP harnesses that freeze their tool list
+ * Runs a deferred P3 MCP tool by name for ACP harnesses that freeze their tool list
  * per turn. Registered directly on `McpServer` so image results pass through intact.
  */
 const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* () {
@@ -1328,11 +1320,11 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
     tool: new McpSchema.Tool({
       name: McpToolExposure.TOOL_CALL,
       description:
-        "Invoke any T3 Code MCP tool by exact name (find schemas with tool_search first).",
+        "Invoke any P3 Code MCP tool by exact name (find schemas with tool_search first).",
       inputSchema: {
         type: "object",
         properties: {
-          name: { type: "string", description: "Exact T3 MCP tool name." },
+          name: { type: "string", description: "Exact P3 MCP tool name." },
           arguments: { type: "object", description: "Arguments object for that tool." },
         },
         required: ["name"],
@@ -1352,7 +1344,7 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
         if (invocation?.thread === undefined) {
           return Effect.fail(
             new McpSchema.InvalidParams({
-              message: "tool_call requires an active T3 thread session.",
+              message: "tool_call requires an active P3 thread session.",
             }),
           );
         }
@@ -1471,7 +1463,7 @@ const layerDeferredListing = McpServer.visibility(
       if (
         providerSessionId !== undefined &&
         headers[MCP_DIRECT_TOOLS_HEADER]?.trim() === "1" &&
-        !CODEX_DIRECT_ONLY_T3_TOOL_SET.has(target)
+        !CODEX_DIRECT_ONLY_P3_TOOL_SET.has(target)
       ) {
         return false;
       }
@@ -1490,6 +1482,4 @@ export const layerToolSearch = Layer.mergeAll(
   Layer.effectDiscard(registerToolCall()),
   layerDeferredListing,
 ).pipe(Layer.provide(layerToolExposure));
-export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch).pipe(Layer.provide(ToolFailures.layer)),
-);
+export const layer = layerMcpTransport(Layer.mergeAll(layerTools, layerToolSearch));

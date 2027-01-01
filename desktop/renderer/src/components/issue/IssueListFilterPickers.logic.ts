@@ -1,4 +1,4 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@p3tools/shared/path";
 
 export interface IssueLabelChoice {
   readonly name: string;

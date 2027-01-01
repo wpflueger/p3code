@@ -1,5 +1,5 @@
-import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
-import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+import { TrimmedNonEmptyString } from "@p3tools/contracts/baseSchemas";
+import { compareSemverVersions, parseSemver } from "@p3tools/shared/semver";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

@@ -1,16 +1,15 @@
-import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts/keybindings";
-import { languageSearchTerms } from "@t3tools/client-runtime/locales";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@p3tools/contracts/keybindings";
+import { languageSearchTerms } from "@p3tools/client-runtime/locales";
+import type { EnvironmentConnectionPhase } from "@p3tools/client-runtime/connection";
 import {
   sourceControlClients,
   type SourceControlDefinition,
   sourceControlProviderName,
-} from "@t3tools/client-runtime/source-control-clients";
-import { DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
+} from "@p3tools/client-runtime/source-control-clients";
+import { DEFAULT_KEYBINDINGS } from "@p3tools/shared/keybindings";
 import * as Schema from "effect/Schema";
 import { mSource, msg, useMessages, type Msg } from "gt-react";
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
@@ -62,13 +61,11 @@ export interface SettingsSearchItem {
   readonly macOnly?: boolean;
   readonly nonMacOnly?: boolean;
   readonly windowsOnly?: boolean;
-  readonly releaseChannelOnly?: boolean;
   readonly secretProvidersOnly?: boolean;
   readonly cloudOnly?: boolean;
   readonly environmentOnly?: boolean;
   readonly providerSettingsOnly?: boolean;
   readonly localBackendManagementOnly?: boolean;
-  readonly localEnvironmentOnly?: boolean;
   readonly primaryEnvironmentOnly?: boolean;
   readonly wslAvailableOnly?: boolean;
   readonly managedTunnelOnly?: boolean;
@@ -82,7 +79,6 @@ export interface SettingsSearchItem {
 }
 
 export interface SettingsSearchAvailability {
-  readonly localEnvironmentDisabled?: boolean;
   readonly hasCloudPublicConfig: boolean;
   readonly hasEnvironment: boolean;
   readonly hasProviderSettingsEnvironment: boolean;
@@ -643,13 +639,6 @@ const SETTINGS_ROWS = [
     ],
   },
   {
-    id: "guest-links",
-    title: msg("Guest links"),
-    to: "/settings/labs",
-    scope: "environment-defaults",
-    searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
-  },
-  {
     id: "workflows-beta",
     title: msg("Workflows"),
     to: "/settings/labs",
@@ -928,7 +917,7 @@ const SETTINGS_ROWS = [
     scope: "project-defaults",
     searchTerms: [
       msg({ context: "settings section about creating worktrees" })`Creation`,
-      msg("git submodule init recursive top-level none worktree t3.json"),
+      msg("git submodule init recursive top-level none worktree p3.json"),
     ],
   },
   {
@@ -1245,7 +1234,7 @@ const SETTINGS_ROWS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in T3 Code"),
+    title: msg("Open pull requests in P3 Code"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1387,7 +1376,7 @@ const SETTINGS_ROWS = [
     title: msg("Actions"),
     to: "/settings/projects",
     scope: "project-defaults",
-    searchTerms: [msg("commands scripts setup run dev server checkout worktree t3.json import")],
+    searchTerms: [msg("commands scripts setup run dev server checkout worktree p3.json import")],
   },
   {
     id: "project-repositories",
@@ -1581,7 +1570,6 @@ const SETTINGS_SUBSECTIONS = {
       "broadcast-mode",
       "thread-popout-windows",
       "fold-background-updates",
-      "guest-links",
       "workflows-beta",
       "workflow-skipped-runs",
       "background-compaction-beta",
@@ -1764,7 +1752,6 @@ export function filterAvailableSettingsSearchItems(
       (!item.environmentOnly || availability.hasEnvironment) &&
       (!item.providerSettingsOnly || availability.hasProviderSettingsEnvironment) &&
       (!item.localBackendManagementOnly || availability.canManageLocalBackend) &&
-      (!item.localEnvironmentOnly || !availability.localEnvironmentDisabled) &&
       (!item.primaryEnvironmentOnly || availability.hasPrimaryEnvironment === true) &&
       (!item.wslAvailableOnly || availability.isWslSettingsRowVisible) &&
       (!item.requiresThreadAutoSettlement || availability.hasThreadAutoSettlement) &&
@@ -1787,7 +1774,6 @@ export function settingsForThisPlatform(
   return items.filter(
     (item) =>
       (isElectron || item.desktopOnly !== true) &&
-      (!item.releaseChannelOnly || isElectron || HOSTED_APP_CHANNEL !== null) &&
       (!item.macOnly || isMacPlatform(platform)) &&
       (!item.nonMacOnly || !isMacPlatform(platform)) &&
       (!item.windowsOnly || isWindowsPlatform(platform)),

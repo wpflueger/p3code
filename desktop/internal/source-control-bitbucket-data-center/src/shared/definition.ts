@@ -1,7 +1,7 @@
-import { TrimmedString } from "@t3tools/contracts/baseSchemas";
-import { makeProviderSettingsSchema } from "@t3tools/contracts/settings";
-import { SettingsSecretValue } from "@t3tools/contracts/settingsSecretValue";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import { TrimmedString } from "@p3tools/contracts/baseSchemas";
+import { makeProviderSettingsSchema } from "@p3tools/contracts/settings";
+import { SettingsSecretValue } from "@p3tools/contracts/settingsSecretValue";
+import { SourceControlProviderKind } from "@p3tools/contracts/sourceControl";
 import {
   buildCommitUrl,
   changeRequestUrlBelow,
@@ -13,8 +13,8 @@ import {
   isChangeRequestAuthorityOfProject,
   type ParsedChangeRequestUrl,
   projectChangeRequestHost,
-} from "@t3tools/source-control-core/shared/definition";
-import { parseUrl } from "@t3tools/shared/url";
+} from "@p3tools/source-control-core/shared/definition";
+import { parseUrl } from "@p3tools/shared/url";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

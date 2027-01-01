@@ -1,5 +1,5 @@
-import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { AgentSessionProjectCandidate } from "@p3tools/contracts/agentSessions";
+import { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -48,18 +48,18 @@ describe("partitionOnboardingProjects", () => {
 
 describe("groupOnboardingProjects", () => {
   it("groups clones by origin, keeps local repos separate, and folds non-git folders away", () => {
-    const main = candidate("/code/t3code", {
-      git: github("pingdotgg/t3code"),
+    const main = candidate("/code/p3code", {
+      git: github("wpflueger/p3code"),
       threadCount: 79,
       lastActiveAt: "2026-08-21T12:00:00.000Z",
     });
-    const clone = candidate("/code/clones/t3code-2", {
-      git: github("pingdotgg/t3code"),
+    const clone = candidate("/code/clones/p3code-2", {
+      git: github("wpflueger/p3code"),
       threadCount: 13,
       lastActiveAt: "2026-08-10T12:00:00.000Z",
     });
     const older = candidate("/code/fleet", {
-      git: github("t3dotgg/fleet"),
+      git: github("p3dotgg/fleet"),
       threadCount: 295,
       lastActiveAt: "2026-08-22T00:00:00.000Z",
     });
@@ -78,14 +78,14 @@ describe("groupOnboardingProjects", () => {
       })),
     ).toEqual([
       {
-        label: "t3dotgg/fleet",
+        label: "p3dotgg/fleet",
         paths: ["/code/fleet"],
         threadCount: 295,
         lastActiveAt: "2026-08-22T00:00:00.000Z",
       },
       {
-        label: "pingdotgg/t3code",
-        paths: ["/code/t3code", "/code/clones/t3code-2"],
+        label: "wpflueger/p3code",
+        paths: ["/code/p3code", "/code/clones/p3code-2"],
         threadCount: 92,
         lastActiveAt: "2026-08-21T12:00:00.000Z",
       },

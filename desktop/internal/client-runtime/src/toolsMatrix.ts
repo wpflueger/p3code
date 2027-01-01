@@ -6,12 +6,12 @@ import {
   type McpServerTransport,
   mcpServerTransportSummary,
   suggestMcpServerName,
-} from "@t3tools/contracts/agentTools";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { type ManagedPolicySummary, isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
-import type { McpGatewayServer, McpGatewayServers } from "@t3tools/contracts/provider";
-import type { ServerSettings } from "@t3tools/contracts/settings";
-import { isAgentMcpServerOff, isT3McpServer } from "@t3tools/shared/agentTools";
+} from "@p3tools/contracts/agentTools";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import { type ManagedPolicySummary, isManagedSettingPath } from "@p3tools/contracts/managedPolicy";
+import type { McpGatewayServer, McpGatewayServers } from "@p3tools/contracts/provider";
+import type { ServerSettings } from "@p3tools/contracts/settings";
+import { isAgentMcpServerOff, isP3McpServer } from "@p3tools/shared/agentTools";
 import * as Schema from "effect/Schema";
 import { msg, type Msg } from "gt-i18n";
 import { type EnvironmentFormChoice, environmentFormTargets } from "./environmentForm.ts";
@@ -37,7 +37,7 @@ import type { AtomCommandResult } from "./state/runtime.ts";
 import { writeAgentMcpServerOff } from "./state/server.ts";
 import {
   configOf,
-  isAgentMcpServerInT3,
+  isAgentMcpServerInP3,
   type McpServerCommands,
   type McpServerFailure,
   mcpServerNote,
@@ -89,7 +89,7 @@ export interface ToolsProjectGroup {
 export interface ToolCell {
   readonly environment: ToolsEnvironment;
   readonly state: MatrixState;
-  /** T3's own config for it. Absent where only agents have it, or nobody. */
+  /** P3's own config for it. Absent where only agents have it, or nobody. */
   readonly config: McpServerConfig | undefined;
   readonly gateway: McpGatewayServer | undefined;
   readonly project: { readonly id: ProjectId; readonly workspaceRoot: string } | undefined;
@@ -119,7 +119,7 @@ export interface ToolRow extends MatrixRow {
 }
 
 const isServerName = Schema.is(McpServerName);
-/** Agents name servers more freely than T3, which adds "Linear Docs" as "linear-docs". */
+/** Agents name servers more freely than P3, which adds "Linear Docs" as "linear-docs". */
 const sharedName = (name: string) =>
   isServerName(name) ? name : suggestMcpServerName(name, new Set());
 const projectRowKey = (groupKey: string, name: string) => JSON.stringify([groupKey, name]);
@@ -491,7 +491,7 @@ const scopeLock = (projectSelected: boolean): ToolLock | null =>
     ? msg("These servers apply to the whole environment. Select All projects to change them.")
     : null;
 
-/** Why T3's config for this cell can't be changed, or null when it can. */
+/** Why P3's config for this cell can't be changed, or null when it can. */
 function toolCellLock(
   { environment, project }: ToolCell,
   name: string,
@@ -554,12 +554,12 @@ const agentLock = (environment: ToolsEnvironment, projectSelected: boolean): Too
   managedLock(environment, "disabledAgentMcpServers");
 
 /**
- * Whether T3 can keep agents from loading their own copy. Only Claude, Codex and Copilot sessions
+ * Whether P3 can keep agents from loading their own copy. Only Claude, Codex and Copilot sessions
  * apply the switch, and Codex splits config keys on every dot, so it can't name a server with one.
  */
 const canTurnCopyOff = ({ settings }: ToolsEnvironment, copy: AgentMcpServer) =>
   settings !== null &&
-  !isT3McpServer(settings, copy.name) &&
+  !isP3McpServer(settings, copy.name) &&
   copy.sources.some(
     ({ driver }) =>
       driver === "claudeAgent" ||
@@ -591,14 +591,14 @@ export interface ToolCellActions {
   readonly lock: ToolLock | null;
 }
 
-/** Agents' own copy that differs from the server T3 runs by its name, to add under another one. */
+/** Agents' own copy that differs from the server P3 runs by its name, to add under another one. */
 function toolCopySource({ environment, copies, config }: ToolCell): ToolAddSource | null {
   const configs = environment.settings?.mcpServers ?? {};
   const copy =
     config === undefined
       ? undefined
       : copies.find(
-          (entry) => entry.transport !== undefined && !isAgentMcpServerInT3(entry, configs),
+          (entry) => entry.transport !== undefined && !isAgentMcpServerInP3(entry, configs),
         );
   return copy === undefined
     ? null
@@ -784,7 +784,7 @@ export type ToolAddSource = Exclude<McpServerFormMode, { kind: "add" | "edit" }>
 
 /**
  * What to add on these environments: a copy their own agents have, else what another environment
- * runs, else a copy found elsewhere. Null when T3 can't run any of them.
+ * runs, else a copy found elsewhere. Null when P3 can't run any of them.
  */
 export function toolAddSource(
   row: ToolRow,
@@ -940,6 +940,6 @@ export interface ToolAgent {
   readonly driver: string;
   readonly label: string;
   readonly environments: ReadonlyArray<ToolsEnvironment>;
-  /** T3 can't run any of its copies: they use SSE. */
+  /** P3 can't run any of its copies: they use SSE. */
   readonly unsupported: boolean;
 }

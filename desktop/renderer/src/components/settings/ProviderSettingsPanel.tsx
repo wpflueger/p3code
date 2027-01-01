@@ -1,41 +1,41 @@
-import { backgroundActivityOverrideSettings } from "@t3tools/client-runtime/provider-advanced";
+import { backgroundActivityOverrideSettings } from "@p3tools/client-runtime/provider-advanced";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
 import {
   ProviderDriverKind,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
-} from "@t3tools/contracts/providerInstance";
-import { type ServerProvider, resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/providerInstance";
+import { type ServerProvider, resolveEnvironmentMachineKind } from "@p3tools/contracts/server";
 import {
   resolveProviderInstanceEnabled,
   type ServerSettings,
   type ServerSettingsPatch,
   type UnifiedSettings,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import {
   type ModelPreferenceWrite,
   outstandingModelWrites,
   settleModelWrite,
-} from "@t3tools/client-runtime/provider-models";
+} from "@p3tools/client-runtime/provider-models";
 import {
   finishProviderInstanceSave,
   observeProviderInstance,
   rebaseProviderInstance,
   startProviderInstanceSave,
   trackProviderInstance,
-} from "@t3tools/client-runtime/provider-instance-saves";
-import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
-import { providerAccountStatus } from "@t3tools/client-runtime/provider-sign-in";
+} from "@p3tools/client-runtime/provider-instance-saves";
+import { applyServerSettingsPatch } from "@p3tools/shared/serverSettings";
+import { providerAccountStatus } from "@p3tools/client-runtime/provider-sign-in";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@p3tools/client-runtime/errors";
 import {
   buildProviderInstanceOverridePatch,
   canManageProviderAccount,
@@ -53,16 +53,16 @@ import {
   resolveProviderInstanceEnablement,
   resolveRemoteOperateAccess,
   settleProviderInstanceSave,
-} from "@t3tools/client-runtime/provider-instance-settings";
+} from "@p3tools/client-runtime/provider-instance-settings";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@p3tools/client-runtime/state/runtime";
 import {
   getBackgroundActivityPresetSettings,
   resolveServerBackgroundActivitySettings,
-} from "@t3tools/shared/backgroundActivitySettings";
+} from "@p3tools/shared/backgroundActivitySettings";
 import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
@@ -861,7 +861,7 @@ function ProviderInstanceEntry({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update T3 Code on it.`
+          ? gt`This environment does not support this setting. Update P3 Code on it.`
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),

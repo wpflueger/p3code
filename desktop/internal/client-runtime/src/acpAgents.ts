@@ -1,8 +1,8 @@
 import {
   type AcpRegistrySearchAgent,
   resolveOfficialAcpRegistryIconUrl,
-} from "@t3tools/contracts/acpRegistry";
-import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/acpRegistry";
+import type { ProviderInstanceConfig } from "@p3tools/contracts/providerInstance";
 import { type Msg } from "gt-i18n";
 import { readProviderConfigText } from "./providerInstanceSettings.ts";
 

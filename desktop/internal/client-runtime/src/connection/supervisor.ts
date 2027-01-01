@@ -1,4 +1,4 @@
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { WS_METHODS } from "@p3tools/contracts/rpc";
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
 import * as Cause from "effect/Cause";
@@ -377,7 +377,7 @@ export class EnvironmentSupervisor extends Context.Service<
      */
     readonly closed?: Effect.Effect<void>;
   }
->()("@t3tools/client-runtime/connection/supervisor/EnvironmentSupervisor") {}
+>()("@p3tools/client-runtime/connection/supervisor/EnvironmentSupervisor") {}
 
 export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   entry: ConnectionCatalogEntry,
@@ -1243,7 +1243,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       replacementReady = true;
       return "reset" as const;
     }
-    // Only a session over T3 Connect holds the old account's credential.
+    // Only a session over P3 Connect holds the old account's credential.
     if (next._tag === "Wakeup" && next.reason === "credentials-changed" && isRelayLease(lease)) {
       yield* logManagedRelayAccountChange;
       yield* dropReplacement;

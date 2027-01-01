@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { DesktopBridge, DesktopUpdateState } from "@p3tools/contracts/ipc";
 import { expect, it } from "vite-plus/test";
 
 import "~/index.css";
@@ -23,12 +23,10 @@ const upToDateNightly: DesktopUpdateState = {
   canRetry: false,
 };
 
-// This build carries the Stable package version, as a custom frontend does.
-it("reports the running Nightly app, not the custom frontend's Stable build version", async () => {
+it("reports the installed Nightly app version", async () => {
   using _bridge = stubGlobal("desktopBridge", {
     getAppBranding: () => null,
     getLocalEnvironmentBootstraps: () => [],
-    getLocalEnvironmentEnabled: () => false,
     getRelayTelemetryEnabled: () => false,
     getUpdateState: async () => upToDateNightly,
     onUpdateState: () => () => {},
@@ -37,9 +35,5 @@ it("reports the running Nightly app, not the custom frontend's Stable build vers
   const { AboutSettingsPanel } = await import("./SettingsPanels");
   await using screen = await render(<AboutSettingsPanel />);
 
-  await expect
-    .element(screen.getByRole("combobox", { name: "Update track" }))
-    .toHaveTextContent("Nightly");
-  expect.soft(screen.container.textContent).toContain(upToDateNightly.currentVersion);
-  expect.soft(screen.container.textContent).not.toContain("still runs Stable");
+  await expect.element(screen.getByText(`P3 Code ${upToDateNightly.currentVersion}`)).toBeVisible();
 });

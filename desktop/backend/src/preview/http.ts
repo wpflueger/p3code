@@ -1,5 +1,5 @@
-import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
-import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+import { AuthPreviewOperateScope } from "@p3tools/contracts/auth";
+import { EnvironmentHttpApi } from "@p3tools/contracts/environmentHttp";
 import * as Effect from "effect/Effect";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 

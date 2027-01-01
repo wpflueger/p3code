@@ -1,7 +1,7 @@
-import { MessageId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { stableStringify } from "@t3tools/shared/relaySigning";
+import { MessageId } from "@p3tools/contracts/baseSchemas";
+import type { ChatAttachment } from "@p3tools/contracts/chatAttachment";
+import { OrchestratorMcpFailure } from "@p3tools/contracts/orchestratorMcp";
+import { stableStringify } from "@p3tools/shared/relaySigning";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -30,7 +30,7 @@ import { AttachmentToolkit } from "./tools.ts";
 const attachmentSendIds = Effect.fn("mcp.attachmentSendIds")(function* (
   scope: McpInvocationContext.McpInvocationScope,
   threadId: string,
-  input: Tool.Parameters<typeof AttachmentToolkit.tools.t3_thread_send_attachments>,
+  input: Tool.Parameters<typeof AttachmentToolkit.tools.p3_thread_send_attachments>,
 ) {
   if (input.clientRequestId === undefined) {
     const commandId = yield* newCommandId();
@@ -79,7 +79,7 @@ export const layer = McpToolAccess.toLayer(
     return {
       // A pending upload belongs to its caller until a send claims it, so
       // linked callers may stage the uploads their own sends need.
-      t3_attachment_prepare_upload: McpToolAccess.writes(
+      p3_attachment_prepare_upload: McpToolAccess.writes(
         (input) =>
           Effect.gen(function* () {
             const result = yield* Upload.issueAttachmentUploadUrl(input.upload).pipe(
@@ -91,14 +91,11 @@ export const layer = McpToolAccess.toLayer(
               result.attachmentId,
               McpInvocationContext.pendingUploadOwner(scope),
             );
-            const { origin } = scope;
-            return origin === undefined
-              ? result
-              : { ...result, uploadUrl: `${origin}${result.relativeUrl}` };
+            return result;
           }),
         { linkedCallers: "allowed" },
       ),
-      t3_attachment_discard: McpToolAccess.writes(
+      p3_attachment_discard: McpToolAccess.writes(
         (input) =>
           Effect.gen(function* () {
             const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -116,7 +113,7 @@ export const layer = McpToolAccess.toLayer(
           }),
         { linkedCallers: "allowed" },
       ),
-      t3_thread_send_attachments: McpToolAccess.writesThreads(
+      p3_thread_send_attachments: McpToolAccess.writesThreads(
         (input) => [input.threadId],
         (input) =>
           Effect.gen(function* () {

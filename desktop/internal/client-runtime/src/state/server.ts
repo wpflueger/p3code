@@ -5,34 +5,34 @@ import {
   resolveMarkedText,
   thrownErrorMessage,
 } from "../errors/translatable.ts";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@p3tools/contracts/rpc";
 import {
   type ServerConfig,
   type ServerFeatureFlags,
   type ServerLifecycleStreamReadyEvent,
   type ServerSelfUpdateResult,
-} from "@t3tools/contracts/server";
+} from "@p3tools/contracts/server";
 import {
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   resolveProviderInstanceEnabled,
   canReclaimDatabase,
   shouldRecommendDatabaseCompaction,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import {
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   type UsageSummaryInput,
-} from "@t3tools/contracts/usage";
+} from "@p3tools/contracts/usage";
 import {
   applyWorkflowRunsUpdate,
   type WorkflowRunsAboutInput,
   type WorkflowRunsSnapshot,
-} from "@t3tools/contracts/workflow";
+} from "@p3tools/contracts/workflow";
 import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
+} from "@p3tools/shared/keybindings";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -266,7 +266,7 @@ export type ServerUpdateState =
     };
 export interface ServerUpdateTarget {
   readonly environmentId: EnvironmentId;
-  readonly input: import("@t3tools/contracts/server").ServerSelfUpdateInput;
+  readonly input: import("@p3tools/contracts/server").ServerSelfUpdateInput;
 }
 const IDLE_SERVER_UPDATE_STATE: ServerUpdateState = { status: "idle" };
 const EMPTY_SERVER_UPDATE_STATE_ATOM = Atom.make<ServerUpdateState>(IDLE_SERVER_UPDATE_STATE).pipe(
@@ -296,7 +296,7 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
   }
   get i18nMessage(): MarkedText {
     return [
-      msg`Could not confirm that the server resumed on t3@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
+      msg`Could not confirm that the server resumed on p3@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
     ];
   }
 }
@@ -311,7 +311,7 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
   }
   get i18nMessage(): MarkedText {
     return [
-      msg`The t3@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
+      msg`The p3@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
     ];
   }
 }
@@ -340,11 +340,11 @@ export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTe
     const version = this.targetVersion;
     switch (this.status) {
       case "committed":
-        return [msg`The t3@${{ version }} update committed.`];
+        return [msg`The p3@${{ version }} update committed.`];
       case "rolled-back":
-        return [msg`The t3@${{ version }} update rolled-back.`];
+        return [msg`The p3@${{ version }} update rolled-back.`];
       case "failed":
-        return [msg`The t3@${{ version }} update failed.`];
+        return [msg`The p3@${{ version }} update failed.`];
     }
   }
 }
@@ -475,13 +475,13 @@ export function serverUpdateFailureText(
     : resolveMarkedText(state.i18nMessage, resolve);
 }
 const MORE_INFO_TRAILER_RE = /\s+More info:\s+(https:\/\/\S+)\s*$/;
-const T3_DOCS_ORIGIN = "https://github.com";
-const T3_DOCS_PATH_PREFIX = "/pingdotgg/t3code/blob/main/docs/";
+const P3_DOCS_ORIGIN = "https://github.com";
+const P3_DOCS_PATH_PREFIX = "/wpflueger/p3code/blob/main/docs/";
 export interface MoreInfoLinkParts {
   readonly text: string;
   readonly moreInfoUrl: string | null;
 }
-/** Splits a trailing `More info: https://...` T3 docs link from a server error string. */
+/** Splits a trailing `More info: https://...` P3 docs link from a server error string. */
 export function splitMoreInfoLink(message: string): MoreInfoLinkParts {
   const match = MORE_INFO_TRAILER_RE.exec(message);
   if (match === null) return { text: message, moreInfoUrl: null };
@@ -489,10 +489,10 @@ export function splitMoreInfoLink(message: string): MoreInfoLinkParts {
   try {
     const parsed = new URL(candidate);
     if (
-      parsed.origin !== T3_DOCS_ORIGIN ||
+      parsed.origin !== P3_DOCS_ORIGIN ||
       parsed.username !== "" ||
       parsed.password !== "" ||
-      !parsed.pathname.startsWith(T3_DOCS_PATH_PREFIX)
+      !parsed.pathname.startsWith(P3_DOCS_PATH_PREFIX)
     ) {
       return { text: message, moreInfoUrl: null };
     }

@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { DiscoveredLocalServer } from "@t3tools/contracts/preview";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
+import { AuthPreviewOperateScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { DiscoveredLocalServer } from "@p3tools/contracts/preview";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@p3tools/client-runtime/state/runtime";
 import { useMessages, T, useGT, Var } from "gt-react";
 import { GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { memo, type MouseEvent, useState } from "react";

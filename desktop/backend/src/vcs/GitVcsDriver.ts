@@ -20,7 +20,7 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import type { WorktreeSubmodules } from "@t3tools/contracts/environment";
+import type { WorktreeSubmodules } from "@p3tools/contracts/environment";
 import {
   GitCommandError,
   type VcsSwitchRefInput,
@@ -36,7 +36,7 @@ import {
   type VcsRemoveWorktreeInput,
   type VcsStatusInput,
   type VcsStatusResult,
-} from "@t3tools/contracts/git";
+} from "@p3tools/contracts/git";
 import type {
   ReviewBranchCommitsInput,
   ReviewBranchCommitsResult,
@@ -44,7 +44,7 @@ import type {
   ReviewDiffPreviewResult,
   ReviewDiffFileContentsInput,
   ReviewDiffFileContentsResult,
-} from "@t3tools/contracts/review";
+} from "@p3tools/contracts/review";
 import {
   VcsCheckpointLinkRemovalError,
   VcsCheckpointSizeLimitError,
@@ -53,10 +53,10 @@ import {
   VcsRepositoryDetectionError,
   VcsUnsupportedOperationError,
   type VcsError,
-} from "@t3tools/contracts/vcs";
-import { isMissingExecutable } from "@t3tools/source-control-core/server/discovery";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { quoteGitPatchPath, unquoteGitPatchPath } from "@t3tools/shared/gitPatchPath";
+} from "@p3tools/contracts/vcs";
+import { isMissingExecutable } from "@p3tools/source-control-core/server/discovery";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { quoteGitPatchPath, unquoteGitPatchPath } from "@p3tools/shared/gitPatchPath";
 import { parseGitfileTarget } from "../project/worktreeContainer.ts";
 import {
   makeGitVcsDriverCore,
@@ -197,7 +197,7 @@ export interface CreateWorktreeProgress {
   }) => Effect.Effect<void, never>;
   readonly onSubmodulesStarted?: () => Effect.Effect<void, never>;
   readonly onSubmodulesDisabled?: (input: {
-    source: "settings" | "t3.json";
+    source: "settings" | "p3.json";
   }) => Effect.Effect<void, never>;
   readonly onSubmoduleLine?: (line: string) => Effect.Effect<void, never>;
   readonly onSubmodulesFinished?: (input: {
@@ -208,7 +208,7 @@ export interface CreateWorktreeProgress {
 
 export interface CreateWorktreeOptions {
   readonly progress?: CreateWorktreeProgress;
-  /** Null or omitted defers to the checkout's t3.json. */
+  /** Null or omitted defers to the checkout's p3.json. */
   readonly submodules?: WorktreeSubmodules | null;
   readonly worktreesDirectory?: string;
   /** Clone the checkout from the macOS worktree checkout cache. */
@@ -404,7 +404,7 @@ export interface GitRemoteStatusOptions {
  * slow status fetch land. Its status read waits for a running fetch instead of using the last
  * fetched references after five seconds. The fetch keeps its own safety limit.
  */
-export const AwaitStatusFetch = Context.Reference<boolean>("t3/vcs/AwaitStatusFetch", {
+export const AwaitStatusFetch = Context.Reference<boolean>("p3/vcs/AwaitStatusFetch", {
   defaultValue: () => false,
 });
 
@@ -452,7 +452,7 @@ export type RepositoryHooksPolicy =
   | { readonly _tag: "none" }
   | { readonly _tag: "approved-push"; readonly digest: string | null };
 
-export const RepositoryHooks = Context.Reference<RepositoryHooksPolicy>("t3/vcs/RepositoryHooks", {
+export const RepositoryHooks = Context.Reference<RepositoryHooksPolicy>("p3/vcs/RepositoryHooks", {
   defaultValue: () => ({ _tag: "all" }),
 });
 
@@ -550,7 +550,7 @@ export class GitVcsDriver extends Context.Service<
       key: string,
     ) => Effect.Effect<string | null, GitCommandError>;
     /**
-     * The branch, named as on the host, that T3 recorded `branch` was cut from. Null when none
+     * The branch, named as on the host, that P3 recorded `branch` was cut from. Null when none
      * was recorded.
      */
     readonly readBranchBase: (
@@ -698,7 +698,7 @@ export class GitVcsDriver extends Context.Service<
     readonly invalidateRefs: (cwd: string) => Effect.Effect<void>;
     readonly listLocalBranchNames: (cwd: string) => Effect.Effect<string[], GitCommandError>;
   }
->()("t3/vcs/GitVcsDriver") {}
+>()("p3/vcs/GitVcsDriver") {}
 
 const WORKSPACE_FILES_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const FLAGGED_INDEX_ENTRIES_MAX_BYTES = 1024 * 1024;
@@ -707,7 +707,7 @@ const CHECKPOINT_RECOVERY_MAX_CANDIDATES = 64;
 const CHECKPOINT_RECOVERY_TIMEOUT = "5 seconds";
 const CHECKPOINT_PREPARATION_TIMEOUT_MS = 5 * 60_000;
 const STALE_CHECKPOINT_SCRATCH_MAX_AGE_MS = 60 * 60_000;
-const CHECKPOINT_INDEX_PREFIX = "t3-checkpoint-index-t";
+const CHECKPOINT_INDEX_PREFIX = "p3-checkpoint-index-t";
 const parseCheckpointIndexCreatedAt = (name: string): number | null => {
   if (!name.startsWith(CHECKPOINT_INDEX_PREFIX)) return null;
   const rest = name.slice(CHECKPOINT_INDEX_PREFIX.length);
@@ -861,11 +861,11 @@ const gitCommand = Effect.fn("GitVcsDriver.gitCommand")(
 );
 
 const HEAD_MOVES_SCAN_LIMIT = 512;
-const HEAD_MARK_TRAILER = "T3-Head-Moved-At";
+const HEAD_MARK_TRAILER = "P3-Head-Moved-At";
 const HEAD_MARK_TRAILER_PATTERN = new RegExp(`^${HEAD_MARK_TRAILER}: (\\d+) (\\d+)$`, "m");
 // Epoch milliseconds. The commit's own date has only seconds, and links made just before and just
 // after a snapshot have to be told apart.
-const CAPTURED_AT_TRAILER = "T3-Captured-At";
+const CAPTURED_AT_TRAILER = "P3-Captured-At";
 const CAPTURED_AT_TRAILER_PATTERN = new RegExp(`^${CAPTURED_AT_TRAILER}: (\\d+)$`, "m");
 
 // Parses "git version 2.34.1" or "git version 2.45.1.windows.1".
@@ -1456,7 +1456,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
     const directory = yield* fileSystem
       .makeTempDirectoryScoped({
         directory: gitCommonDir,
-        prefix: "t3-checkpoint-ignore-",
+        prefix: "p3-checkpoint-ignore-",
       })
       .pipe(
         Effect.tap((dir) => fileSystem.makeDirectory(path.join(dir, "rules"))),
@@ -1583,10 +1583,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
     (excludePaths ?? []).map((relativePath) => `:(exclude,literal)${relativePath}`);
 
   const checkpointIdentity: NodeJS.ProcessEnv = {
-    GIT_AUTHOR_NAME: "T3 Code",
-    GIT_AUTHOR_EMAIL: "t3code@users.noreply.github.com",
-    GIT_COMMITTER_NAME: "T3 Code",
-    GIT_COMMITTER_EMAIL: "t3code@users.noreply.github.com",
+    GIT_AUTHOR_NAME: "P3 Code",
+    GIT_AUTHOR_EMAIL: "p3code@users.noreply.github.com",
+    GIT_COMMITTER_NAME: "P3 Code",
+    GIT_COMMITTER_EMAIL: "p3code@users.noreply.github.com",
   };
 
   const captureIndexes = CheckpointCaptureIndex.make(execute, fileSystem, path);
@@ -1776,7 +1776,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       const directory = yield* fileSystem.makeTempDirectoryScoped({
         // TMPDIR can be inside the project and get staged by a concurrent capture.
         directory: gitCommonDir,
-        prefix: "t3-checkpoint-prep-",
+        prefix: "p3-checkpoint-prep-",
       });
       const workTree = path.join(directory, "worktree");
       yield* fileSystem.makeDirectory(workTree);
@@ -1900,7 +1900,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
     const now = yield* Clock.currentTimeMillis;
     if (!claimScratchSweep(gitCommonDir, now)) return;
     for (const [dir, prefix, recursive] of [
-      [sharedObjects, "tmp_objdir-t3-checkpoint-", true],
+      [sharedObjects, "tmp_objdir-p3-checkpoint-", true],
       [gitCommonDir, CHECKPOINT_INDEX_PREFIX, false],
     ] as const) {
       const entries = yield* fileSystem
@@ -2045,7 +2045,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
       // Isolate bulk-checkin packs so cleanup cannot remove another Git writer's objects.
       const privateObjects = yield* Effect.acquireRelease(
         fileSystem
-          .makeTempDirectory({ directory: sharedObjects, prefix: "tmp_objdir-t3-checkpoint-" })
+          .makeTempDirectory({ directory: sharedObjects, prefix: "tmp_objdir-p3-checkpoint-" })
           .pipe(
             Effect.tap((directory) =>
               Effect.sync(() => {
@@ -2144,10 +2144,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
         GIT_ALTERNATE_OBJECT_DIRECTORIES: quotedObjects.startsWith('"')
           ? quotedObjects
           : `"${quotedObjects}"`,
-        GIT_AUTHOR_NAME: "T3 Code",
-        GIT_AUTHOR_EMAIL: "t3code@users.noreply.github.com",
-        GIT_COMMITTER_NAME: "T3 Code",
-        GIT_COMMITTER_EMAIL: "t3code@users.noreply.github.com",
+        GIT_AUTHOR_NAME: "P3 Code",
+        GIT_AUTHOR_EMAIL: "p3code@users.noreply.github.com",
+        GIT_COMMITTER_NAME: "P3 Code",
+        GIT_COMMITTER_EMAIL: "p3code@users.noreply.github.com",
         // Any command on the scratch index can run the clean filter, not just add.
         ...VcsProcess.gitConfigEnv(hostEnv, "lfs.storage", privateLfs, hostPlatform),
       };
@@ -3027,7 +3027,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
                     "-p",
                     commit,
                     "-m",
-                    `t3 checkpoint turn start ref=${input.checkpointRef}`,
+                    `p3 checkpoint turn start ref=${input.checkpointRef}`,
                   ],
                   // listAuthoredPaths reads commits newer than the start as the turn's own.
                   env: { ...commitEnv, GIT_COMMITTER_DATE: `${capturedAt} +0000` },
@@ -3044,7 +3044,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
                 ),
               );
 
-        const message = `t3 checkpoint ref=${input.checkpointRef}\n\n${CAPTURED_AT_TRAILER}: ${treeWrittenAt}${
+        const message = `p3 checkpoint ref=${input.checkpointRef}\n\n${CAPTURED_AT_TRAILER}: ${treeWrittenAt}${
           headMark === undefined ? "" : `\n${HEAD_MARK_TRAILER}: ${headMark}`
         }`;
         // Git before 2.31 leaves `head` unread; a range names the parent the commit got.
@@ -3646,7 +3646,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
             "-p",
             input.head,
             "-m",
-            `t3 checkpoint ref=${input.checkpointRef}${
+            `p3 checkpoint ref=${input.checkpointRef}${
               headMark === undefined ? "" : `\n\n${HEAD_MARK_TRAILER}: ${headMark}`
             }`,
           ],
@@ -4451,7 +4451,7 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
             })).stdout.replace(/\n$/, ""),
           );
         const directory = yield* Effect.acquireRelease(
-          fileSystem.makeTempDirectory({ directory: path.dirname(index), prefix: "t3-index-" }),
+          fileSystem.makeTempDirectory({ directory: path.dirname(index), prefix: "p3-index-" }),
           (created) =>
             fileSystem.remove(created, { recursive: true }).pipe(Effect.ignore({ log: "Warn" })),
         );

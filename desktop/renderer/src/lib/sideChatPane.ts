@@ -1,11 +1,11 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
 import {
   resolveSideThreadOpenTarget,
   type SideThreadOpenIntent,
-} from "@t3tools/client-runtime/side-thread";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
-import type { SideThreadOpenTarget } from "@t3tools/contracts/settings";
+} from "@p3tools/client-runtime/side-thread";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
+import type { OrchestrationV2ThreadShell } from "@p3tools/contracts/orchestrationV2";
+import type { SideThreadOpenTarget } from "@p3tools/contracts/settings";
 import type { ToolCallDiffTarget } from "../diffPanelStore";
 import { getClientSettings } from "../hooks/useSettings";
 import { isElementOfAnyWindow } from "./ownerWindow";

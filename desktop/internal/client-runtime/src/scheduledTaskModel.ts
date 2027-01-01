@@ -1,17 +1,17 @@
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   findProviderModel,
   firstListedModel,
   isModelHidden,
   isProviderRunnable,
   type ModelListSource,
-} from "@t3tools/shared/listedModels";
-import { normalizeSelectionOptions } from "@t3tools/shared/model";
+} from "@p3tools/shared/listedModels";
+import { normalizeSelectionOptions } from "@p3tools/shared/model";
 import {
   resolveProjectSettings,
   type LegacyProjectSettingsFields,
-} from "@t3tools/shared/projectSettings";
+} from "@p3tools/shared/projectSettings";
 
 export type ScheduledTaskModelSource = ModelListSource;
 

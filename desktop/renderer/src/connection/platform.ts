@@ -3,7 +3,7 @@ import {
   ClientCapabilities,
   PlatformConnectionSource,
   Persistence,
-} from "@t3tools/client-runtime/platform";
+} from "@p3tools/client-runtime/platform";
 import {
   ConnectionBlockedError,
   ConnectionTransientError,
@@ -13,10 +13,10 @@ import {
   PrimaryConnectionRegistration,
   PrimaryConnectionTarget,
   Wakeups,
-} from "@t3tools/client-runtime/connection";
-import { fetchRemoteEnvironmentDescriptor } from "@t3tools/client-runtime/environment";
-import { clearIssueCommentDraftsEnvironment } from "@t3tools/client-runtime/state/issues";
-import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts/ipc";
+} from "@p3tools/client-runtime/connection";
+import { fetchRemoteEnvironmentDescriptor } from "@p3tools/client-runtime/environment";
+import { clearIssueCommentDraftsEnvironment } from "@p3tools/client-runtime/state/issues";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@p3tools/contracts/ipc";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -37,14 +37,12 @@ import {
   type PrimaryEnvironmentTarget,
 } from "../environments/primary/target";
 import { clearComposerDraftsEnvironment } from "../composerDraftStore";
-import { isHostedStaticApp } from "../hostedPairing";
-import { isLocalEnvironmentDisabled } from "../localEnvironment";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { readDesktopBootstrapsResult, type DesktopBootstrapsRead } from "./desktopLocal";
 import * as ConnectionStorage from "./storage";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
 import { clientPresentationMetadata } from "./clientMetadata";
-import { translatableDetail } from "@t3tools/client-runtime/errors";
+import { translatableDetail } from "@p3tools/client-runtime/errors";
 function currentNetworkStatus(): "unknown" | "offline" | "online" {
   if (typeof navigator === "undefined") {
     return "unknown";
@@ -153,7 +151,6 @@ const layerWakeups = Layer.effect(
 export function currentClientMetadata() {
   return clientPresentationMetadata({
     appVersion: APP_VERSION,
-    hosted: isHostedStaticApp(),
     identity: {
       userAgent: navigator.userAgent,
       platform: navigator.platform,
@@ -162,7 +159,6 @@ export function currentClientMetadata() {
     desktopBridge: window.desktopBridge,
   });
 }
-const analyticsDevice = { enabled: () => false, labs: () => [], id: Effect.succeedNone };
 const PRIMARY_SESSION_CHECK_TIMEOUT = Duration.seconds(3);
 export const resolveDesktopPrimaryBearerToken = Effect.fn(
   "web.connectionPlatform.primaryAuth.bearerToken",
@@ -216,7 +212,6 @@ const layerCapabilities = Layer.effectContext(
       disconnect: Effect.fn("platform.disconnect")(() => Effect.void),
     });
     return Context.make(ClientCapabilities.CloudSession, cloudSession).pipe(
-      Context.add(ClientCapabilities.AnalyticsDevice, analyticsDevice),
       Context.add(ClientCapabilities.PrimaryEnvironmentAuth, primaryAuth),
       Context.add(ClientCapabilities.RelayDeviceIdentity, identity),
       Context.add(ClientCapabilities.ClientPresentation, presentation),
@@ -275,11 +270,6 @@ function primaryRegistrationToRetainAfterTopologyRead(
 const layerPlatformConnectionSource = Layer.effect(
   PlatformConnectionSource.PlatformConnectionSource,
   Effect.gen(function* () {
-    if (isLocalEnvironmentDisabled()) {
-      return PlatformConnectionSource.PlatformConnectionSource.of({
-        registrations: Stream.empty,
-      });
-    }
     const cacheRef = yield* Ref.make(new Map<string, CachedPlatformRegistration>());
     const buildPlatformRegistrations = Effect.gen(function* () {
       const previous = yield* Ref.get(cacheRef);

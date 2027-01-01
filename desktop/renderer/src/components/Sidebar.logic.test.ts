@@ -1,9 +1,9 @@
-import { presentThreadShell } from "@t3tools/client-runtime/state/models";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
+import { presentThreadShell } from "@p3tools/client-runtime/state/models";
+import { threadKey } from "@p3tools/client-runtime/state/entities";
 import {
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
-} from "@t3tools/client-runtime/state/thread-inbox";
+} from "@p3tools/client-runtime/state/thread-inbox";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -12,7 +12,7 @@ import {
   hasUnseenCompletion,
   resolveThreadListStatus,
   shouldRecedeThreadListRow,
-} from "@t3tools/client-runtime/state/thread-status";
+} from "@p3tools/client-runtime/state/thread-status";
 import {
   shouldCreateNewThreadInCurrentProject,
   resolveScopedNewThreadProjectRef,
@@ -36,18 +36,18 @@ import {
   groupSidebarThreadsByProject,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef, scopedThreadKey } from "@p3tools/client-runtime/environment";
 import {
   activeThreadSortKey,
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
-} from "@t3tools/client-runtime/state/thread-sort";
+} from "@p3tools/client-runtime/state/thread-sort";
 import {
   adjacentGroupMembers,
   placePinnedGroups,
-} from "@t3tools/client-runtime/state/thread-groups";
-import { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/client-runtime/state/thread-groups";
+import { EnvironmentId, ProjectId, RunId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
@@ -106,7 +106,7 @@ function makeLatestRun(overrides?: {
 }
 
 describe("withoutRemovedCheckout", () => {
-  const worktree = { branch: "t3/task", worktreePath: "/worktrees/task" };
+  const worktree = { branch: "p3/task", worktreePath: "/worktrees/task" };
   const removed = { branch: null, worktreePath: null };
 
   it.each([
@@ -970,8 +970,8 @@ describe("resolveSidebarRouteReveal", () => {
 describe("groupSidebarThreadsByProject", () => {
   it("puts each thread in its project's folder and drops empty projects unless kept", () => {
     const remoteEnvironmentId = EnvironmentId.make("environment-remote");
-    const t3code = ProjectId.make("t3code");
-    const t3codeRemote = ProjectId.make("t3code-remote");
+    const p3code = ProjectId.make("p3code");
+    const p3codeRemote = ProjectId.make("p3code-remote");
     const fleet = ProjectId.make("fleet");
     const thread = (id: string, environmentId: EnvironmentId, projectId: ProjectId) => ({
       id,
@@ -980,10 +980,10 @@ describe("groupSidebarThreadsByProject", () => {
     });
     const groups = [
       {
-        projectKey: "t3code",
+        projectKey: "p3code",
         memberProjectRefs: [
-          { environmentId: localEnvironmentId, projectId: t3code },
-          { environmentId: remoteEnvironmentId, projectId: t3codeRemote },
+          { environmentId: localEnvironmentId, projectId: p3code },
+          { environmentId: remoteEnvironmentId, projectId: p3codeRemote },
         ],
       },
       {
@@ -999,9 +999,9 @@ describe("groupSidebarThreadsByProject", () => {
     ];
 
     const threads = [
-      thread("a", localEnvironmentId, t3code),
+      thread("a", localEnvironmentId, p3code),
       thread("orphan", localEnvironmentId, ProjectId.make("deleted")),
-      thread("b", remoteEnvironmentId, t3codeRemote),
+      thread("b", remoteEnvironmentId, p3codeRemote),
     ];
     const summarize = (keepEmpty: (group: (typeof groups)[number]) => boolean) =>
       groupSidebarThreadsByProject(groups, threads, keepEmpty).map((folder) => ({
@@ -1010,14 +1010,14 @@ describe("groupSidebarThreadsByProject", () => {
       }));
 
     expect(summarize(() => true)).toEqual([
-      { projectKey: "t3code", threads: ["a", "b"] },
+      { projectKey: "p3code", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
       { projectKey: "notes", threads: [] },
     ]);
-    expect(summarize(() => false)).toEqual([{ projectKey: "t3code", threads: ["a", "b"] }]);
+    expect(summarize(() => false)).toEqual([{ projectKey: "p3code", threads: ["a", "b"] }]);
     // A pinned project keeps its empty folder while other empty projects drop out.
     expect(summarize((group) => group.projectKey === "fleet")).toEqual([
-      { projectKey: "t3code", threads: ["a", "b"] },
+      { projectKey: "p3code", threads: ["a", "b"] },
       { projectKey: "fleet", threads: [] },
     ]);
   });

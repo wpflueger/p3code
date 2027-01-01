@@ -12,9 +12,9 @@ import * as Semaphore from "effect/Semaphore";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
-import type { DesktopSnapShotEvent } from "@t3tools/contracts/ipc";
-import type { DatabaseMigrationProgress } from "@t3tools/contracts/server";
-import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type { DesktopSnapShotEvent } from "@p3tools/contracts/ipc";
+import type { DatabaseMigrationProgress } from "@p3tools/contracts/server";
+import { DEFAULT_CLIENT_SETTINGS } from "@p3tools/contracts/settings";
 
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -169,7 +169,7 @@ export class DesktopWindow extends Context.Service<
     readonly runMainContentsCommand: (command: MainWindowContentsCommand) => Effect.Effect<void>;
     readonly syncAppearance: Effect.Effect<void>;
   }
->()("@t3tools/desktop/window/DesktopWindow") {}
+>()("@p3tools/desktop/window/DesktopWindow") {}
 
 const { logInfo: logWindowInfo, logWarning: logWindowWarning } =
   makeComponentLogger("desktop-window");
@@ -1452,14 +1452,9 @@ export const make = Effect.gen(function* () {
     return window;
   }).pipe(Effect.withSpan("desktop.window.revealOrCreateMain"));
 
-  const waitingForBackend = Effect.gen(function* () {
-    if (yield* Ref.get(backendReadyRef)) return false;
-    return (yield* desktopSettings.get).localEnvironmentEnabled;
-  });
-
   const createMainIfBackendReady = Effect.gen(function* () {
     if (yield* Ref.get(desktopState.quitting)) return;
-    if (yield* waitingForBackend) return;
+    if (!(yield* Ref.get(backendReadyRef))) return;
     yield* ensureMain;
   }).pipe(Effect.withSpan("desktop.window.createMainIfBackendReady"));
 
@@ -1541,7 +1536,7 @@ export const make = Effect.gen(function* () {
     if (yield* Ref.get(desktopState.quitting)) return;
     // Only the main renderer loads the app preload that listens on these channels.
     const existingWindow = yield* electronWindow.main;
-    if (Option.isNone(existingWindow) && (!reveal || (yield* waitingForBackend))) return;
+    if (Option.isNone(existingWindow) && (!reveal || !(yield* Ref.get(backendReadyRef)))) return;
     const window = Option.isSome(existingWindow) ? existingWindow : yield* ensureMain;
     if (Option.isNone(window) || window.value.isDestroyed()) return;
     const targetWindow = window.value;

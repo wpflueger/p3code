@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import { describe, expect, it } from "@effect/vitest";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
@@ -223,7 +223,7 @@ describe("ConnectionCatalogDocument", () => {
     expect(registerConnectionInCatalog(removed, registration).removedEnvironmentIds).toEqual([]);
   });
 
-  it("drops only the T3 Connect routes of a machine that left the account", () => {
+  it("drops only the P3 Connect routes of a machine that left the account", () => {
     const connected = setConnectionPinnedInCatalog(
       setConnectionEnabledInCatalog(
         registerConnectionInCatalog(

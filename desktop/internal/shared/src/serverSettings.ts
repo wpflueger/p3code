@@ -1,22 +1,22 @@
-import type { McpServerName, McpServerProjectOverride } from "@t3tools/contracts/agentTools";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { McpServerName, McpServerProjectOverride } from "@p3tools/contracts/agentTools";
+import type { ProjectId } from "@p3tools/contracts/baseSchemas";
 import {
   DEFAULT_MODEL_BY_PROVIDER,
   DEFAULT_TEXT_GENERATION_MODEL,
   DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER,
-} from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@p3tools/contracts/model";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   defaultInstanceIdForDriver,
   ProviderDriverKind,
   ProviderInstanceId,
-} from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/providerInstance";
 import {
   isProviderAvailable,
   isProviderCheckoutInvestigationCapable,
   isProviderTextGenerationCapable,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@p3tools/contracts/server";
 import {
   type ModelPreferences,
   type IdleCompactionMode,
@@ -30,7 +30,7 @@ import {
   ProjectSettingsOverrides,
   ServerSettings,
   withIdleCompaction,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import * as Predicate from "effect/Predicate";
 import { deepMerge } from "./Struct.ts";
 import { createModelSelection, readCustomModelEntries } from "./model.ts";

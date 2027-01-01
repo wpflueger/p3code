@@ -69,7 +69,7 @@ function checkContent(file, source) {
     }))
       assert.doesNotMatch(
         dep,
-        /^(?:electron-updater|posthog-js|posthog-node|@sentry\/electron|@t3tools\/(?:ssh|tailscale|audio-cpp)|@clerk\/.+|expo|react-native)$/i,
+        /^(?:electron-updater|posthog-js|posthog-node|@sentry\/electron|@p3tools\/(?:ssh|tailscale|audio-cpp)|@clerk\/.+|expo|react-native)$/i,
         file,
       );
   }
@@ -127,8 +127,9 @@ function inventory() {
   for (const [source, destination] of Object.entries(ledger.relocated)) {
     for (const file of baseline.filter((file) => within(file, source))) {
       if (ledger.retired.some((root) => root !== source && within(file, root))) continue;
+      const relocated = destination + file.slice(source.length);
       assert(
-        files.has(destination + file.slice(source.length)),
+        files.has(ledger.renamed[relocated] ?? relocated),
         "Missing relocated source: " + file,
       );
     }

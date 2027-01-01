@@ -1,4 +1,4 @@
-import type { ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
+import type { ManagedPolicyDocument } from "@p3tools/contracts/managedPolicy";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as ManagedLimits from "./managedLimits.ts";

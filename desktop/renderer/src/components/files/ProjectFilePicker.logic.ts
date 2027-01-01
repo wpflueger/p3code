@@ -1,6 +1,6 @@
-import type { ProjectEntry } from "@t3tools/contracts/project";
-import { graphemeBounds } from "@t3tools/shared/graphemes";
-import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@t3tools/shared/searchRanking";
+import type { ProjectEntry } from "@p3tools/contracts/project";
+import { graphemeBounds } from "@p3tools/shared/graphemes";
+import { normalizeSearchQuery, PATH_QUERY_PREFIX_PATTERN } from "@p3tools/shared/searchRanking";
 
 export const PROJECT_FILE_PICKER_RESULT_LIMIT = 200;
 

@@ -1,22 +1,22 @@
 import {
   applyTerminalAttachStreamEvent,
   EMPTY_TERMINAL_SESSION_STATE,
-} from "@t3tools/client-runtime/state/terminal";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { FilesystemEntryMetadata } from "@t3tools/contracts/filesystem";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
-import { TerminalProcessChangedError, type TerminalSummary } from "@t3tools/contracts/terminal";
+} from "@p3tools/client-runtime/state/terminal";
+import { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
+import type { FilesystemEntryMetadata } from "@p3tools/contracts/filesystem";
+import type { ResolvedKeybindingsConfig } from "@p3tools/contracts/keybindings";
+import { TerminalProcessChangedError, type TerminalSummary } from "@p3tools/contracts/terminal";
 import * as Cause from "effect/Cause";
-import { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } from "@t3tools/shared/keybindings";
+import { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } from "@p3tools/shared/keybindings";
 import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import type { GhosttyTerminalSurfaceOptions } from "@t3tools/terminal-ghostty/surface";
+import type { GhosttyTerminalSurfaceOptions } from "@p3tools/terminal-ghostty/surface";
 import { AppAtomRegistryProvider, appAtomRegistry } from "../rpc/atomRegistry";
 import { useRightPanelStore } from "../rightPanelStore";
 import { registerCommands } from "../shortcuts/dispatcher";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
-import { extractTerminalLinks } from "@t3tools/terminal-ghostty/links";
+import { extractTerminalLinks } from "@p3tools/terminal-ghostty/links";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { act, fakeTimers, render } from "../../test/render";
@@ -109,7 +109,7 @@ const createFakeSurface = (options: GhosttyTerminalSurfaceOptions): object =>
         key === "then" ? undefined : key in target ? Reflect.get(target, key) : () => undefined,
     },
   );
-vi.mock("@t3tools/terminal-ghostty/surface", () => ({
+vi.mock("@p3tools/terminal-ghostty/surface", () => ({
   GhosttyTerminalSurface: {
     create: (mount: HTMLElement, options: GhosttyTerminalSurfaceOptions) =>
       new Promise((resolve) => {
@@ -332,7 +332,7 @@ vi.mock("../editorPreferences", () => ({ useOpenInPreferredEditor: () => () => {
 vi.mock("./preview/openTerminalLinkInPreview", () => ({ openTerminalLinkInPreview: () => {} }));
 vi.mock("~/localApi", () => ({ readLocalApi: () => null }));
 vi.mock("../hooks/useSettings", async () => {
-  const { DEFAULT_CLIENT_SETTINGS } = await import("@t3tools/contracts/settings");
+  const { DEFAULT_CLIENT_SETTINGS } = await import("@p3tools/contracts/settings");
   return {
     useClientSettings: <T,>(select: (settings: typeof DEFAULT_CLIENT_SETTINGS) => T) =>
       select(DEFAULT_CLIENT_SETTINGS),
@@ -597,7 +597,7 @@ it("only activates terminal paths confirmed to exist on their environment", asyn
     act(() => fixture.surfaceOptions.at(-1)!.onLinkHover!(text, ...fallbacks));
 
   expect(canActivate("https://example.com")).toBe(true);
-  for (const branch of ["t3/fix-html-image-details", "t3/fix-html-…mage-details"]) {
+  for (const branch of ["p3/fix-html-image-details", "p3/fix-html-…mage-details"]) {
     const candidates = extractTerminalLinks(branch);
     expect(candidates.length).toBeGreaterThan(0);
     for (const candidate of candidates) {

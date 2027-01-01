@@ -1,8 +1,8 @@
-import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
-import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
-import { OrchestrationV2ThreadBoundedSnapshot } from "@t3tools/contracts/orchestrationV2";
-import { dedupeHistoryPageBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
+import { AuthOrchestrationReadScope } from "@p3tools/contracts/auth";
+import { EnvironmentHttpApi } from "@p3tools/contracts/environmentHttp";
+import type { OrchestrationProjectShell } from "@p3tools/contracts/orchestrationProject";
+import { OrchestrationV2ThreadBoundedSnapshot } from "@p3tools/contracts/orchestrationV2";
+import { dedupeHistoryPageBodies } from "@p3tools/shared/orchestrationV2DedupedBodies";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";

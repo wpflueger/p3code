@@ -13,22 +13,22 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@p3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   type OrchestrationV2ProviderTurn,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { makeProviderFailure } from "@t3tools/provider-core/server/failure";
-import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
-import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
-import { toolOutputImages } from "@t3tools/shared/toolOutput";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@p3tools/contracts/providerPolicy";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
+import { makeProviderFailure } from "@p3tools/provider-core/server/failure";
+import type * as ProviderContinuationRequests from "@p3tools/provider-core/server/ProviderContinuationRequests";
+import { spawnAndCollect } from "@p3tools/provider-core/server/snapshotProbe";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { symlinksSupported } from "@p3tools/shared/testing/symlinks";
+import { toolOutputImages } from "@p3tools/shared/toolOutput";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -616,7 +616,7 @@ describe("CursorAdapter", () => {
     }).pipe(Effect.scoped, Effect.provide(CURSOR_TEST_LAYER)),
   );
 
-  it.effect("sends T3 instructions to each Cursor conversation that lacks them", () =>
+  it.effect("sends P3 instructions to each Cursor conversation that lacks them", () =>
     Effect.gen(function* () {
       const threadId = ThreadId.make("cursor-device-thread");
       const sentMessages: Array<string> = [];
@@ -626,7 +626,7 @@ describe("CursorAdapter", () => {
       let nextRunStatus: "finished" | "error" = "finished";
       let nextSummaryCompleted: { readonly failed?: boolean } | undefined;
       let createdAgents = 0;
-      let teamBlocksT3 = false;
+      let teamBlocksP3 = false;
       let outage = false;
 
       const setDeviceAccess = (device: boolean) =>
@@ -657,14 +657,14 @@ describe("CursorAdapter", () => {
                 sentServers.push(input.options?.mcpServers);
                 // Team policy covers both the agent's and turn's servers and wraps in UnknownAgentError.
                 if (
-                  teamBlocksT3 &&
+                  teamBlocksP3 &&
                   [openInput.options.mcpServers, input.options?.mcpServers].some(
-                    (set) => set?.["t3-code"],
+                    (set) => set?.["p3-code"],
                   )
                 ) {
                   const blocked = Object.assign(new Error("Blocked by team policy"), {
                     name: "InlineMcpServersBlockedError",
-                    servers: [{ name: "t3-code", reason: "teamPolicy" }],
+                    servers: [{ name: "p3-code", reason: "teamPolicy" }],
                   });
                   return Effect.fail(
                     new CursorAgentSdk.CursorAgentSdkRunnerError({
@@ -744,9 +744,9 @@ describe("CursorAdapter", () => {
         notices = harness.turnItems(turn).filter((item) => item.type === "system_notice").length;
         const sent = sentMessages.at(-1)!;
         return [
-          sent.includes("## T3 Code orchestration"),
-          sent.includes("## T3 Code devices"),
-          sent.includes("## T3 Code browser"),
+          sent.includes("## P3 Code orchestration"),
+          sent.includes("## P3 Code devices"),
+          sent.includes("## P3 Code browser"),
           sent.includes("<runtime_info>"),
         ] as const;
       });
@@ -853,13 +853,13 @@ describe("CursorAdapter", () => {
         told(true, true, true),
       );
 
-      // A team MCP policy blocks T3's server; an outage retry leaves the block to be found next turn.
-      teamBlocksT3 = true;
+      // A team MCP policy blocks P3's server; an outage retry leaves the block to be found next turn.
+      teamBlocksP3 = true;
       outage = true;
       yield* Effect.flip(send(false, false));
       assert.deepEqual(yield* send(false, false), told(false, false, true));
       assert.isUndefined(sentServers.at(-1));
-      assert.property(sentServers.at(-2), "t3-code");
+      assert.property(sentServers.at(-2), "p3-code");
       assert.equal(notices, 1);
       assert.deepEqual(yield* send(), told(false, false, false));
       assert.isUndefined(sentServers.at(-1));
@@ -1972,7 +1972,7 @@ describe("CursorAdapter", () => {
       browserToolsAvailable: true,
     };
     assert.deepEqual(cursorMcpServers(mcpSession), {
-      "t3-code": {
+      "p3-code": {
         type: "http",
         url: "http://127.0.0.1:43123/mcp",
         headers: { Authorization: "Bearer secret-cursor-mcp-token" },
@@ -2070,7 +2070,7 @@ describe("CursorAdapter", () => {
             "argument-only": { "command": "node", "args": ["server.mjs", "--workspace", "\${workspaceFolder}"] },
             "env-only": { "command": "node", "args": ["server.mjs"], "env": { "PROJECT_ROOT": "\${workspaceFolder}" } },
             "cwd-only": { "command": "node", "args": ["server.mjs"], "cwd": "\${workspaceFolder}" },
-            "unset-env": { "command": "node", "env": { "CONFIG": "\${env:T3_MCP_UNSET}" } },
+            "unset-env": { "command": "node", "env": { "CONFIG": "\${env:P3_MCP_UNSET}" } },
             "wrapped": { "command": "proto", "args": ["run", "node", "--", "\${workspaceFolder}/server.mjs"] },
             "label": { "command": "node", "args": ["server.mjs", "--label", "\${workspaceFolder}/client"] },
             "env-file": { "command": "node", "args": ["\${workspaceFolder}/server.mjs"], "envFile": ".env.mcp" },
@@ -2107,7 +2107,7 @@ describe("CursorAdapter", () => {
 
         const threadId = ThreadId.make("cursor-mcp-thread");
         const mcpSessions = yield* seedMcpSession(threadId, { browserToolsAvailable: false });
-        const t3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
+        const p3Servers = cursorMcpServers(yield* mcpSessions.read(threadId));
         let openedWith: CursorAgentSdk.CursorAgentSdkOpenInput["options"] | undefined;
         const sentWith: Array<Record<string, unknown> | undefined> = [];
         const withHomeEnv = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -2162,16 +2162,16 @@ describe("CursorAdapter", () => {
         // Cursor checks an agent's own servers against team policy, so every server goes with each turn.
         assert.isUndefined(openedWith?.mcpServers);
         yield* sendTurn();
-        assert.deepEqual(sentWith[0], { ...expectedServers, ...t3Servers });
+        assert.deepEqual(sentWith[0], { ...expectedServers, ...p3Servers });
 
         yield* fileSystem.writeFileString(disabledPath, JSON.stringify(["off", "repro"]));
         yield* sendTurn();
         const { repro: _disabled, ...stillEnabled } = expectedServers;
-        assert.deepEqual(sentWith[1], { ...stillEnabled, ...t3Servers });
+        assert.deepEqual(sentWith[1], { ...stillEnabled, ...p3Servers });
 
         yield* fileSystem.writeFileString(disabledPath, "[");
         yield* sendTurn();
-        assert.deepEqual(sentWith[2], t3Servers);
+        assert.deepEqual(sentWith[2], p3Servers);
 
         yield* fileSystem.writeFileString(disabledPath, "[]");
         for (const [index, runtimeMode] of (
@@ -2180,7 +2180,7 @@ describe("CursorAdapter", () => {
           yield* sendTurn(runtimeMode);
           assert.deepEqual(sentWith[3 + index], {
             repro: { command: "node", args: [`${home}/shadowed.mjs`], cwd: projectRoot },
-            ...t3Servers,
+            ...p3Servers,
           });
         }
 

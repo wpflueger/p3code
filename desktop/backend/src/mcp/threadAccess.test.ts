@@ -1,8 +1,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { CommandId, EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { CommandId, EnvironmentId, ProjectId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
@@ -32,9 +32,6 @@ const client: McpInvocationContext.McpInvocationScope = {
   capabilities: new Set(["orchestration"]),
   issuedAt: 1,
 };
-
-const linksHint =
-  "Thread ids belong to one environment: for a thread on a linked one, find it with `t3_environment_links` and pass its `environmentId` to a tool that takes one.";
 
 const makeThreadsLayer = () => {
   const layerDatabase = SqlitePersistence.layerMemory.pipe(Layer.provide(NodeServices.layer));
@@ -87,9 +84,7 @@ it.effect("points a bare uuid at the mcp: thread it belongs to", () =>
     const error = yield* readBare([ThreadId.make(`mcp:${bareId}`)]);
 
     expect(error.code).toBe("thread_not_found");
-    expect(error.message).toBe(
-      `The thread was not found. Did you mean \`mcp:${bareId}\`? ${linksHint}`,
-    );
+    expect(error.message).toBe(`The thread was not found. Did you mean \`mcp:${bareId}\`?`);
   }),
 );
 
@@ -98,9 +93,7 @@ it.effect("points an attached thread's thread_ context id at the thread it names
     const error = yield* readBare([bareId], client, ThreadId.make(`thread_${bareId}`));
 
     expect(error.code).toBe("thread_not_found");
-    expect(error.message).toBe(
-      `The thread was not found. Did you mean \`${bareId}\`? ${linksHint}`,
-    );
+    expect(error.message).toBe(`The thread was not found. Did you mean \`${bareId}\`?`);
   }),
 );
 
@@ -131,7 +124,6 @@ it.effect("tells callers when an environmentId was passed as threadId", () =>
 
     expect(error.code).toBe("thread_not_found");
     expect(error.message).toContain("this environment's id, not a thread id");
-    expect(error.message).toContain("t3-thread://v2/<environmentId>/<threadId>");
-    expect(error.message).not.toContain("t3_environment_links");
+    expect(error.message).toContain("p3-thread://v2/<environmentId>/<threadId>");
   }),
 );

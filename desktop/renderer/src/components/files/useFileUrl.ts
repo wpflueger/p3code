@@ -1,6 +1,6 @@
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { squashAtomCommandFailure } from "@p3tools/client-runtime/state/runtime";
+import { AuthFilesystemReadScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import { useGT } from "gt-react";
 
 import { resolveAssetUrl } from "~/assets/assetUrls";

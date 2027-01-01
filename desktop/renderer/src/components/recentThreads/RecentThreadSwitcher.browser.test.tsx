@@ -3,12 +3,12 @@ import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
-import { scopeProject, scopeThreadShell } from "@t3tools/client-runtime/state/models";
-import { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { compileResolvedKeybindingsConfig } from "@t3tools/shared/keybindings";
+} from "@p3tools/client-runtime/environment";
+import { scopeProject, scopeThreadShell } from "@p3tools/client-runtime/state/models";
+import { EnvironmentId, ProjectId, RunId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@p3tools/contracts/environment";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { compileResolvedKeybindingsConfig } from "@p3tools/shared/keybindings";
 import {
   createMemoryHistory,
   createRootRoute,

@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/provider-acp-registry",
+  "name": "@p3tools/provider-acp-registry",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,16 +12,16 @@
     "./server/AcpRegistryRuntimeCoordinator": "./src/server/AcpRegistryRuntimeCoordinator.ts"
   },
   "dependencies": {
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/provider-acp": "workspace:*",
-    "@t3tools/provider-core": "workspace:*",
-    "@t3tools/shared": "workspace:*",
+    "@p3tools/contracts": "workspace:*",
+    "@p3tools/provider-acp": "workspace:*",
+    "@p3tools/provider-core": "workspace:*",
+    "@p3tools/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@t3tools/provider-testing": "workspace:*",
+    "@p3tools/provider-testing": "workspace:*",
     "@types/node": "catalog:",
     "effect-acp": "workspace:*",
     "vite-plus": "catalog:"

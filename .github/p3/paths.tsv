@@ -50,7 +50,7 @@ Source	Baseline	Decision	Item	Owner	Target	Purpose
 .repos/effect	4539	Delete	W14	Desktop and UI engineering	-	Vendored developer reference checkout. Remove reference sync and instructions. Preserve actual build dependencies independently.
 .task-cache.json	1	Delete	W14	Desktop and UI engineering	-	Remove inherited maintainer, agent, editor, development environment, hosted site and task cache configuration. Preserve provider-native skills externally.
 .vercelignore	1	Delete	W14	Desktop and UI engineering	-	Remove inherited maintainer, agent, editor, development environment, hosted site and task cache configuration. Preserve provider-native skills externally.
-.vite-hooks	1	Extract	W02	QA and security	tools/checks	Extract only essential local regression tests or checks. Remove T3 maintainer practices, standalone projects and unused tooling.
+.vite-hooks	1	Extract	W02	QA and security	tools/checks	Extract only essential local regression tests or checks. Remove upstream maintainer practices, standalone projects and unused tooling.
 .vscode	3	Delete	W14	Desktop and UI engineering	-	Remove inherited maintainer, agent, editor, development environment, hosted site and task cache configuration. Preserve provider-native skills externally.
 AGENTS.md	1	Replace	W35	Release engineering	AGENTS.md	Replace upstream contributor and support assumptions with desktop-only P3 ownership, maintenance and security guidance.
 CLAUDE.md	1	Delete	W14	Desktop and UI engineering	-	Remove inherited maintainer, agent, editor, development environment, hosted site and task cache configuration. Preserve provider-native skills externally.
@@ -131,12 +131,12 @@ apps/web/src/observability	4	Delete	W12	Privacy engineering	-	Remove separate sp
 apps/web/src/speech	29	Delete	W13	Release engineering	-	Remove separate speech or reporting surface after separating required local error handling.
 apps/web/src/terminal	6	Extract	W23	Runtime engineering	desktop/renderer/terminal	Preserve desktop tabs, development preview or terminal views. Delete remote and hosted variants.
 apps/web/vercel.ts	1	Delete	W14	Desktop and UI engineering	-	Remove hosted application deployment and cloud access.
-assets	45	Replace	W04	Desktop engineering	assets	Replace T3 marks and assets with approved macOS and Windows desktop assets. Keep only required sizes and formats.
+assets	45	Replace	W04	Desktop engineering	assets	Replace upstream marks and assets with approved macOS and Windows desktop assets. Keep only required sizes and formats.
 docs	1	Replace	W27	Release engineering	docs	Keep minimal P3 build, support, architecture, security and release documentation as internal files. No documentation website.
 docs/internals	22	Replace	W27	Release engineering	docs/operations	Keep minimal P3 build, support, architecture, security and release documentation as internal files. No documentation website.
 docs/operations	6	Replace	W27	Release engineering	docs/operations	Keep minimal P3 build, support, architecture, security and release documentation as internal files. No documentation website.
 docs/user	67	Replace	W27	Release engineering	docs/operations	Keep minimal P3 build, support, architecture, security and release documentation as internal files. No documentation website.
-evals	80	Extract	W02	QA and security	tests	Extract only essential local regression tests or checks. Remove T3 maintainer practices, standalone projects and unused tooling.
+evals	80	Extract	W02	QA and security	tests	Extract only essential local regression tests or checks. Remove upstream maintainer practices, standalone projects and unused tooling.
 infra/relay	174	Delete	W11	Backend engineering	-	Retire upstream cloud, state, status, relay or remote cache infrastructure and remove script and CI references.
 infra/state-key	4	Delete	W11	Backend engineering	-	Retire upstream cloud, state, status, relay or remote cache infrastructure and remove script and CI references.
 infra/status	23	Delete	W11	Backend engineering	-	Retire upstream cloud, state, status, relay or remote cache infrastructure and remove script and CI references.
@@ -148,7 +148,7 @@ native/hyprland-snap-shot	10	Delete	W13	Release engineering	-	Linux capture or r
 native/kde-snap-shot	13	Delete	W13	Release engineering	-	Linux capture or retired browser credential import and speech helper. Remove its build steps and package resources.
 native/libghostty-vt	38	Extract	W23	Runtime engineering	desktop/native/libghostty-vt	Retain required terminal rendering inputs, supply-chain records and notices privately. Verify the terminal on both operating systems.
 native/resource-monitor	5	Extract	W27	Release engineering	desktop/native/resource-monitor	Remove the standalone monitor unless required for local process lifecycle. Extract only proven macOS and Windows operations. No resource telemetry.
-oxlint-plugin-t3code	84	Extract	W02	QA and security	tools/lint	Extract only essential local regression tests or checks. Remove T3 maintainer practices, standalone projects and unused tooling.
+oxlint-plugin-t3code	84	Extract	W02	QA and security	tools/lint	Extract only essential local regression tests or checks. Remove upstream maintainer practices, standalone projects and unused tooling.
 package.json	1	Replace	W27	Release engineering	package.json	Keep only necessary private build inputs for the desktop project. Reconcile imports, scripts, tests, source notices, dependencies, patches, lockfile and platform settings. No publish targets.
 packages/audio-cpp	5	Delete	W13	Release engineering	-	Remove the independent speech feature, native build path and release automation.
 packages/client-runtime	768	Extract	W04	Desktop engineering	desktop/internal/client-runtime	Move only required contracts, helpers and desktop state to internal modules. Drop hosted, remote, mobile and unused exports and their package identities.
@@ -197,7 +197,7 @@ scripts/build-npm-launcher.ts	1	Delete	W13	Release engineering	-	Delete mobile a
 scripts/export-android-icons.ts	1	Delete	W14	Desktop and UI engineering	-	Delete mobile and public package maintenance scripts after removing task references.
 scripts/fixtures	3	Extract	W02	QA and security	tools/fixtures	Move only desktop acceptance fixtures, benchmarks and tests. Remove unrelated scenarios and maintainer data.
 scripts/generate-mobile-wrapped.ts	1	Delete	W14	Desktop and UI engineering	-	Delete mobile and public package maintenance scripts after removing task references.
-scripts/lib/reference-repos.ts	1	Delete	W14	Desktop and UI engineering	-	Delete vendored API reference management. Keep the T3 update review separate.
+scripts/lib/reference-repos.ts	1	Delete	W14	Desktop and UI engineering	-	Delete vendored API reference management. Keep the upstream update review separate.
 scripts/licenses	1	Retain	W27	Release engineering	scripts/licenses	Retain applicable third-party licensing records with the bundled files.
 scripts/merge-release-update-manifests.test.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.
 scripts/merge-release-update-manifests.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.
@@ -221,7 +221,7 @@ scripts/notify-discord-release.test.ts	1	Delete	W13	Release engineering	-	Remove
 scripts/notify-discord-release.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.
 scripts/npm-launcher	2	Delete	W13	Release engineering	-	Delete mobile and public package maintenance scripts after removing task references.
 scripts/scenarios	412	Extract	W02	QA and security	tools/scenarios	Move only desktop acceptance fixtures, benchmarks and tests. Remove unrelated scenarios and maintainer data.
-scripts/sync-reference-repos.ts	1	Delete	W14	Desktop and UI engineering	-	Delete vendored API reference management. Keep the T3 update review separate.
+scripts/sync-reference-repos.ts	1	Delete	W14	Desktop and UI engineering	-	Delete vendored API reference management. Keep the upstream update review separate.
 scripts/update-release-package-versions.test.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.
 scripts/update-release-package-versions.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.
 scripts/whats-new-clip.ts	1	Delete	W13	Release engineering	-	Remove inherited notifications, feed generation and multi-product publication utilities.

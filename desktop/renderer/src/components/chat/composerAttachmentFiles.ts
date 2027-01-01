@@ -1,27 +1,27 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import {
   isProviderSendTurnSupportedImageMimeType,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
-} from "@t3tools/contracts/chatAttachment";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/chatAttachment";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import {
   indirectUploadRoute,
   type IndirectUploadRoute,
   isDirectUploadConnection,
   type PreparedConnection,
-} from "@t3tools/client-runtime/connection";
+} from "@p3tools/client-runtime/connection";
 import {
   directFileAttachmentUploadBytes,
   uploadTooLargeMessage,
-} from "@t3tools/client-runtime/state/attachments";
+} from "@p3tools/client-runtime/state/attachments";
 import { mSource, msg } from "gt-react";
 
 import type { ComposerFileAttachment, ComposerImageAttachment } from "../../composerDraftStore";
 import type { MessageResolver } from "../../i18n/messages";
 import { isHeicImageFile } from "../../lib/imageCompression";
 import { isVideoAttachment, videoMimeType } from "../../types";
-import { GENERIC_MIME_TYPES, imageMimeType, isSvgAttachment } from "@t3tools/shared/image";
-import { isWorkspaceImagePreviewPath } from "@t3tools/shared/mediaPreview";
+import { GENERIC_MIME_TYPES, imageMimeType, isSvgAttachment } from "@p3tools/shared/image";
+import { isWorkspaceImagePreviewPath } from "@p3tools/shared/mediaPreview";
 
 type ComposerAttachmentFileKind = "image" | "file" | "unsupported-image";
 

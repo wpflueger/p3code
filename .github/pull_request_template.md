@@ -4,7 +4,7 @@
 
 ## Upstream origin
 
-<!-- For an import, link the exact T3 commit, path mapping, exclusions and review decision.
+<!-- For an import, link the exact upstream commit, path mapping, exclusions and review decision.
      Flag any change to P3-owned files or restoration of removed code. -->
 
 ## Verification

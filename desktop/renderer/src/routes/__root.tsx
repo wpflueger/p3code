@@ -1,6 +1,6 @@
 import { useBroadcastMode } from "~/hooks/useBroadcastMode";
-import type { ServerLifecycleWelcomePayload } from "@t3tools/contracts/server";
-import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
+import type { ServerLifecycleWelcomePayload } from "@p3tools/contracts/server";
+import { scopedProjectKey, scopeProjectRef } from "@p3tools/client-runtime/environment";
 import {
   Outlet,
   Link,
@@ -11,7 +11,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@p3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -47,11 +47,9 @@ import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKeyFromPath,
   selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
+} from "@p3tools/client-runtime/state/project-grouping";
 import { useUiStateStore } from "../uiStateStore";
 import { resolveInitialServerAuthGateState } from "../environments/primary";
-import { useHostedPromptLinkLanding } from "../components/promptLinks/HostedPromptLinkLanding";
-import { isLocalEnvironmentDisabled } from "../localEnvironment";
 import { useAtomValue } from "@effect/atom-react";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { primaryServerConfigAtom, primaryServerWelcomeAtom } from "../state/server";
@@ -121,18 +119,11 @@ function RootRouteBranch() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { authGateState } = Route.useRouteContext();
   const primaryEnvironmentAuthenticated = authGateState.status === "authenticated";
-  // A sync IPC read; the setting only changes across a relaunch.
-  const [localEnvironmentDisabled] = useState(isLocalEnvironmentDisabled);
   const isWelcome = /^\/welcome\/?$/.test(pathname);
   // Once true, stays true: a visit to /welcome means the bootstrap already chose a route.
   const [returningFromWelcome, setReturningFromWelcome] = useState(isWelcome);
   if (isWelcome && !returningFromWelcome) setReturningFromWelcome(true);
-  const hostedPromptLinkLanding = useHostedPromptLinkLanding(false);
   if (isShellLessPage(pathname)) return <Outlet />;
-  // Handle links before onboarding redirects lose them.
-  if (hostedPromptLinkLanding !== null) {
-    return hostedPromptLinkLanding;
-  }
   if (authGateState.status !== "authenticated") {
     return <Outlet />;
   }
@@ -141,9 +132,7 @@ function RootRouteBranch() {
   const appHosts = (
     <>
       {/* Pairing links confirm through ConfirmDialogHost, so this mounts alongside it. */}
-      {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
-        <DesktopWebLinkCoordinator />
-      ) : null}
+      {primaryEnvironmentAuthenticated ? <DesktopWebLinkCoordinator /> : null}
       {isElectron ? <RunningThreadKeepAlive /> : null}
       <SnapShotCoordinator />
       <ReopenClosedViewShortcut />
@@ -173,9 +162,7 @@ function RootRouteBranch() {
       <ChatGptWelcomeCoordinator />
       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
           an activation in flight, such as the one that opens a project from Welcome. */}
-      {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
-        <DesktopAppActivationCoordinator />
-      ) : null}
+      {primaryEnvironmentAuthenticated ? <DesktopAppActivationCoordinator /> : null}
       {isWelcome ? (
         <>
           {appHosts}
@@ -203,9 +190,6 @@ function RootRouteErrorView({ error }: ErrorComponentProps) {
   // Router pathname rather than window.location: desktop uses hash history, where the window path is always "/".
   const pathname = useLocation({ select: (location) => location.pathname });
   const report = errorReport(error, pathname);
-  const restoreBundledFrontend = window.desktopBridge?.isCustomFrontend?.()
-    ? window.desktopBridge.restoreBundledFrontend
-    : undefined;
   return (
     <StandalonePage>
       <StandalonePageHeader title={gt`Something went wrong.`} description={message} />
@@ -221,11 +205,6 @@ function RootRouteErrorView({ error }: ErrorComponentProps) {
         <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
           <T>Reload app</T>
         </Button>
-        {restoreBundledFrontend ? (
-          <Button size="sm" variant="outline" onClick={() => void restoreBundledFrontend()}>
-            <T>Use bundled frontend</T>
-          </Button>
-        ) : null}
         <CopyErrorButton report={report} />
       </div>
       <div className="mt-5 overflow-hidden rounded-lg border border-border/70 bg-background/55">
@@ -273,7 +252,7 @@ function errorDetails(error: unknown): string {
   try {
     return JSON.stringify(error, null, 2);
   } catch {
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- error report pasted into bug reports
+    // oxlint-disable-next-line p3code/no-untranslated-copy -- error report pasted into bug reports
     return "No additional error details are available.";
   }
 }
@@ -349,7 +328,7 @@ function EventRouter({
       handledBootstrapThreadIdRef.current = payload.bootstrapThreadId;
     })().catch(() => undefined);
   });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
+  // oxlint-disable-next-line p3code/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
   useEffect(() => {
     handleWelcome(serverWelcome);
   }, [serverWelcome]);

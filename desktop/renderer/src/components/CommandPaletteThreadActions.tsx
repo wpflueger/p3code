@@ -1,5 +1,5 @@
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
+import type { ContextMenuItem } from "@p3tools/contracts/ipc";
 import {
   ArchiveIcon,
   CheckIcon,
@@ -75,7 +75,7 @@ export function useCommandPaletteThreadActions(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly projectCwd: string | null;
 }): Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> {
-  const { readMenu } = useThreadActionMenu({ ...input, canShareWithGuest: false });
+  const { readMenu } = useThreadActionMenu(input);
   const menu = readMenu();
   if (!menu) return [];
 

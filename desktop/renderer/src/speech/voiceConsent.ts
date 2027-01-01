@@ -6,16 +6,16 @@ import {
   pendingAudioGrant as pendingGrant,
   VOICE_AUDIO_GRANT_STORAGE_KEY as AUDIO_KEY,
   voiceAudioGrantSavedKey as savedKey,
-} from "@t3tools/client-runtime/voice-input";
+} from "@p3tools/client-runtime/voice-input";
 import * as Schema from "effect/Schema";
 import { readLocalStorageValue } from "../hooks/useLocalStorage";
 
 export type { AudioDestination };
 
 // Separate keys: a stale window saving ordinary preferences must not restore either grant.
-const CLEANUP_KEY = "t3code:voice-cleanup-grant:v1";
+const CLEANUP_KEY = "p3code:voice-cleanup-grant:v1";
 const sameGrant = Schema.toEquivalence(Schema.NullOr(Grant));
-const RAW_AUDIO_KEY = "t3code:voice-raw-audio:v1";
+const RAW_AUDIO_KEY = "p3code:voice-raw-audio:v1";
 const RawAudioChoice = Schema.NullOr(Schema.Boolean);
 export function readRawAudioChoice() {
   return readLocalStorageValue(RAW_AUDIO_KEY, null, RawAudioChoice);

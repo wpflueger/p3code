@@ -6,10 +6,10 @@ import {
   threadErrorSummary,
   usageLimitRunPresentedAsLatest,
   usageLimitNoticeResetAt,
-} from "@t3tools/shared/orchestrationV2ThreadError";
-import type { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { PROVIDER_DISPLAY_NAMES, type ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@p3tools/shared/orchestrationV2ThreadError";
+import type { RunId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES, type ProviderOptionDescriptor } from "@p3tools/contracts/model";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
@@ -23,14 +23,14 @@ import {
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2LimitRecovery,
   type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { ServerProvider, ServerProviderModel } from "@p3tools/contracts/server";
 import {
   backgroundWorkHoldsCompletion,
   derivePendingBackgroundWork,
   isPullRequestWatchTask,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+} from "@p3tools/shared/orchestrationV2PendingBackgroundWork";
 import {
   DEFAULT_VARIANT_CHOICE_ID,
   getModelSelectionStringOptionValue,
@@ -38,9 +38,9 @@ import {
   getProviderOptionStatedValue,
   resolveSelectableModel,
   withLegacyUltracodeEffort,
-} from "@t3tools/shared/model";
-import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+} from "@p3tools/shared/model";
+import { unsentManualContinuationSource } from "@p3tools/shared/orchestrationV2ManualContinuation";
+import { formatDuration } from "@p3tools/shared/orchestrationTimingCopy";
 import * as DateTime from "effect/DateTime";
 
 import {

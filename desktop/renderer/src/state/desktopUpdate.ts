@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
+import type { DesktopBridge, DesktopUpdateState } from "@p3tools/contracts/ipc";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -8,7 +8,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-react";
 
-import { markedTextEnglish, type MarkedText } from "@t3tools/client-runtime/errors";
+import { markedTextEnglish, type MarkedText } from "@p3tools/client-runtime/errors";
 
 import { APP_VERSION } from "../branding";
 
@@ -98,7 +98,7 @@ const runningAppVersionAtom = Atom.make(
     AsyncResult.getOrElse(get(desktopUpdateStateAtom), () => null)?.currentVersion ?? APP_VERSION,
 ).pipe(Atom.withLabel("desktop:running-app-version"));
 
-/** The installed app's version. A custom frontend's APP_VERSION is only its own build's. */
+/** The installed app's version. */
 export function useRunningAppVersion(): string {
   return useAtomValue(runningAppVersionAtom);
 }

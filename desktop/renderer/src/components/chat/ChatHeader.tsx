@@ -1,20 +1,20 @@
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { AuthOrchestrationOperateScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import { contextMenuSourceOf } from "~/contextMenuSource";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
 import {
   resolveProjectDisplayTitle,
   selectProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+} from "@p3tools/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@p3tools/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@p3tools/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { scratchProjectDefaultLabel } from "@t3tools/client-runtime/state/scratch-project-title";
+import { scratchProjectDefaultLabel } from "@p3tools/client-runtime/state/scratch-project-title";
 import { ChevronDownIcon } from "lucide-react";
 import {
   memo,
@@ -34,7 +34,6 @@ import { readLocalApi } from "~/localApi";
 import { useProjects } from "../../state/entities";
 import { useProjectIconFallbacks } from "../../state/projects";
 import { threadEnvironment } from "../../state/threads";
-import { canShareWithGuestAtom } from "./guestShareAvailability";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useAtomValue } from "@effect/atom-react";
@@ -120,14 +119,10 @@ export const ChatHeader = memo(function ChatHeader({
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
   );
-  const canShareWithGuest = useAtomValue(canShareWithGuestAtom(activeThreadEnvironmentId));
   const originThreadRef =
     originThreadEnvironmentId !== undefined && originThreadId !== undefined
       ? scopeThreadRef(originThreadEnvironmentId, originThreadId)
       : null;
-  const canShareOriginWithGuest = useAtomValue(
-    canShareWithGuestAtom(originThreadEnvironmentId ?? activeThreadEnvironmentId),
-  );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
@@ -152,7 +147,7 @@ export const ChatHeader = memo(function ChatHeader({
       ? renaming.title
       : null;
   const isRenamingTitle = renamingTitle !== null;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the breadcrumb list DOM via ResizeObserver, a frame and font loads to collapse the parent title
+  // oxlint-disable-next-line p3code/no-unreasoned-state-sync -- measures the breadcrumb list DOM via ResizeObserver, a frame and font loads to collapse the parent title
   useEffect(() => {
     const list = breadcrumbContainerRef.current?.querySelector("ol");
     if (!list || originTitle === null) return;
@@ -242,13 +237,11 @@ export const ChatHeader = memo(function ChatHeader({
     projectCwd: activeProjectCwd,
     onStartRename: startRename,
     onFind: onFindInThread,
-    canShareWithGuest,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
   });
   const { openMenu: openOriginMenu } = useThreadActionMenu({
     threadRef: originThreadRef,
     projectCwd: null,
-    canShareWithGuest: canShareOriginWithGuest,
   });
   const handleOriginContextMenu = (event: ReactMouseEvent) => {
     // The header's own handler opens the current thread's menu.

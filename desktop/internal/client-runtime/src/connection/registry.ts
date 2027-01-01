@@ -1,7 +1,7 @@
-import { routineSpan } from "@t3tools/shared/routineSpan";
+import { routineSpan } from "@p3tools/shared/routineSpan";
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -115,7 +115,7 @@ export class EnvironmentRegistry extends Context.Service<
     readonly start: Effect.Effect<void>;
     /**
      * Succeeds with `false` and changes nothing for a platform-managed environment. `adopt` is the
-     * `relayGeneration` of a T3 Connect listing: it skips an environment saved or removed here, or a
+     * `relayGeneration` of a P3 Connect listing: it skips an environment saved or removed here, or a
      * listing a later sign-out ended. `knownAddressOnly` fails like `assertKnownAddress`. Every
      * route takes the registration's label, the name its server reported.
      */
@@ -124,19 +124,19 @@ export class EnvironmentRegistry extends Context.Service<
       options?: RegistrationOptions,
     ) => Effect.Effect<boolean, Persistence.ConnectionPersistenceError | ConnectionBlockedError>;
     /**
-     * Drops the T3 Connect routes of machines the account no longer lists. Their other routes and
+     * Drops the P3 Connect routes of machines the account no longer lists. Their other routes and
      * their cached data stay, and one linked again is saved again. `adopt` works as in `register`.
      */
     readonly dropUnlisted: (
       listed: Pick<ReadonlySet<string>, "has">,
       options: { readonly adopt: number },
     ) => Effect.Effect<void>;
-    /** Dropped machines whose data is still here, which a T3 Connect sign-out clears too. */
+    /** Dropped machines whose data is still here, which a P3 Connect sign-out clears too. */
     readonly unlisted: Effect.Effect<
       ReadonlyArray<EnvironmentId>,
       Persistence.ConnectionPersistenceError
     >;
-    /** Counts sign-out cleanups, each of which ends the T3 Connect listings before it. */
+    /** Counts sign-out cleanups, each of which ends the P3 Connect listings before it. */
     readonly relayGeneration: Effect.Effect<number>;
     /**
      * Fails when the route would add a new address to a saved user environment. Pairing that does
@@ -250,7 +250,7 @@ export class EnvironmentRegistry extends Context.Service<
       },
     ) => Stream.Stream<A, E, Exclude<R, EnvironmentSupervisor.EnvironmentSupervisor>>;
   }
->()("@t3tools/client-runtime/connection/registry/EnvironmentRegistry") {}
+>()("@p3tools/client-runtime/connection/registry/EnvironmentRegistry") {}
 
 interface EnvironmentServiceScope {
   readonly entry: ConnectionCatalogEntry;
@@ -1163,7 +1163,7 @@ export const make = Effect.gen(function* () {
         }
         const entry = (yield* SubscriptionRef.get(entries)).get(input.environmentId);
         if (entry === undefined) return Option.none<ConnectionCatalogEntry>();
-        // A report can arrive after T3 Connect was dropped, and nothing learned over it may return.
+        // A report can arrive after P3 Connect was dropped, and nothing learned over it may return.
         const { activeRoute } = input;
         if (
           (activeRoute.target._tag === "RelayConnectionTarget" ||
@@ -1272,7 +1272,7 @@ export const make = Effect.gen(function* () {
         if (listed.has(environmentId) || !hasRelayRoute(entry)) continue;
         yield* withLeaseLock(environmentId, dropConnectRoutes(environmentId)).pipe(
           Effect.catch((error) =>
-            Effect.logWarning("Could not drop a machine T3 Connect no longer lists.", {
+            Effect.logWarning("Could not drop a machine P3 Connect no longer lists.", {
               environmentId,
               error,
             }),

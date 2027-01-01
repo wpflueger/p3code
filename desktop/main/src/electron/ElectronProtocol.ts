@@ -11,8 +11,6 @@ import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
 
-import type { CustomFrontendSource } from "../app/DesktopCustomFrontend.ts";
-import { unavailableHtml } from "../window/DesktopFrontendPages.ts";
 import { proxyRequest } from "./FrontendServer.ts";
 
 const DESKTOP_HOST = "app";
@@ -58,7 +56,6 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
 export type DesktopProtocolRegistrationInput = {
   readonly scheme: string;
   readonly clerkFrontendApiHostname: string | undefined;
-  readonly custom: () => CustomFrontendSource | undefined;
 } & ({ readonly assetDirectory: string } | { readonly targetOrigin: URL });
 
 export class ElectronProtocol extends Context.Service<
@@ -68,7 +65,7 @@ export class ElectronProtocol extends Context.Service<
       input: DesktopProtocolRegistrationInput,
     ) => Effect.Effect<void, ElectronProtocolRegistrationError, Scope.Scope>;
   }
->()("@t3tools/desktop/electron/ElectronProtocol") {}
+>()("@p3tools/desktop/electron/ElectronProtocol") {}
 
 function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
   const clerkOrigin = input.clerkFrontendApiHostname
@@ -148,7 +145,6 @@ export const layerSchemePrivileges = Layer.effectDiscard(registerDesktopSchemePr
 const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   request: Request,
   assetDirectory: string,
-  local: boolean,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -171,15 +167,7 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
     const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
     if (stat?.type !== "File") filePath = path.join(root, "index.html");
   }
-  let readPath = filePath;
-  if (local) {
-    const resolved = yield* fileSystem.realPath(filePath).pipe(Effect.orElseSucceed(() => null));
-    if (resolved === null || !resolved.startsWith(root + path.sep)) {
-      return new Response(null, { status: 404 });
-    }
-    readPath = resolved;
-  }
-  const contents = yield* fileSystem.readFile(readPath).pipe(Effect.orElseSucceed(() => null));
+  const contents = yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
   if (contents === null) return new Response(null, { status: 404 });
   // Slice the exact view instead of copying, without exposing the rest of a pooled Buffer slab.
   const body =
@@ -216,37 +204,16 @@ export const make = Effect.gen(function* () {
         Effect.try({
           try: () => {
             Electron.protocol.handle(input.scheme, async (request) => {
-              const custom = input.custom();
-              const source = custom ?? input;
               const response = await runPromise(
-                "assetDirectory" in source
-                  ? serveDesktopAsset(request, source.assetDirectory, !!custom)
-                  : proxyRequest(request, source, DESKTOP_HOST).pipe(
+                "assetDirectory" in input
+                  ? serveDesktopAsset(request, input.assetDirectory)
+                  : proxyRequest(request, input.targetOrigin, DESKTOP_HOST).pipe(
                       Effect.catchTags({
-                        ElectronProtocolFetchError: (error) =>
-                          custom
-                            ? Effect.succeed(new Response(null, { status: 502 }))
-                            : Effect.die(error.cause),
+                        ElectronProtocolFetchError: (error) => Effect.die(error.cause),
                       }),
                     ),
               );
-              if (
-                custom &&
-                !response.ok &&
-                request.method === "GET" &&
-                isDocumentRequest(request)
-              ) {
-                await response.body?.cancel().catch(() => {});
-                return new Response(unavailableHtml(custom), {
-                  status: 503,
-                  headers: {
-                    "Content-Type": "text/html; charset=utf-8",
-                    "Cache-Control": "no-store",
-                    "Content-Security-Policy": contentSecurityPolicy,
-                  },
-                });
-              }
-              if ("assetDirectory" in source) {
+              if ("assetDirectory" in input) {
                 response.headers.set("Content-Security-Policy", contentSecurityPolicy);
                 return response;
               }

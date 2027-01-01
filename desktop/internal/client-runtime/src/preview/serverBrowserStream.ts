@@ -5,7 +5,7 @@ import {
   PREVIEW_STREAM_UNAVAILABLE_CLOSE_CODE,
   type PreviewStreamHostSetup,
   type PreviewViewportSetting,
-} from "@t3tools/contracts/preview";
+} from "@p3tools/contracts/preview";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -611,21 +611,23 @@ const decodeHostSetup = (reason: string): PreviewStreamHostSetup => {
       return { need: value.need, command: value.command };
     }
   } catch {}
-  return { need: "sandbox", command: "sudo npx t3 browser setup" };
+  return { need: "sandbox", command: "" };
 };
 
 export const previewStreamHostSetupMessage = (
   setup: PreviewStreamHostSetup,
   resolve: M = mSource,
 ) =>
-  setup.need === "sandbox"
-    ? resolve(
-        msg(
-          "This server's host blocks the sandbox its browser runs in. Run this once on the host, then try again:",
-        ),
-      )
-    : resolve(
-        msg(
-          "This server's host is missing libraries its browser needs. Run this once on the host, then try again:",
-        ),
-      );
+  !setup.command
+    ? resolve(msg("Browser unavailable"))
+    : setup.need === "sandbox"
+      ? resolve(
+          msg(
+            "This server's host blocks the sandbox its browser runs in. Run this once on the host, then try again:",
+          ),
+        )
+      : resolve(
+          msg(
+            "This server's host is missing libraries its browser needs. Run this once on the host, then try again:",
+          ),
+        );

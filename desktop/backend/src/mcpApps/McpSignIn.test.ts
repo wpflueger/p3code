@@ -4,7 +4,7 @@ import {
   type McpServerConfig,
   type ResolvedMcpServer,
   McpServerName,
-} from "@t3tools/contracts/agentTools";
+} from "@p3tools/contracts/agentTools";
 import {
   EnvironmentId,
   EventId,
@@ -17,12 +17,12 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@p3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import * as IdAllocator from "@p3tools/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
+import type * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -222,11 +222,11 @@ const gatewayOffPolicy = {
 const withHarness = <A, E>(
   options: {
     readonly enabled: boolean;
-    /** T3's discovery finds no OAuth sign-in for the server. */
-    readonly t3CantSignIn?: boolean;
-    /** T3 refused where the server sends its sign-in. */
+    /** P3's discovery finds no OAuth sign-in for the server. */
+    readonly p3CantSignIn?: boolean;
+    /** P3 refused where the server sends its sign-in. */
     readonly untrusted?: boolean;
-    /** Fails the second T3 start attempt as untrusted to exercise retry overlap. */
+    /** Fails the second P3 start attempt as untrusted to exercise retry overlap. */
     readonly untrustedAfterFirst?: boolean;
     /** Settings no longer have the server the route was recorded for. */
     readonly removed?: boolean;
@@ -242,7 +242,7 @@ const withHarness = <A, E>(
   body: (input: {
     readonly service: McpSignIn.McpSignIn["Service"];
     readonly calls: {
-      readonly t3Completed: Array<string>;
+      readonly p3Completed: Array<string>;
       readonly native: Array<string>;
       readonly released: () => number;
       readonly reconnected: Array<string>;
@@ -253,7 +253,7 @@ const withHarness = <A, E>(
   let startCount = 0;
   let holdsToken = options.routed === true;
   const calls = {
-    t3Completed: [] as Array<string>,
+    p3Completed: [] as Array<string>,
     native: [] as Array<string>,
     released: () => releasedCount,
     reconnected: [] as Array<string>,
@@ -309,7 +309,7 @@ const withHarness = <A, E>(
       start: (server) => {
         startCount += 1;
         const untrusted = options.untrusted || (options.untrustedAfterFirst && startCount > 1);
-        return options.t3CantSignIn || untrusted
+        return options.p3CantSignIn || untrusted
           ? Effect.fail(
               new McpClientOAuth.McpClientOAuthError({
                 server: server.name,
@@ -324,7 +324,7 @@ const withHarness = <A, E>(
       complete: (_server, callbackUrl) =>
         Effect.sync(() => {
           holdsToken = true;
-          calls.t3Completed.push(callbackUrl);
+          calls.p3Completed.push(callbackUrl);
         }),
       status: () => Effect.succeed("signedOut"),
       accessToken: () => Effect.undefined,
@@ -409,7 +409,7 @@ const withHarness = <A, E>(
 
 const callbackUrl = "http://127.0.0.1:4000/callback?code=c";
 
-it.effect("signs a gateway server in through T3, then reopens the idle agent through it", () =>
+it.effect("signs a gateway server in through P3, then reopens the idle agent through it", () =>
   Effect.gen(function* () {
     // Routed when the session started, or added after it and so not routed yet.
     for (const unrouted of [false, true]) {
@@ -418,7 +418,7 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
           const started = yield* service.start(input);
           assert.strictEqual(started.authorizationUrl, "https://logs.example/authorize");
           yield* service.complete({ ...input, callbackUrl });
-          assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+          assert.deepStrictEqual(calls.p3Completed, [callbackUrl]);
           assert.deepStrictEqual(calls.native, []);
           assert.strictEqual(calls.released(), 1);
         }),
@@ -428,17 +428,17 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
 );
 
 it.effect(
-  "keeps the agent's own sign-in when the gateway is off or T3 can't sign the server in",
+  "keeps the agent's own sign-in when the gateway is off or P3 can't sign the server in",
   () =>
     Effect.gen(function* () {
-      for (const options of [{ enabled: false }, { enabled: true, t3CantSignIn: true }]) {
+      for (const options of [{ enabled: false }, { enabled: true, p3CantSignIn: true }]) {
         yield* withHarness(options, ({ service, calls }) =>
           Effect.gen(function* () {
             const started = yield* service.start(input);
             assert.strictEqual(started.authorizationUrl, "https://agent.example/authorize");
             yield* service.complete({ ...input, callbackUrl });
             assert.deepStrictEqual(calls.native, ["start", "complete"]);
-            assert.deepStrictEqual(calls.t3Completed, []);
+            assert.deepStrictEqual(calls.p3Completed, []);
             assert.strictEqual(calls.released(), 0);
           }),
         );
@@ -447,31 +447,31 @@ it.effect(
 );
 
 it.effect("finishes a sign-in only with the owner that started it", () =>
-  // Without an active start, a pasted address goes to neither T3's OAuth nor the agent.
+  // Without an active start, a pasted address goes to neither P3's OAuth nor the agent.
   withHarness({ enabled: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(service.complete({ ...input, callbackUrl }));
       assert.strictEqual(error.detail, "Start the sign-in to logs again.");
-      assert.deepStrictEqual(calls.t3Completed, []);
+      assert.deepStrictEqual(calls.p3Completed, []);
       assert.deepStrictEqual(calls.native, []);
     }),
   ),
 );
 
-it.effect("keeps the active T3 sign-in owner when a second start fails", () =>
+it.effect("keeps the active P3 sign-in owner when a second start fails", () =>
   withHarness({ enabled: true, untrustedAfterFirst: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       yield* service.start(input);
       const retryError = yield* Effect.flip(service.start(input));
       assert.include(retryError.detail, "doesn't trust");
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+      assert.deepStrictEqual(calls.p3Completed, [callbackUrl]);
       assert.deepStrictEqual(calls.native, []);
     }),
   ),
 );
 
-it.effect("never falls back to the agent when T3 refused to trust the sign-in server", () =>
+it.effect("never falls back to the agent when P3 refused to trust the sign-in server", () =>
   withHarness({ enabled: true, untrusted: true }, ({ service, calls }) =>
     Effect.gen(function* () {
       const error = yield* Effect.flip(service.start(input));
@@ -483,7 +483,7 @@ it.effect("never falls back to the agent when T3 refused to trust the sign-in se
 
 it.effect("checks the server against current settings, and spares a session already routed", () =>
   Effect.gen(function* () {
-    // Removed since the route was recorded: T3 no longer signs it in; the agent's own card does.
+    // Removed since the route was recorded: P3 no longer signs it in; the agent's own card does.
     yield* withHarness({ enabled: true, removed: true }, ({ service }) =>
       Effect.gen(function* () {
         const started = yield* service.start(input);
@@ -496,7 +496,7 @@ it.effect("checks the server against current settings, and spares a session alre
       Effect.gen(function* () {
         yield* service.start(input);
         yield* service.complete({ ...input, callbackUrl });
-        assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+        assert.deepStrictEqual(calls.p3Completed, [callbackUrl]);
         assert.deepStrictEqual(calls.reconnected, ["logs"]);
         assert.strictEqual(calls.released(), 0);
       }),
@@ -518,7 +518,7 @@ it.effect("keeps a provider session another thread still works on", () =>
     Effect.gen(function* () {
       yield* service.start(input);
       yield* service.complete({ ...input, callbackUrl });
-      assert.deepStrictEqual(calls.t3Completed, [callbackUrl]);
+      assert.deepStrictEqual(calls.p3Completed, [callbackUrl]);
       assert.strictEqual(calls.released(), 0);
     }),
   ),
@@ -544,7 +544,7 @@ const withToolsHarness = <A, E, R = never>(
     readonly readNotices: Effect.Effect<ReadonlyArray<string>>;
   }) => Effect.Effect<A, E, R>,
 ) => {
-  // `old` is switched off in settings but still holds T3's sign-in.
+  // `old` is switched off in settings but still holds P3's sign-in.
   // Grants by server name and configured client, as the real store matches them.
   const grantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;
@@ -731,7 +731,7 @@ it.effect("lists the environment's servers for the gateway without a secret", ()
   ),
 );
 
-it.effect("signs a server in and out from Settings, and only while T3 can serve it", () =>
+it.effect("signs a server in and out from Settings, and only while P3 can serve it", () =>
   Effect.gen(function* () {
     const logs = { server: McpServerName.make("logs") };
     yield* withToolsHarness(true, {}, ({ service, calls }) =>
@@ -832,7 +832,7 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
           enabled: true,
           transport: {
             type: "http",
-            url: "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}",
+            url: "https://keyed.example/mcp?key=${P3_TEST_MCP_KEY}",
             headers: [],
           },
         },
@@ -842,9 +842,9 @@ it.effect("lists a server's saved address, never one its variables expanded", ()
       Effect.gen(function* () {
         const listed = yield* service
           .gatewayServers({})
-          .pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_MCP_KEY: "key-secret" }));
+          .pipe(Effect.provideService(HostProcess.Environment, { P3_TEST_MCP_KEY: "key-secret" }));
         const keyed = listed.servers.find((server) => server.name === "keyed");
-        assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${T3_TEST_MCP_KEY}");
+        assert.strictEqual(keyed?.summary, "https://keyed.example/mcp?key=${P3_TEST_MCP_KEY}");
         assert.notInclude(JSON.stringify(listed), "key-secret");
       }),
   ),
@@ -969,7 +969,7 @@ it.effect(
             mcpServers: {
               shared: {
                 enabled: true,
-                transport: { type: "http", url: "${T3_TEST_SHARED_URL}", headers: [] },
+                transport: { type: "http", url: "${P3_TEST_SHARED_URL}", headers: [] },
               },
             },
           },
@@ -986,7 +986,7 @@ it.effect(
             (s) => s.name === "shared",
           );
           assert.strictEqual(listed?.signIn, "signed-in");
-        }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_SHARED_URL: url })),
+        }).pipe(Effect.provideService(HostProcess.Environment, { P3_TEST_SHARED_URL: url })),
     );
   },
 );
@@ -1004,12 +1004,12 @@ it.effect("keeps the sign-in when a server's address is saved as the variable na
         name,
         config: {
           enabled: true,
-          transport: { type: "http", url: "${T3_TEST_NAMED_URL}", headers: [] },
+          transport: { type: "http", url: "${P3_TEST_NAMED_URL}", headers: [] },
         },
       });
       const listed = (yield* service.gatewayServers({})).servers.find((s) => s.name === "named");
       assert.strictEqual(listed?.signIn, "signed-in");
-    }).pipe(Effect.provideService(HostProcess.Environment, { T3_TEST_NAMED_URL: url })),
+    }).pipe(Effect.provideService(HostProcess.Environment, { P3_TEST_NAMED_URL: url })),
   );
 });
 

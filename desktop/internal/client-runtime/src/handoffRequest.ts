@@ -1,4 +1,4 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type { OrchestrationV2TurnItem } from "@p3tools/contracts/orchestrationV2";
 
 export type HandoffRequestItem = Extract<
   OrchestrationV2TurnItem,

@@ -37,7 +37,7 @@ const layerConfig = (overrides: Partial<ServerConfig.ServerConfig["Service"]>) =
     ),
   ).pipe(
     Layer.provide(
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3-server-logger-test-" }).pipe(
+      ServerConfig.layerTest(process.cwd(), { prefix: "p3-server-logger-test-" }).pipe(
         Layer.provide(NodeServices.layer),
         Layer.orDie,
       ),
@@ -84,7 +84,7 @@ describe("ServerLoggerLive", () => {
   it.effect("never sends logged request failures to a remote collector", () =>
     Effect.gen(function* () {
       const { bodies } = yield* logInSpanThrough(
-        { otlpLogsUrl: "https://collector.example.com/v1/logs" },
+        {},
         Effect.logError(
           Cause.die(
             new Error("RequestParseError (GET /ws?wsTicket=ticket-secret&dpop=proof-secret)"),

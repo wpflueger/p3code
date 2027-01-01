@@ -1,23 +1,7 @@
-// oxlint-disable effecttsgo/node-builtin-import -- Electron verifies signed Vite responses with Node's ML-DSA implementation.
-import * as NodeCrypto from "node:crypto";
-
-import {
-  DESKTOP_FRONTEND_HEADER,
-  DESKTOP_FRONTEND_MAX_BYTES,
-  DESKTOP_FRONTEND_PROOF,
-  DESKTOP_FRONTEND_WATCH_PATH,
-  desktopViteClient,
-  frontendProof,
-  isDevProxiedPath,
-} from "@t3tools/shared/devProxy";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Electron from "electron";
-
-type ServerIdentity = { readonly instance: string; readonly key: NodeCrypto.KeyObject };
-
-export type ProxySource = { readonly targetOrigin: URL; readonly identity?: ServerIdentity };
 
 class ElectronProtocolFetchError extends Schema.TaggedError<ElectronProtocolFetchError>()(
   "ElectronProtocolFetchError",
@@ -41,96 +25,9 @@ const fetchWithTransientRetry = (url: string, init: RequestInit) =>
     Effect.retry({ schedule: Schedule.exponential("50 millis", 3), times: 2 }),
   );
 
-const readLimited = (body: ReadableStream<Uint8Array> | null) =>
-  Effect.tryPromise({
-    try: async () => {
-      if (!body) return new Uint8Array();
-      const reader = body.getReader();
-      const chunks: Uint8Array[] = [];
-      let size = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) return Buffer.concat(chunks);
-        size += value.byteLength;
-        if (size > DESKTOP_FRONTEND_MAX_BYTES) return;
-        chunks.push(value);
-      }
-    },
-    catch: (cause) => new ElectronProtocolFetchError({ cause }),
-  });
-
-// A stalled dev server must still let the protocol answer with the recovery page.
-const withDeadline = <A>(effect: Effect.Effect<A, ElectronProtocolFetchError>) =>
-  effect.pipe(
-    Effect.timeoutOrElse({
-      duration: "30 seconds",
-      orElse: () => Effect.fail(new ElectronProtocolFetchError({ cause: "Timed out" })),
-    }),
-  );
-
-const frontendRequest = {
-  credentials: "omit",
-  redirect: "error",
-  cache: "no-store",
-} satisfies RequestInit;
-
-// Untraced: it runs inside proxyRequest's span.
-const proxySigned = Effect.fnUntraced(function* (
-  request: Request,
-  targetUrl: URL,
-  identity: ServerIdentity,
-) {
-  const challenge = NodeCrypto.randomBytes(16).toString("hex");
-  const response = yield* fetchWithTransientRetry(targetUrl.href, {
-    ...frontendRequest,
-    signal: yield* Effect.abortSignal,
-    headers: {
-      [DESKTOP_FRONTEND_HEADER]: challenge,
-      accept: request.headers.get("accept") ?? "*/*",
-    },
-  });
-  const { instance, key } = identity;
-  const type = response.headers.get("content-type") ?? "";
-  const signature = response.headers.get(DESKTOP_FRONTEND_PROOF);
-  if (
-    response.redirected ||
-    response.headers.get(DESKTOP_FRONTEND_HEADER) !== instance ||
-    !signature
-  ) {
-    return new Response(null, { status: 503 });
-  }
-  const bytes = yield* readLimited(response.body);
-  if (!bytes) return new Response(null, { status: 502 });
-  const digest = NodeCrypto.createHash("sha256").update(bytes).digest("hex");
-  const proof = frontendProof(
-    challenge,
-    instance,
-    targetUrl.pathname + targetUrl.search,
-    response.status,
-    type,
-    digest,
-  );
-  if (!NodeCrypto.verify(null, proof, key, Buffer.from(signature, "base64url"))) {
-    return new Response(null, { status: 503 });
-  }
-  const viteClient =
-    targetUrl.pathname === "/@vite/client" || targetUrl.pathname === "/bundledDevClient.mjs";
-  const body =
-    viteClient && response.ok
-      ? desktopViteClient(new TextDecoder().decode(bytes), targetUrl)
-      : bytes;
-  return new Response(response.body === null ? null : body, {
-    status: response.status,
-    headers: {
-      "Content-Type": type,
-      "Cache-Control": "no-store",
-    },
-  });
-}, Effect.scoped);
-
 export const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
   request: Request,
-  source: ProxySource,
+  targetOrigin: URL,
   desktopHost: string,
 ) {
   const requestUrl = new URL(request.url);
@@ -139,19 +36,9 @@ export const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function*
   }
 
   // Assign the path so leading slashes cannot replace the configured host.
-  const targetUrl = new URL(source.targetOrigin);
+  const targetUrl = new URL(targetOrigin);
   targetUrl.pathname = requestUrl.pathname;
   targetUrl.search = requestUrl.search;
-  if (source.identity) {
-    if (
-      request.method !== "GET" ||
-      isDevProxiedPath(targetUrl.pathname) ||
-      targetUrl.pathname === DESKTOP_FRONTEND_WATCH_PATH
-    ) {
-      return new Response(null, { status: 404 });
-    }
-    return yield* withDeadline(proxySigned(request, targetUrl, source.identity));
-  }
 
   const headers = new Headers(request.headers);
   const headersToRemove: string[] = [];

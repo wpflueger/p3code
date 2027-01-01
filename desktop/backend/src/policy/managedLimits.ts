@@ -4,8 +4,8 @@
  *
  * @module managedLimits
  */
-import type { ServerAuthPolicy } from "@t3tools/contracts/auth";
-import type { ManagedPolicyClient, ManagedPolicyDocument } from "@t3tools/contracts/managedPolicy";
+import type { ServerAuthPolicy } from "@p3tools/contracts/auth";
+import type { ManagedPolicyClient, ManagedPolicyDocument } from "@p3tools/contracts/managedPolicy";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { loopbackBindAddress } from "../auth/utils.ts";
@@ -14,7 +14,7 @@ export class ManagedPolicyRefusedError extends Schema.TaggedError<ManagedPolicyR
   "ManagedPolicyRefusedError",
   {
     organization: Schema.String,
-    /** What the policy does not allow, for example "T3 Connect". */
+    /** What the policy does not allow, for example "remote clients". */
     action: Schema.String,
     /** What that means for this request, for example "so the server cannot listen on 0.0.0.0". */
     detail: Schema.optionalKey(Schema.String),
@@ -49,7 +49,7 @@ export function allowsAuthPolicy(policy: PolicyDocument, authPolicy: ServerAuthP
 /** Whether anything off this machine may pair, by LAN, Tailscale, or a minted link. */
 const allowsRemoteClients = (policy: PolicyDocument) =>
   allowsAuthPolicy(policy, "remote-reachable");
-/** T3 Connect is a way for remote clients in, so a policy without `remote` turns it off too. */
+/** Preserve the inherited Connect denial in policy summaries. */
 export const allowsConnect = (policy: PolicyDocument) =>
   policy.document?.limits?.connect !== false && allowsRemoteClients(policy);
 const refuse = (policy: PolicyDocument, action: string, detail?: string) =>
@@ -80,7 +80,7 @@ export const checkServerReachability = Effect.fn("managedLimits.checkServerReach
       refuseRemoteClients(
         policy,
         input.privateNetworkOnly === true
-          ? "so the background service cannot listen on private networks; set T3CODE_HOST=127.0.0.1 in its service.env"
+          ? "so the background service cannot listen on private networks; set P3CODE_HOST=127.0.0.1 in its service.env"
           : `so the server cannot listen on ${input.host === "" ? "every interface" : (input.host ?? "this host")}`,
       );
     if (!allowsAuthPolicy(policy, input.authPolicy)) {

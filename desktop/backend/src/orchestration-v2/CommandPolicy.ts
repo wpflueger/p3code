@@ -1,6 +1,6 @@
-import { CommandId, ThreadId, type RunId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { CommandId, ThreadId, type RunId } from "@p3tools/contracts/baseSchemas";
+import type { ChatAttachment } from "@p3tools/contracts/chatAttachment";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   type OrchestrationV2Command,
   type OrchestrationV2GoalCommand,
@@ -8,18 +8,18 @@ import {
   type OrchestrationV2Run,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { isSlashCommand } from "@t3tools/shared/composerTrigger";
-import { modelSelectionsEqual } from "@t3tools/shared/model";
-import { latestExecutedRun } from "@t3tools/shared/orchestrationV2ThreadError";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { isSlashCommand } from "@p3tools/shared/composerTrigger";
+import { modelSelectionsEqual } from "@p3tools/shared/model";
+import { latestExecutedRun } from "@p3tools/shared/orchestrationV2ThreadError";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 export const CanRememberProjectApproval = Context.Reference<boolean>(
-  "t3/orchestration-v2/CanRememberProjectApproval",
+  "p3/orchestration-v2/CanRememberProjectApproval",
   { defaultValue: () => false },
 );
 
@@ -81,7 +81,7 @@ export function isNativeMaintenanceCommand(message: {
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly context?:
-    | import("@t3tools/contracts/composerContext").OrchestrationMessageContext
+    | import("@p3tools/contracts/composerContext").OrchestrationMessageContext
     | undefined;
 }): boolean {
   return (
@@ -336,7 +336,7 @@ export interface CommandPolicyV2Shape {
 }
 
 export class CommandPolicyV2 extends Context.Service<CommandPolicyV2, CommandPolicyV2Shape>()(
-  "t3/orchestration-v2/CommandPolicy/CommandPolicyV2",
+  "p3/orchestration-v2/CommandPolicy/CommandPolicyV2",
 ) {}
 
 function unsupported(

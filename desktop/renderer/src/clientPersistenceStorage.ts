@@ -1,9 +1,9 @@
-import { ClientSettingsSchema, type ClientSettings } from "@t3tools/contracts/settings";
-import { SavedClientSettings } from "@t3tools/shared/clientSettingsFile";
+import { ClientSettingsSchema, type ClientSettings } from "@p3tools/contracts/settings";
+import { SavedClientSettings } from "@p3tools/shared/clientSettingsFile";
 
 import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";
 
-const CLIENT_SETTINGS_STORAGE_KEY = "t3code:client-settings:v1";
+const CLIENT_SETTINGS_STORAGE_KEY = "p3code:client-settings:v1";
 
 function hasWindow(): boolean {
   return typeof window !== "undefined";

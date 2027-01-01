@@ -12,13 +12,13 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
 
-import { DEFAULT_SERVER_SETTINGS, ServerSettingsError } from "@t3tools/contracts/settings";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import { readSourceControlHostSettings } from "@t3tools/source-control-core/shared/definition";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import { DEFAULT_SERVER_SETTINGS, ServerSettingsError } from "@p3tools/contracts/settings";
+import * as SourceControlHost from "@p3tools/source-control-core/server/SourceControlHost";
+import * as SourceControlRateLimit from "@p3tools/source-control-core/server/SourceControlRateLimit";
+import { readSourceControlHostSettings } from "@p3tools/source-control-core/shared/definition";
+import * as FeatureFlags from "@p3tools/shared/FeatureFlags";
+import { applyServerSettingsPatch } from "@p3tools/shared/serverSettings";
+import * as TestSourceControlHost from "@p3tools/source-control-testing/TestSourceControlHost";
 
 import * as GitHubClient from "../shared/definition.ts";
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
@@ -158,7 +158,7 @@ const installedOn = (sent: Sent): Reply =>
     ? {
         body: {
           installations: [
-            { id: 1, repository_selection: "all", account: { login: "pingdotgg" } },
+            { id: 1, repository_selection: "all", account: { login: "wpflueger" } },
             { id: 2, repository_selection: "selected", account: { login: "acme" } },
           ],
         },
@@ -458,7 +458,7 @@ describe("GitHubAppAccess", () => {
     });
     return Effect.gen(function* () {
       const access = yield* GitHubAppAccess.GitHubAppAccess;
-      expect(yield* access.reach("github.com", "pingdotgg/t3code")).toBe("covered");
+      expect(yield* access.reach("github.com", "wpflueger/p3code")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/one")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/two")).toBe("not-covered");
       expect(yield* access.reach("github.com", "https://github.com/Acme/One.git")).toBe("covered");
@@ -501,7 +501,7 @@ describe("GitHubAppAccess", () => {
         access
           .credentialFor("github.com", repository)
           .pipe(Effect.map((held) => Redacted.value(held.token)));
-      expect(yield* tokenFor("pingdotgg/t3code")).toBe("ghu_current");
+      expect(yield* tokenFor("wpflueger/p3code")).toBe("ghu_current");
       expect(yield* tokenFor("someone/else")).toBe("gh-token");
     }).pipe(Effect.provide(layer));
   });

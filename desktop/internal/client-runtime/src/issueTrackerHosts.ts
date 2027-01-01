@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@p3tools/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { type M, msg, type Msg } from "gt-i18n";
 

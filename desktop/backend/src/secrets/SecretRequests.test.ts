@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import {
   EventId,
   MessageId,
@@ -15,15 +15,15 @@ import {
   SecretRef,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ServerCommand } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { SecretProviderId } from "@t3tools/contracts/secretReference";
-import { SecretProviderKind } from "@t3tools/contracts/settings";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
-import { defineSecretProviderDriver } from "@t3tools/secret-provider-core/server/driver";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
-import { defineSecretProvider } from "@t3tools/secret-provider-core/shared/definition";
+} from "@p3tools/contracts/baseSchemas";
+import type { OrchestrationV2ServerCommand } from "@p3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { SecretProviderId } from "@p3tools/contracts/secretReference";
+import { SecretProviderKind } from "@p3tools/contracts/settings";
+import type * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
+import { defineSecretProviderDriver } from "@p3tools/secret-provider-core/server/driver";
+import * as SecretResolver from "@p3tools/secret-provider-core/server/SecretResolver";
+import { defineSecretProvider } from "@p3tools/secret-provider-core/shared/definition";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -573,7 +573,7 @@ it.effect("traces and counts a saved answer without ever recording the value", (
       Effect.map((snapshots) => {
         const found = snapshots.find(
           (snapshot) =>
-            snapshot.id === "t3_secret_refs_consumed_total" &&
+            snapshot.id === "p3_secret_refs_consumed_total" &&
             snapshot.attributes?.result === "used",
         );
         return found?.type === "Counter" ? Number(found.state.count) : 0;

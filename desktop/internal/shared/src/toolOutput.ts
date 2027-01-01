@@ -1,7 +1,7 @@
 import {
   isProviderSendTurnSupportedImageMimeType,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
-} from "@t3tools/contracts/chatAttachment";
+} from "@p3tools/contracts/chatAttachment";
 import * as Predicate from "effect/Predicate";
 
 import {
@@ -15,10 +15,10 @@ import {
   readMcpAppReference,
   type McpAppReference,
 } from "./mcpApp.ts";
-import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
+import { resolveP3McpToolId } from "./p3McpToolPresentation.ts";
 
 export const SEND_TO_USER_TOOL_NAME = "send_to_user";
-const HOME_WIDGET_SET_TOOL_NAME = "t3_widget_set";
+const HOME_WIDGET_SET_TOOL_NAME = "p3_widget_set";
 // 4,000 UTF-16 units stay inside MAX_PARSED_BYTES even as 3-byte characters.
 export const SEND_TO_USER_MAX_LENGTH = 4_000;
 
@@ -155,19 +155,19 @@ function readEntries<T>(
   return entries;
 }
 
-/** T3 tools whose call writes to, launches or stops one other thread. */
+/** P3 tools whose call writes to, launches or stops one other thread. */
 export const THREAD_ACTION_TOOLS: ReadonlySet<string> = new Set([
-  "t3_thread_send",
-  "t3_thread_send_attachments",
-  "t3_thread_launch",
-  "t3_thread_interrupt",
+  "p3_thread_send",
+  "p3_thread_send_attachments",
+  "p3_thread_launch",
+  "p3_thread_interrupt",
 ]);
 
 export function compactDynamicToolOutput(
   value: unknown,
   toolName?: string | null,
 ): CompactToolOutput | undefined {
-  const readsThread = resolveT3McpToolId(toolName) === "t3_thread_read";
+  const readsThread = resolveP3McpToolId(toolName) === "p3_thread_read";
   const budget: ResultReadBudget = {
     // Thread-read pages can exceed the generic envelope budget before JSON escaping.
     remainingBytes: readsThread ? 128 * 1024 : MAX_PARSED_BYTES,
@@ -183,7 +183,7 @@ export function compactDynamicToolOutput(
       if (id !== undefined) output[key] = id;
     }
     if (
-      THREAD_ACTION_TOOLS.has(resolveT3McpToolId(toolName) ?? "") &&
+      THREAD_ACTION_TOOLS.has(resolveP3McpToolId(toolName) ?? "") &&
       typeof data.link === "string" &&
       data.link.length <= 2048
     ) {
@@ -290,7 +290,7 @@ export function compactDynamicToolOutput(
   return Object.keys(output).length === 0 ? undefined : output;
 }
 
-// OpenCode 2 Code Mode reports a script's nested T3 tool calls as one item with the script's result.
+// OpenCode 2 Code Mode reports a script's nested P3 tool calls as one item with the script's result.
 const OPENCODE_CODE_MODE_TOOL_NAME = "execute";
 
 export function htmlRenderFromToolItem(item: {
@@ -299,7 +299,7 @@ export function htmlRenderFromToolItem(item: {
 }): HtmlRenderReference | undefined {
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
-    resolveT3McpToolId(item.toolName) !== HTML_RENDER_TOOL_NAME
+    resolveP3McpToolId(item.toolName) !== HTML_RENDER_TOOL_NAME
   ) {
     return undefined;
   }
@@ -314,7 +314,7 @@ export function sentMessageFromToolItem(item: {
 }): string | undefined {
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
-    resolveT3McpToolId(item.toolName) !== SEND_TO_USER_TOOL_NAME
+    resolveP3McpToolId(item.toolName) !== SEND_TO_USER_TOOL_NAME
   ) {
     return undefined;
   }
@@ -327,7 +327,7 @@ export function previewRecordingIdFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
 }): string | undefined {
-  if (resolveT3McpToolId(item.toolName) !== "preview_recording_stop") return undefined;
+  if (resolveP3McpToolId(item.toolName) !== "preview_recording_stop") return undefined;
   const budget: ResultReadBudget = {
     remainingBytes: MAX_PARSED_BYTES,
     remainingNodes: MAX_ENVELOPE_NODES,
@@ -338,14 +338,14 @@ export function previewRecordingIdFromToolItem(item: {
 }
 
 /**
- * Compact structured result a T3 MCP tool carries on its turn item.
+ * Compact structured result a P3 MCP tool carries on its turn item.
  * Preserves every metadata field clients, summaries, and attachment retention read.
  */
-export function compactT3McpToolOutput(
+export function compactP3McpToolOutput(
   toolName: string | null | undefined,
   value: unknown,
 ): Record<string, unknown> | undefined {
-  const resolved = resolveT3McpToolId(toolName);
+  const resolved = resolveP3McpToolId(toolName);
   if (resolved === null) return undefined;
   const compact = compactDynamicToolOutput(value, resolved);
   if (resolved === "preview_recording_stop" && !compact?.isError) {
@@ -488,14 +488,14 @@ export function omitToolOutputImageData(value: unknown): unknown {
   return omit(value);
 }
 
-/** The widget `t3_widget_set` saved, which clients show as a card the user can place. */
+/** The widget `p3_widget_set` saved, which clients show as a card the user can place. */
 export function homeWidgetIdFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
 }): string | undefined {
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
-    resolveT3McpToolId(item.toolName) !== HOME_WIDGET_SET_TOOL_NAME
+    resolveP3McpToolId(item.toolName) !== HOME_WIDGET_SET_TOOL_NAME
   ) {
     return undefined;
   }

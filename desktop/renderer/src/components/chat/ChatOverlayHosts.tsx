@@ -1,6 +1,6 @@
-import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
-import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
+import type { EnvironmentId, MessageId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@p3tools/contracts/orchestrationV2";
+import { rewindFileRestore } from "@p3tools/client-runtime/state/thread-repositories";
 import { useAtomValue } from "@effect/atom-react";
 import { T, Var } from "gt-react";
 import * as Atom from "effect/reactivity/Atom";
@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
-import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
+import { findRevertCheckpoint } from "@p3tools/client-runtime/state/thread-checkpoints";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
 import { registerChatOverlay } from "./threadOverlayRetention";

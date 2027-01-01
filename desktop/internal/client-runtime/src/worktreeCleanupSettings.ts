@@ -1,11 +1,11 @@
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectId } from "@p3tools/contracts/baseSchemas";
 import type {
   ServerSettings,
   ServerSettingsPatch,
   WorktreeCleanup,
   WorktreeCleanupRules,
-} from "@t3tools/contracts/settings";
-import { resolveWorktreeCleanup } from "@t3tools/shared/projectSettings";
+} from "@p3tools/contracts/settings";
+import { resolveWorktreeCleanup } from "@p3tools/shared/projectSettings";
 import { msg } from "gt-i18n";
 
 /** What cleanup leaves alone. */

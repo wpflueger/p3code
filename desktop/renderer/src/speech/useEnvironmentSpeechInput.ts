@@ -1,6 +1,6 @@
 import { useStableCallback } from "../hooks/useStableCallback";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { AttachmentAddition } from "@t3tools/client-runtime/state/attachments";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { AttachmentAddition } from "@p3tools/client-runtime/state/attachments";
 import { type VoiceInputTarget } from "./voiceInputSession";
 
 type DraftInput = {

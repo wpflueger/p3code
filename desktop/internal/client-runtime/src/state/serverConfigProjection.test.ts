@@ -2,16 +2,16 @@ import {
   compactProviderModelCapabilities,
   type ServerConfig,
   type ServerConfigStreamEvent,
-} from "@t3tools/contracts/server";
+} from "@p3tools/contracts/server";
 import {
   DEFAULT_SERVER_SETTINGS,
   diffServerSettingsWire,
   encodeSparseServerSettings,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   compileResolvedKeybindingsConfig,
-} from "@t3tools/shared/keybindings";
+} from "@p3tools/shared/keybindings";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 

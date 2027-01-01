@@ -1,9 +1,9 @@
 import { msg } from "gt-i18n";
 import { MarkedText, translatableMessage } from "../errors/translatable.ts";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { RelayHostRequest } from "@t3tools/contracts/relay";
-import { hostKeyThumbprint, hostRequestCode } from "@t3tools/shared/hostRequest";
-import { decodeRelayJwt } from "@t3tools/shared/relayJwt";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { RelayHostRequest } from "@p3tools/contracts/relay";
+import { hostKeyThumbprint, hostRequestCode } from "@p3tools/shared/hostRequest";
+import { decodeRelayJwt } from "@p3tools/shared/relayJwt";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -44,7 +44,7 @@ export interface ManagedRelaySnapshotState<A> {
 }
 
 export interface ManagedRelayQueryEvent {
-  readonly operation: "environments" | "devices" | "t3chat-link" | "host-requests";
+  readonly operation: "environments" | "devices" | "p3chat-link" | "host-requests";
   readonly stage: "clerk-token" | "relay-request";
   readonly phase: "start" | "success" | "failure";
   readonly accountId: string;
@@ -129,14 +129,14 @@ export function createManagedRelaySession(input: ManagedRelaySessionInput): Mana
           try: () => readCachedClerkToken(nowMillis),
           catch: (cause) =>
             new ManagedRelaySessionError({
-              ...translatableMessage(msg("Could not obtain the T3 Connect session token.")),
+              ...translatableMessage(msg("Could not obtain the P3 Connect session token.")),
               cause,
             }),
         }).pipe(Effect.timeoutOption(CLERK_TOKEN_READ_TIMEOUT_MS));
         if (Option.isSome(token)) return token.value;
       }
       return yield* new ManagedRelaySessionError(
-        translatableMessage(msg("Timed out obtaining the T3 Connect session token.")),
+        translatableMessage(msg("Timed out obtaining the P3 Connect session token.")),
       );
     }),
   };
@@ -181,17 +181,17 @@ function readSessionClerkToken(
       (token): token is string => Boolean(token),
       () =>
         new ManagedRelaySessionError(
-          translatableMessage(msg("The T3 Connect session token is unavailable.")),
+          translatableMessage(msg("The P3 Connect session token is unavailable.")),
         ),
     ),
   );
 }
 
 const SIGN_IN_BEFORE = {
-  deregister: msg("Sign in to T3 Connect before deregistering an environment."),
-  "link-t3chat": msg("Sign in to T3 Connect before linking T3 Chat."),
-  "unlink-t3chat": msg("Sign in to T3 Connect before unlinking T3 Chat."),
-  "decide-host-request": msg("Sign in to T3 Connect before adding or rejecting a machine."),
+  deregister: msg("Sign in to P3 Connect before deregistering an environment."),
+  "link-p3chat": msg("Sign in to P3 Connect before linking P3 Chat."),
+  "unlink-p3chat": msg("Sign in to P3 Connect before unlinking P3 Chat."),
+  "decide-host-request": msg("Sign in to P3 Connect before adding or rejecting a machine."),
 };
 
 function requireSessionClerkToken(

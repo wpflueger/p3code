@@ -13,9 +13,9 @@ import * as NodeOS from "node:os";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Electron from "electron";
-import * as NetService from "@t3tools/shared/Net";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { WindowsPathRegistry, makeWindowsPathReader } from "@t3tools/shared/shell";
+import * as NetService from "@p3tools/shared/Net";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { WindowsPathRegistry, makeWindowsPathReader } from "@p3tools/shared/shell";
 import * as DesktopIpc from "./ipc/DesktopIpc.ts";
 import * as ElectronApp from "./electron/ElectronApp.ts";
 import * as ElectronDialog from "./electron/ElectronDialog.ts";
@@ -31,7 +31,6 @@ import * as DesktopAppActivation from "./app/DesktopAppActivation.ts";
 import * as DesktopWebLinks from "./app/DesktopWebLinks.ts";
 import * as DesktopAppIdentity from "./app/DesktopAppIdentity.ts";
 import * as DesktopConnectionCatalogStore from "./app/DesktopConnectionCatalogStore.ts";
-import * as DesktopCustomFrontend from "./app/DesktopCustomFrontend.ts";
 import * as DesktopApplicationMenu from "./window/DesktopApplicationMenu.ts";
 import * as DesktopAssets from "./app/DesktopAssets.ts";
 import * as DesktopClockFormat from "./app/DesktopClockFormat.ts";
@@ -176,7 +175,6 @@ const layerDesktopApplication = Layer.mergeAll(
   DesktopWebLinks.layer,
   DesktopApplicationMenu.layer,
 ).pipe(
-  Layer.provideMerge(DesktopCustomFrontend.layer),
   Layer.provideMerge(layerDesktopSnapShot),
   Layer.provideMerge(layerDesktopTray),
   Layer.provideMerge(

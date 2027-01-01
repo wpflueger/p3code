@@ -2,31 +2,31 @@ import * as NetAddress from "effect/net/NetAddress";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { ThreadToolOverrides, McpServerProjectOverrides } from "@t3tools/contracts/agentTools";
+import type { ThreadToolOverrides, McpServerProjectOverrides } from "@p3tools/contracts/agentTools";
 import {
   EnvironmentId,
   EventId,
   ProjectId,
   ThreadId,
   type ProviderSessionId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@p3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   type OrchestrationV2AppThread,
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
   missingWorkspaceMessage,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import {
   ServerSettingsError,
   type ServerSettings as ServerSettingsType,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import type {
   ThreadPullRequestLink,
   ThreadPullRequestWatch,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@p3tools/contracts/threadPullRequest";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -51,11 +51,11 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ProjectEnrichmentService from "../project/ProjectEnrichmentService.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
-import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
+import * as P3ProjectFileLoader from "../project/P3ProjectFileLoader.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
-import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as McpProviderSession from "@p3tools/provider-core/server/mcpSession";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -67,7 +67,7 @@ import { normalizeCodexThreadLoadModelSelection } from "./Adapters/CodexAdapter.
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import * as EventStore from "./EventStore.ts";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import * as IdAllocator from "@p3tools/provider-core/server/IdAllocator";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as AgentPullRequestEnds from "./AgentPullRequestEnds.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -83,7 +83,7 @@ import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as CommandOutputHub from "./CommandOutputHub.ts";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
 const layerTestStores = Layer.merge(EventStore.layer, ProjectionStore.layer).pipe(
@@ -467,7 +467,6 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     readonly runtimeIdleTimeoutMs?: number;
     readonly hangSessionScopeClose?: boolean;
     readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
-    readonly feedbackModes?: Array<string | undefined>;
     readonly prepareCompaction?: ProviderAdapter.ProviderAdapterSessionRuntime["prepareCompaction"];
     readonly interruptTurn?: Effect.Effect<void>;
     readonly beforeUnload?: Effect.Effect<void>;
@@ -622,18 +621,9 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
               ),
               Effect.as(threadInput.providerThread),
             ),
-          startTurn: (input) =>
-            Effect.sync(() => options.feedbackModes?.push(input.agentFeedback)).pipe(
-              Effect.andThen(options.startTurn ?? Effect.void),
-            ),
-          resumeTurn: (input) =>
-            Effect.sync(() => options.feedbackModes?.push(input.agentFeedback)).pipe(
-              Effect.andThen(options.startTurn ?? Effect.void),
-            ),
-          compactThread: (input) =>
-            Effect.sync(() => options.feedbackModes?.push(input.agentFeedback)).pipe(
-              Effect.andThen(options.startTurn ?? Effect.void),
-            ),
+          startTurn: () => options.startTurn ?? Effect.void,
+          resumeTurn: () => options.startTurn ?? Effect.void,
+          compactThread: () => options.startTurn ?? Effect.void,
           ...(options.prepareCompaction === undefined
             ? {}
             : {
@@ -728,7 +718,6 @@ function layerTest(input: {
   readonly runtimeIdleTimeoutMs?: number;
   readonly hangSessionScopeClose?: boolean;
   readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
-  readonly feedbackModes?: Array<string | undefined>;
   readonly prepareCompaction?: ProviderAdapter.ProviderAdapterSessionRuntime["prepareCompaction"];
   readonly interruptTurn?: Effect.Effect<void>;
   readonly beforeUnload?: Effect.Effect<void>;
@@ -802,7 +791,6 @@ function layerTest(input: {
         ? {}
         : { hangSessionScopeClose: input.hangSessionScopeClose }),
       ...(input.startTurn === undefined ? {} : { startTurn: input.startTurn }),
-      ...(input.feedbackModes === undefined ? {} : { feedbackModes: input.feedbackModes }),
       ...(input.prepareCompaction === undefined
         ? {}
         : { prepareCompaction: input.prepareCompaction }),
@@ -835,7 +823,7 @@ function layerTest(input: {
       : layerPausingMcpRegistry(input.pauseResolve);
   const layerProjectMetadata = ProjectEnrichmentService.layer.pipe(
     Layer.provide(RepositoryIdentityResolver.layer),
-    Layer.provide(ProjectFaviconResolver.layer.pipe(Layer.provide(T3ProjectFileLoader.layer))),
+    Layer.provide(ProjectFaviconResolver.layer.pipe(Layer.provide(P3ProjectFileLoader.layer))),
     Layer.provideMerge(WorkspacePaths.layer),
   );
   const layerTestProjectService = RuntimeLayer.layerProjectService.pipe(
@@ -2518,9 +2506,9 @@ it.effect("a pull request watch started by the current run counts as a pending w
                 pullRequests: [
                   {
                     host: "github.com",
-                    repository: "pingdotgg/t3code",
+                    repository: "wpflueger/p3code",
                     number: 1,
-                    url: "https://github.com/pingdotgg/t3code/pull/1",
+                    url: "https://github.com/wpflueger/p3code/pull/1",
                     source: "agent",
                     linkedAt: later,
                     snapshot: null,
@@ -4026,67 +4014,6 @@ it.effect(
         );
       }).pipe(Effect.provide(layerTest({ state })), Effect.scoped);
     }),
-);
-
-it.effect("ProviderSessionManagerV2 sends the feedback mode with every turn it submits", () =>
-  Effect.gen(function* () {
-    const state = yield* Ref.make(emptyState);
-    const feedbackModes: Array<string | undefined> = [];
-    yield* Effect.gen(function* () {
-      const eventSink = yield* EventSink.EventSinkV2;
-      const idAllocator = yield* IdAllocator.IdAllocatorV2;
-      const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
-      const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
-      const now = yield* DateTime.now;
-      const threadId = ThreadId.make("thread-provider-session-manager-feedback-mode");
-      const providerSessionId = idAllocator.derive.providerSession({
-        providerInstanceId: modelSelection.instanceId,
-      });
-      yield* eventSink.write({
-        events: [yield* makeThreadCreatedEvent({ idAllocator, threadId, now })],
-      });
-      const runtime = yield* manager.open({
-        threadId,
-        providerSessionId,
-        modelSelection,
-        runtimePolicy,
-      });
-      const runId = idAllocator.derive.run({ threadId, ordinal: 1 });
-      const messageId = yield* idAllocator.allocate.message({ threadId, ordinal: 1 });
-      const turn = {
-        appThread: (yield* projectionStore.getThreadProjection(threadId)).thread,
-        threadId,
-        runId,
-        runOrdinal: 1,
-        providerTurnOrdinal: 1,
-        attemptId: idAllocator.derive.runAttempt({ runId, attemptOrdinal: 1 }),
-        rootNodeId: idAllocator.derive.rootNode({ runId }),
-        providerThread: makeProviderThread({ idAllocator, threadId, providerSessionId, now }),
-        modelSelection,
-        runtimePolicy,
-      };
-      const message = {
-        createdBy: "user",
-        creationSource: "web",
-        messageId,
-        text: "start",
-        attachments: [],
-      } as const;
-      yield* runtime.startTurn({ ...turn, message });
-      yield* runtime.resumeTurn!({ ...turn, messageId });
-      yield* runtime.compactThread!({ ...turn, message });
-      assert.deepEqual(feedbackModes, ["auto", "auto", "auto"]);
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          state,
-          feedbackModes,
-          serverSettingsLayer: ServerSettings.layerTest({ agentFeedback: { mode: "auto" } }),
-        }),
-      ),
-      Effect.scoped,
-    );
-  }),
 );
 
 it.effect(

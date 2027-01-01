@@ -1,7 +1,7 @@
 # P3 Code
 
-P3 Code is an unofficial fork of T3 Code for macOS and native Windows desktops.
-It is independent of T3 Tools, Inc. and is under development.
+P3 Code is an independent, unofficial desktop fork for macOS and native Windows.
+It is under development and has no affiliation with the original maintainers.
 
 **This is a desktop MVP. Enterprise qualification is pending.**
 Use synthetic data and an isolated build environment.
@@ -69,4 +69,4 @@ The source code in this repository is licensed under the [MIT License](./LICENSE
 ## Trademarks
 
 The original project retains its trademarks and branding. See the upstream
-[trademark policy](TRADEMARK.md). Replace inherited T3 branding before distribution.
+[trademark policy](TRADEMARK.md).

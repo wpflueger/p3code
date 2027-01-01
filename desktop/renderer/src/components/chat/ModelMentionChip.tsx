@@ -1,8 +1,8 @@
 import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
-import { modelMentionSlugCandidates } from "@t3tools/client-runtime/composer-model-mentions";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { modelMentionSlugCandidates } from "@p3tools/client-runtime/composer-model-mentions";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ProviderDriverKind } from "@p3tools/contracts/providerInstance";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 

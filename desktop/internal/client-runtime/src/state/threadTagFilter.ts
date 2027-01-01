@@ -1,9 +1,9 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import {
   isListedThreadLineage,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@p3tools/contracts/orchestrationV2";
 
 import { threadKey } from "./entities.ts";
 

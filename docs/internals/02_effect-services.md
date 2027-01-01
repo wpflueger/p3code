@@ -1,9 +1,9 @@
 # Effect services
 
 Server features are Effect services. Transports call them: WebSocket RPC handlers in
-[`ws.ts`](../../apps/server/src/ws.ts), HTTP routes, MCP tools, scheduled tasks, and the CLI. This
+`ws.ts`, HTTP routes, MCP tools, scheduled tasks, and the CLI. This
 page holds the rules for writing them. The
-[Effect Service Conventions](../../.macroscope/check-run-agents/effect-service-conventions.md)
+Effect Service Conventions
 review check enforces the same rules; keep the two in step.
 
 ## Where a feature lives
@@ -30,16 +30,16 @@ message) are fine next to the service; the capability itself is the method.
 ```
 
 Handlers don't add their own spans or request metrics. Group middleware authorizes every call
-([`RpcAuthorization.ts`](../../apps/server/src/auth/RpcAuthorization.ts)), and the server's group
+(`RpcAuthorization.ts`), and the server's group
 also instruments it
-([`RpcInstrumentation.ts`](../../apps/server/src/observability/RpcInstrumentation.ts)). A handler
+(`RpcInstrumentation.ts`). A handler
 with per-call context, such as a thread id, adds it with `Effect.annotateCurrentSpan`.
 
 ## Shape of a service module
 
 One module per service, in this order: imports, errors and schemas, the `Context.Service` tag with
-its interface inline, `make`, then `layer`. [`WorkspacePaths.ts`](../../apps/server/src/workspace/WorkspacePaths.ts)
-and [`T3ProjectFileLoader.ts`](../../apps/server/src/project/T3ProjectFileLoader.ts) are good
+its interface inline, `make`, then `layer`. `WorkspacePaths.ts`
+and `P3ProjectFileLoader.ts` are good
 references.
 
 ```ts
@@ -55,7 +55,7 @@ export class FooWriteError extends Schema.TaggedError<FooWriteError>()("FooWrite
 export class Foo extends Context.Service<
   Foo,
   { readonly write: (input: { readonly path: string }) => Effect.Effect<void, FooWriteError> }
->()("t3/area/Foo") {}
+>()("p3/area/Foo") {}
 
 const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -70,7 +70,7 @@ export const layer = Layer.effect(Foo, make);
   `import * as Effect from "effect/Effect"`, never `import { Effect } from "effect"`. Consumers use
   a service module the same way: `import * as Foo from "./Foo.ts"`, then `yield* Foo.Foo` and
   `Foo.layer`. Never `import { layer as fooLayer }`. Named imports are fine for
-  `@t3tools/contracts/*` modules and for modules used only for a pure helper, error, schema, config value, or
+  `@p3tools/contracts/*` modules and for modules used only for a pure helper, error, schema, config value, or
   type. A barrel exposes a whole service module as `export * as TokenStore from "./tokenStore.ts"`,
   not as renamed `make` and `layer` exports.
 - **Interface.** No standalone `FooShape`; name the type `Foo["Service"]`.
@@ -83,7 +83,7 @@ export const layer = Layer.effect(Foo, make);
   imports it. Knip fails CI on an unused export. Don't write `make = Effect.succeed(...)` to force
   `Layer.effect`; use the constructor that fits, like `Layer.succeed` or `Layer.sync`.
 - **Names.** A module named for its implementation uses plain `make` and `layer`
-  ([`NodePtyAdapter.ts`](../../apps/server/src/terminal/NodePtyAdapter.ts)). A port module that also
+  (`NodePtyAdapter.ts`). A port module that also
   holds implementations names them, like `makeCloudflaredRelayClient` and `layerCloudflared`.
 - **Moves.** Moving a service deletes the old files and updates every consumer, including
   orchestration, MCP, tests, and integration harnesses. No re-export shims.

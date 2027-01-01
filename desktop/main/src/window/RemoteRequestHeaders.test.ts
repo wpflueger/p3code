@@ -8,12 +8,12 @@ import {
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
   desktopOrigin: "p3code://app",
   mainWebContentsId: 42,
-  clerkFrontendApiHostname: "clerk.t3.codes",
+  clerkFrontendApiHostname: "clerk.p3.invalid",
   isDevelopment: false,
 };
 
 describe("RemoteRequestHeaders", () => {
-  it.each(["https://remote.example.com/.well-known/t3/environment"])(
+  it.each(["https://remote.example.com/.well-known/p3/environment"])(
     "strips Origin and Sec-Fetch-* on outbound main-window %s requests",
     (url) => {
       const headers = stripDesktopOriginHeaders(packagedPolicy, {
@@ -56,7 +56,10 @@ describe("RemoteRequestHeaders", () => {
   });
 
   it("preserves headers for Clerk frontend API requests", () => {
-    for (const url of ["https://clerk.t3.codes/v1/client", "https://CLERK.T3.CODES./v1/client"]) {
+    for (const url of [
+      "https://clerk.p3.invalid/v1/client",
+      "https://CLERK.p3.invalid./v1/client",
+    ]) {
       const headers = stripDesktopOriginHeaders(packagedPolicy, {
         url,
         webContentsId: 42,

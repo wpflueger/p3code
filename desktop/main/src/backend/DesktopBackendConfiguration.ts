@@ -1,5 +1,5 @@
-import { currentDesktopBootstrapToken } from "@t3tools/shared/desktopBootstrapToken";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { currentDesktopBootstrapToken } from "@p3tools/shared/desktopBootstrapToken";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -42,7 +42,7 @@ export class DesktopBackendConfiguration extends Context.Service<
     readonly resolvePrimaryLabel: Effect.Effect<string>;
     readonly currentBootstrapToken: Effect.Effect<string, PlatformError.PlatformError>;
   }
->()("@t3tools/desktop/backend/DesktopBackendConfiguration") {}
+>()("@p3tools/desktop/backend/DesktopBackendConfiguration") {}
 
 interface BackendObservabilitySettings {
   readonly otlpTracesUrl: Option.Option<string>;
@@ -57,15 +57,15 @@ const emptyBackendObservabilitySettings: BackendObservabilitySettings = {
 };
 
 const DESKTOP_BACKEND_ENV_NAMES = [
-  "T3CODE_PORT",
-  "T3CODE_MODE",
-  "T3CODE_NO_BROWSER",
-  "T3CODE_HOST",
-  "T3CODE_DESKTOP_WS_URL",
-  "T3CODE_DESKTOP_LAN_HOST",
-  "T3CODE_DESKTOP_HTTPS_ENDPOINTS",
-  "T3CODE_TAILSCALE_SERVE",
-  "T3CODE_TAILSCALE_SERVE_PORT",
+  "P3CODE_PORT",
+  "P3CODE_MODE",
+  "P3CODE_NO_BROWSER",
+  "P3CODE_HOST",
+  "P3CODE_DESKTOP_WS_URL",
+  "P3CODE_DESKTOP_LAN_HOST",
+  "P3CODE_DESKTOP_HTTPS_ENDPOINTS",
+  "P3CODE_TAILSCALE_SERVE",
+  "P3CODE_TAILSCALE_SERVE_PORT",
 ] as const;
 
 // Windows forwards these variables into WSL only through WSLENV.
@@ -81,7 +81,7 @@ const withoutWindowsDetectorLayers = (compatLayer: string | undefined): string |
     .join(" ") || undefined;
 
 function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
-  return platform === "win32" ? "t3-resource-monitor.exe" : "t3-resource-monitor";
+  return platform === "win32" ? "p3-resource-monitor.exe" : "p3-resource-monitor";
 }
 
 const resolveResourceMonitorPath = Effect.fn(
@@ -126,7 +126,7 @@ interface SharedBootstrapInput {
 }
 
 // Matches the server's DESKTOP_HOST_SCOPE_ENV.
-const DESKTOP_HOST_SCOPE_ENV = "T3CODE_DESKTOP_HOST_SCOPE";
+const DESKTOP_HOST_SCOPE_ENV = "P3CODE_DESKTOP_HOST_SCOPE";
 const HOST_SCOPE_FILE_NAME = "desktop-host-scope";
 const HOST_SCOPE_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -176,7 +176,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       mode: "desktop" as const,
       noBrowser: true,
       port: backendExposure.port,
-      t3Home: environment.baseDir,
+      p3Home: environment.baseDir,
       host: "127.0.0.1",
       desktopBootstrapToken: input.bootstrapToken,
       desktopBootstrapSecret: input.bootstrapSecret,
@@ -209,12 +209,12 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         ...backendChildEnvPatch(),
         __COMPAT_LAYER: withoutWindowsDetectorLayers(hostEnv.__COMPAT_LAYER),
         ELECTRON_RUN_AS_NODE: "1",
-        T3CODE_HOME: environment.baseDir,
-        T3CODE_TELEMETRY_ENABLED: "false",
-        T3CODE_TELEMETRY_TIER: "off",
-        T3CODE_OTEL_SDK_DISABLED: "true",
-        T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
-        T3CODE_CLI_PATH: Option.getOrUndefined(input.cliPath),
+        P3CODE_HOME: environment.baseDir,
+        P3CODE_TELEMETRY_ENABLED: "false",
+        P3CODE_TELEMETRY_TIER: "off",
+        P3CODE_OTEL_SDK_DISABLED: "true",
+        P3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
+        P3CODE_CLI_PATH: Option.getOrUndefined(input.cliPath),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
       extendEnv: true,

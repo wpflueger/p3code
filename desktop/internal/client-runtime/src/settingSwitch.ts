@@ -1,5 +1,5 @@
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { type ServerSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import { type ServerSettings } from "@p3tools/contracts/settings";
 
 import type { EnvironmentServerConfig } from "./connection/presentation.ts";
 

@@ -1,25 +1,25 @@
 import { discoverLocalProviders } from "./provider/builtInDrivers.ts";
-import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
+import { isManagedDriverAllowed } from "@p3tools/contracts/managedPolicy";
 import {
   AcpRegistryOperationError,
   type AcpRegistryDisableProviderInput,
   type AcpRegistryListProvidersInput,
   type AcpRegistrySetProviderInput,
-} from "@t3tools/contracts/acpRegistry";
-import { AgentToolsListError } from "@t3tools/contracts/agentTools";
-import type { ApplicationStoredEvent } from "@t3tools/contracts/applicationEvent";
+} from "@p3tools/contracts/acpRegistry";
+import { AgentToolsListError } from "@p3tools/contracts/agentTools";
+import type { ApplicationStoredEvent } from "@p3tools/contracts/applicationEvent";
 import {
   AssetWorkspaceContextNotFoundError,
   AssetWorkspaceContextResolutionError,
   SOURCE_CONTROL_MEDIA_ASSET,
-} from "@t3tools/contracts/assets";
+} from "@p3tools/contracts/assets";
 import {
   AuthOrchestrationOperateScope,
   AuthTerminalOperateScope,
   AuthProvidersManageScope,
   AuthSettingsWriteScope,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts/auth";
+} from "@p3tools/contracts/auth";
 import {
   CommandId,
   AuthSessionId,
@@ -31,17 +31,17 @@ import {
   RpcClientId,
   ThreadId,
   type MessageId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
   ChatAttachmentId,
   PersistChatAttachmentsError,
-} from "@t3tools/contracts/chatAttachment";
+} from "@p3tools/contracts/chatAttachment";
 import {
   OrchestrationGetFullThreadDiffError,
   OrchestrationGetTurnDiffError,
-} from "@t3tools/contracts/checkpointDiff";
-import type { EditorId, FileManagerRevealKind } from "@t3tools/contracts/editor";
+} from "@p3tools/contracts/checkpointDiff";
+import type { EditorId, FileManagerRevealKind } from "@p3tools/contracts/editor";
 import {
   type ExecutionEnvironmentCapabilities,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
@@ -49,18 +49,18 @@ import {
   HTTP_USAGE_LIMIT_SOURCES_CAPABILITY,
   SETTINGS_SECRET_REFERENCES_CAPABILITY,
   ORCHESTRATION_PROTOCOL_VERSION,
-} from "@t3tools/contracts/environment";
-import { type FilesystemBrowseFailure, FilesystemBrowseError } from "@t3tools/contracts/filesystem";
+} from "@p3tools/contracts/environment";
+import { type FilesystemBrowseFailure, FilesystemBrowseError } from "@p3tools/contracts/filesystem";
 import {
   GitCommandError,
   type GitActionProgressEvent,
   type GitManagerServiceError,
   type GitRunStackedActionInput,
   type GitRunStackedActionResult,
-} from "@t3tools/contracts/git";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
-import { OrchestrationDispatchCommandError } from "@t3tools/contracts/orchestrationDispatch";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+} from "@p3tools/contracts/git";
+import type { ResolvedKeybindingsConfig } from "@p3tools/contracts/keybindings";
+import { OrchestrationDispatchCommandError } from "@p3tools/contracts/orchestrationDispatch";
+import type { OrchestrationProjectShell } from "@p3tools/contracts/orchestrationProject";
 import {
   type OrchestrationV2SearchThreadInput,
   type OrchestrationV2ThreadProjection,
@@ -74,8 +74,8 @@ import {
   OrchestrationV2GetShellSnapshotError,
   OrchestrationV2GetThreadProjectionError,
   OrchestrationV2ThreadLaunchError,
-} from "@t3tools/contracts/orchestrationV2";
-import type { DiscoveredLocalServerList } from "@t3tools/contracts/preview";
+} from "@p3tools/contracts/orchestrationV2";
+import type { DiscoveredLocalServerList } from "@p3tools/contracts/preview";
 import {
   type ProjectEntriesFailure,
   type ProjectFileFailure,
@@ -87,12 +87,12 @@ import {
   ProjectSearchEntriesError,
   ProjectWriteFileError,
   ProjectMutationError,
-} from "@t3tools/contracts/project";
-import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
-import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
-import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
-import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
-import type { ScheduledTaskListResult } from "@t3tools/contracts/scheduledTask";
+} from "@p3tools/contracts/project";
+import { ProviderSetupError } from "@p3tools/contracts/providerSetup";
+import type { UsageLimitSourceSnapshot } from "@p3tools/contracts/providerUsageLimits";
+import type { PullRequestRef } from "@p3tools/contracts/pullRequest";
+import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@p3tools/contracts/rpc";
+import type { ScheduledTaskListResult } from "@p3tools/contracts/scheduledTask";
 import {
   type CompactServerConfig,
   type ServerConfig as ClientServerConfig,
@@ -107,26 +107,25 @@ import {
   serverProviderCheckStamps,
   serverProviderDeltas,
   usageLimitSourceCheckStamps,
-} from "@t3tools/contracts/server";
+} from "@p3tools/contracts/server";
 import {
   CLIENT_LABS_SETTING_KEYS,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   diffServerSettingsWire,
   encodeSparseServerSettings,
   type ServerSettings as ContractServerSettings,
-} from "@t3tools/contracts/settings";
-import type { TerminalMetadataStreamEvent } from "@t3tools/contracts/terminal";
-import { OrchestrationSearchThreadsError } from "@t3tools/contracts/threadSearch";
-import { WorkflowRequestError } from "@t3tools/contracts/workflow";
+} from "@p3tools/contracts/settings";
+import type { TerminalMetadataStreamEvent } from "@p3tools/contracts/terminal";
+import { OrchestrationSearchThreadsError } from "@p3tools/contracts/threadSearch";
+import { WorkflowRequestError } from "@p3tools/contracts/workflow";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as HttpObservability from "@t3tools/shared/httpObservability";
+import * as FeatureFlags from "@p3tools/shared/FeatureFlags";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   extractKeybindingOverrides,
-} from "@t3tools/shared/keybindings";
+} from "@p3tools/shared/keybindings";
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -230,7 +229,7 @@ import {
   projectThreadProjectionForWire,
   threadStreamEventItem,
 } from "./orchestration-v2/WireProjection.ts";
-import { dedupeSnapshotBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
+import { dedupeSnapshotBodies } from "@p3tools/shared/orchestrationV2DedupedBodies";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
@@ -246,8 +245,8 @@ import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.t
 import * as ProviderAuthService from "./provider/ProviderAuthService.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
+import * as SecretResolver from "@p3tools/secret-provider-core/server/SecretResolver";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
@@ -324,18 +323,18 @@ import * as VcsProjectConfig from "./vcs/VcsProjectConfig.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";
 import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import { isNetworkPath } from "@t3tools/shared/path";
+import * as SourceControlRateLimit from "@p3tools/source-control-core/server/SourceControlRateLimit";
+import { isNetworkPath } from "@p3tools/shared/path";
 import {
   parseSocketAckWindow,
   SOCKET_ACK_WINDOW_QUERY_PARAM,
   SOCKET_FRAME_PARTS_QUERY_PARAM,
   splitLargeSocketFrames,
-} from "@t3tools/shared/socketFrameParts";
+} from "@p3tools/shared/socketFrameParts";
 import {
   sameUsageLimitCommandCoverage,
   withUsageLimitsCommands,
-} from "@t3tools/shared/usageLimits";
+} from "@p3tools/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
@@ -2184,35 +2183,9 @@ export const layerServerConfigWsRpc = (options: {
           observability: {
             logsDirectoryPath: config.logsDir,
             localTracingEnabled: true,
-            browserTraceUpload: {
-              gzip: true,
-              sampleRoutineSpans:
-                config.otlpTracesUrl === undefined && ServerConfig.sampleRoutineSpans(config),
-            },
-            ...(config.otlpTracesUrl !== undefined
-              ? {
-                  otlpTracesUrl: HttpObservability.redactConfiguredUrl(config.otlpTracesUrl),
-                  otlpTracesSource: config.otlpTracesSource,
-                  otlpTracesVariable: config.otlpTracesVariable,
-                }
-              : {}),
-            otlpTracesEnabled: config.otlpTracesUrl !== undefined,
-            ...(config.otlpMetricsUrl !== undefined
-              ? {
-                  otlpMetricsUrl: HttpObservability.redactConfiguredUrl(config.otlpMetricsUrl),
-                  otlpMetricsSource: config.otlpMetricsSource,
-                  otlpMetricsVariable: config.otlpMetricsVariable,
-                }
-              : {}),
-            otlpMetricsEnabled: config.otlpMetricsUrl !== undefined,
-            ...(config.otlpLogsUrl !== undefined
-              ? {
-                  otlpLogsUrl: HttpObservability.redactConfiguredUrl(config.otlpLogsUrl),
-                  otlpLogsSource: config.otlpLogsSource,
-                  otlpLogsVariable: config.otlpLogsVariable,
-                }
-              : {}),
-            otlpLogsEnabled: config.otlpLogsUrl !== undefined,
+            otlpTracesEnabled: false,
+            otlpMetricsEnabled: false,
+            otlpLogsEnabled: false,
             telemetry: { effectiveTier: "off", configuredTier: "off" } as const,
             relayTracingAllowed: false,
           },

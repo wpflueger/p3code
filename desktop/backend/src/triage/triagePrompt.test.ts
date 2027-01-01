@@ -7,5 +7,5 @@ it("keeps support instructions local and directs drafts only to P3", () => {
   assert.deepEqual(prompt.match(/https?:\/\/[\w./-]+/g), [
     "https://github.com/wpflueger/p3code/issues",
   ]);
-  assert.notMatch(prompt, /pingdotgg|gh api|git clone|raw\.githubusercontent/);
+  assert.notMatch(prompt, /wpflueger|gh api|git clone|raw\.githubusercontent/);
 });

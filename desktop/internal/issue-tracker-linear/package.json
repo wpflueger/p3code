@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/issue-tracker-linear",
+  "name": "@p3tools/issue-tracker-linear",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,8 +10,8 @@
     "generate": "graphqlgen"
   },
   "dependencies": {
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/source-control-core": "workspace:*",
+    "@p3tools/contracts": "workspace:*",
+    "@p3tools/source-control-core": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

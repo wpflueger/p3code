@@ -17,7 +17,7 @@ import {
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
   type AuthGrantScope,
-} from "@t3tools/contracts/auth";
+} from "@p3tools/contracts/auth";
 import { msg } from "gt-i18n";
 
 export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
@@ -103,13 +103,13 @@ export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
   {
     scope: AuthRelayWriteScope,
     title: msg("Manage relay"),
-    description: msg("Update relay preferences or unlink T3 Connect."),
+    description: msg("Update relay preferences or unlink P3 Connect."),
   },
   {
     scope: AuthRelayConfigureScope,
     title: msg("Configure relay (admin)"),
     description: msg(
-      "Set up or replace T3 Connect, including its trusted pairing credential issuer.",
+      "Set up or replace P3 Connect, including its trusted pairing credential issuer.",
     ),
   },
 ];

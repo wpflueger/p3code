@@ -7,16 +7,16 @@ import * as Path from "effect/Path";
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
 it.effect.each(["darwin", "win32"] as const)(
-  "leaves existing T3 profiles untouched on %s",
+  "leaves existing P3 profiles untouched on %s",
   (platform) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
-      for (const name of ["T3 Code (Alpha)", "t3code", "t3code-v2", "T3 Code (Dev)"]) {
+      for (const name of ["P3 Code (Alpha)", "p3code", "p3code-v2", "P3 Code (Dev)"]) {
         const source = path.join(directory, name);
         yield* fs.makeDirectory(source);
-        yield* fs.writeFileString(path.join(source, "Local State"), "T3-only");
+        yield* fs.writeFileString(path.join(source, "Local State"), "P3-only");
       }
       for (const isDevelopment of [true, false]) {
         const profile = yield* resolveUserDataPath({
@@ -45,7 +45,7 @@ it.effect.each([{ profile: "written by Electron 44.10.0", marker: "44.10.0" }])(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "t3-v2-gpu-cache-" });
+      const userDataPath = yield* fs.makeTempDirectoryScoped({ prefix: "p3-v2-gpu-cache-" });
       for (const name of gpuCacheDirectories) {
         yield* fs.makeDirectory(path.join(userDataPath, name), { recursive: true });
         yield* fs.writeFileString(path.join(userDataPath, name, "data_0"), "44.10.0 shaders");

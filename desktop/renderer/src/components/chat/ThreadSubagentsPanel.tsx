@@ -1,39 +1,39 @@
 import { useAtomValue } from "@effect/atom-react";
 import { textDirection } from "~/textDirection";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
 import {
   sideThreadComposer,
   sideThreadKindOf,
   type SideThreadOpenIntent,
-} from "@t3tools/client-runtime/side-thread";
-import { threadKey } from "@t3tools/client-runtime/state/entities";
+} from "@p3tools/client-runtime/side-thread";
+import { threadKey } from "@p3tools/client-runtime/state/entities";
 import {
   formatSubagentDisplayTitle,
   resolveSubagentMetadata,
   subagentCardDetail,
   subagentDetailPreview,
   summarizeSubagentStatuses,
-} from "@t3tools/client-runtime/state/subagent-display";
+} from "@p3tools/client-runtime/state/subagent-display";
 import {
   isTerminalSubagentStatus,
   promptTitle,
   workflowMemberModelSelection,
   type RuntimeSubagent,
-} from "@t3tools/client-runtime/state/subagentRuntime";
+} from "@p3tools/client-runtime/state/subagentRuntime";
 import {
   deriveThreadSubagentsOverview,
   type ThreadSubagentOverviewRow,
-} from "@t3tools/client-runtime/state/thread-subagents";
-import { subagentRequest, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@p3tools/client-runtime/state/thread-subagents";
+import { subagentRequest, threadFamilyRead } from "@p3tools/client-runtime/state/threads";
+import { AuthOrchestrationOperateScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import type {
   OrchestrationV2Subagent,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
+} from "@p3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@p3tools/contracts/server";
+import { deriveSubagentElapsedMs } from "@p3tools/shared/orchestrationTiming";
 import { LegendList } from "@legendapp/list/react";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";

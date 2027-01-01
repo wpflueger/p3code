@@ -1,9 +1,9 @@
-import type { AuthClientPresentationMetadata } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AuthClientPresentationMetadata } from "@p3tools/contracts/auth";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import type {
   DesktopSshEnvironmentBootstrap,
   DesktopSshEnvironmentTarget,
-} from "@t3tools/contracts/ipc";
+} from "@p3tools/contracts/ipc";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
@@ -33,36 +33,21 @@ export class CloudSession extends Context.Service<
     readonly identity: Effect.Effect<Option.Option<CloudSessionIdentity>>;
     readonly clerkToken: Effect.Effect<string, ConnectionAttemptError>;
   }
->()("@t3tools/client-runtime/platform/capabilities/CloudSession") {}
+>()("@p3tools/client-runtime/platform/capabilities/CloudSession") {}
 
 export class RelayDeviceIdentity extends Context.Service<
   RelayDeviceIdentity,
   {
     readonly deviceId: Effect.Effect<Option.Option<string>, ConnectionAttemptError>;
   }
->()("@t3tools/client-runtime/platform/capabilities/RelayDeviceIdentity") {}
-
-/**
- * A random id this client keeps across launches. Environments it connects to
- * record its hash, so two environments opened from one device share an owner
- * in analytics even when nobody is signed in.
- */
-export class AnalyticsDevice extends Context.Reference<{
-  /** A client with its own telemetry level supplies it. Without it, the host's level decides. */
-  readonly enabled?: () => boolean;
-  readonly id: Effect.Effect<Option.Option<string>>;
-  /** Names of the Labs toggles that are on in this client. Empty unless the client is at Full. */
-  readonly labs?: () => ReadonlyArray<string>;
-}>("@t3tools/client-runtime/platform/capabilities/AnalyticsDevice", {
-  defaultValue: () => ({ id: Effect.succeedNone }),
-}) {}
+>()("@p3tools/client-runtime/platform/capabilities/RelayDeviceIdentity") {}
 
 /**
  * The client's timeline draws history gaps. A thread whose newest turn is too long to load
  * then opens with that turn's prompt, a gap, and its latest rows.
  */
 export class TimelineHistoryGaps extends Context.Reference<boolean>(
-  "@t3tools/client-runtime/platform/capabilities/TimelineHistoryGaps",
+  "@p3tools/client-runtime/platform/capabilities/TimelineHistoryGaps",
   { defaultValue: () => false },
 ) {}
 
@@ -71,14 +56,14 @@ export class ClientPresentation extends Context.Service<
   {
     readonly metadata: AuthClientPresentationMetadata;
   }
->()("@t3tools/client-runtime/platform/capabilities/ClientPresentation") {}
+>()("@p3tools/client-runtime/platform/capabilities/ClientPresentation") {}
 
 export class PrimaryEnvironmentAuth extends Context.Service<
   PrimaryEnvironmentAuth,
   {
     readonly bearerToken: Effect.Effect<Option.Option<string>, ConnectionAttemptError>;
   }
->()("@t3tools/client-runtime/platform/capabilities/PrimaryEnvironmentAuth") {}
+>()("@p3tools/client-runtime/platform/capabilities/PrimaryEnvironmentAuth") {}
 
 export class SshEnvironmentGateway extends Context.Service<
   SshEnvironmentGateway,
@@ -107,4 +92,4 @@ export class SshEnvironmentGateway extends Context.Service<
       target: DesktopSshEnvironmentTarget,
     ) => Effect.Effect<void, ConnectionAttemptError>;
   }
->()("@t3tools/client-runtime/platform/capabilities/SshEnvironmentGateway") {}
+>()("@p3tools/client-runtime/platform/capabilities/SshEnvironmentGateway") {}

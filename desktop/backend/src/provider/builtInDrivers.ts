@@ -1,24 +1,24 @@
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { resolveCommandPath } from "@t3tools/shared/shell";
+import { ProviderDriverKind } from "@p3tools/contracts/providerInstance";
+import { resolveCommandPath } from "@p3tools/shared/shell";
 import * as Effect from "effect/Effect";
 import {
   AcpRegistryDriver,
   type AcpRegistryDriverEnv,
-} from "@t3tools/provider-acp-registry/server/driver";
+} from "@p3tools/provider-acp-registry/server/driver";
 import { AntigravityDriver, type AntigravityDriverEnv } from "./Drivers/AntigravityDriver.ts";
 import { ClaudeDriver, type ClaudeDriverEnv } from "./Drivers/ClaudeDriver.ts";
 import { CodexDriver, type CodexDriverEnv } from "./Drivers/CodexDriver.ts";
-import { CopilotDriver, type CopilotDriverEnv } from "@t3tools/provider-copilot/server";
-import { CursorDriver, type CursorDriverEnv } from "@t3tools/provider-cursor/server";
-import { FxDriver, type FxDriverEnv } from "@t3tools/provider-fx/server";
-import { OpenCodeDriver, type OpenCodeDriverEnv } from "@t3tools/provider-opencode/server/driver";
-import { MuseDriver, type MuseDriverEnv } from "@t3tools/provider-muse/server/driver";
-import { PiDriver, type PiDriverEnv } from "@t3tools/provider-pi/server/driver";
+import { CopilotDriver, type CopilotDriverEnv } from "@p3tools/provider-copilot/server";
+import { CursorDriver, type CursorDriverEnv } from "@p3tools/provider-cursor/server";
+import { FxDriver, type FxDriverEnv } from "@p3tools/provider-fx/server";
+import { OpenCodeDriver, type OpenCodeDriverEnv } from "@p3tools/provider-opencode/server/driver";
+import { MuseDriver, type MuseDriverEnv } from "@p3tools/provider-muse/server/driver";
+import { PiDriver, type PiDriverEnv } from "@p3tools/provider-pi/server/driver";
 import type {
   AnyProviderDriver,
   ProviderUsageReaderEnv,
-} from "@t3tools/provider-core/server/driver";
-import { KiroDriver, type KiroDriverEnv } from "@t3tools/provider-kiro/server";
+} from "@p3tools/provider-core/server/driver";
+import { KiroDriver, type KiroDriverEnv } from "@p3tools/provider-kiro/server";
 
 export type BuiltInDriversEnv =
   | AcpRegistryDriverEnv

@@ -1,4 +1,4 @@
-import type { RelayHostRequest } from "@t3tools/contracts/relay";
+import type { RelayHostRequest } from "@p3tools/contracts/relay";
 import { verifiedHostRequestCode } from "./managedRelayState.ts";
 
 export interface HostRequestNoticeState {

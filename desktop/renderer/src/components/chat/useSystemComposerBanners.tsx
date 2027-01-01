@@ -1,15 +1,15 @@
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, msg, useGT, useMessages } from "gt-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { type EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { type EnvironmentConnectionPresentation } from "@p3tools/client-runtime/connection";
 import { useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@p3tools/client-runtime/state/runtime";
 import { WifiOffIcon } from "lucide-react";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { environmentCatalog } from "../../connection/catalog";
@@ -163,7 +163,7 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
         title: awaitingApproval
           ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is waiting to approve this device`
           : signInMissing
-            ? gt`T3 Connect sign-in did not load`
+            ? gt`P3 Connect sign-in did not load`
             : environmentReconnecting
               ? gt`${{ environment: activeEnvironmentUnavailableState.label }} is reconnecting`
               : gt`${{ environment: activeEnvironmentUnavailableState.label }} is offline`,

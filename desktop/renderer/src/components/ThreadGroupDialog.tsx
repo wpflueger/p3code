@@ -1,16 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
 import { randomUUID } from "../lib/utils";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
+import { enabledEnvironmentIds } from "@p3tools/client-runtime/state/connections";
+import type { EnvironmentThreadShell } from "@p3tools/client-runtime/state/models";
+import { squashAtomCommandFailure } from "@p3tools/client-runtime/state/runtime";
 import {
   searchableThreadGroups,
   threadGroupName,
   threadGroupSearch,
-} from "@t3tools/client-runtime/state/thread-groups";
-import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+} from "@p3tools/client-runtime/state/thread-groups";
+import { filterVisibleThreadListThreads } from "@p3tools/client-runtime/state/thread-list";
+import type { ThreadGroup } from "@p3tools/contracts/orchestrationV2";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { T, useGT, useMessages } from "gt-react";

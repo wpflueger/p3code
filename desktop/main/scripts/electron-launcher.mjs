@@ -20,7 +20,7 @@ const APP_BUNDLE_ID = isDevelopment
 const APP_PROTOCOL_SCHEMES = isDevelopment ? ["p3code-dev"] : ["p3code"];
 const LAUNCHER_VERSION = 22;
 const macIconPngPath = NodePath.join(desktopDir, "resources", "p3.png");
-// oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
+// oxlint-disable-next-line p3code/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 
 function setPlistString(plistPath, key, value) {
@@ -106,7 +106,7 @@ export function makeDevelopmentEnvironmentScript(environment) {
     ["P3CODE_PORT", environment.P3CODE_PORT],
     ["P3CODE_HOME", environment.P3CODE_HOME],
     ["P3CODE_DESKTOP_USER_DATA_DIR", environment.P3CODE_DESKTOP_USER_DATA_DIR],
-    ["T3CODE_COMMIT_HASH", environment.T3CODE_COMMIT_HASH],
+    ["P3CODE_COMMIT_HASH", environment.P3CODE_COMMIT_HASH],
     ["P3CODE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
   ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
   return [

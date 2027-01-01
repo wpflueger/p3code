@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { type PeerLinkSummary } from "@t3tools/contracts/peerLink";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { type PeerLinkSummary } from "@p3tools/contracts/peerLink";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import { linkThroughRoutes } from "./peerLinks.ts";

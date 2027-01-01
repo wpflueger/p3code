@@ -9,21 +9,21 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Builds FIFO paths outside Effect services.
 import * as NodePath from "node:path";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@p3tools/provider-core/server/McpProviderSessions";
 import {
   defaultProviderContinuationIdentity,
   type ProviderInstance,
-} from "@t3tools/provider-core/server/driver";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
-import { fromRunner } from "@t3tools/provider-core/server/textGenerationOperations";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+} from "@p3tools/provider-core/server/driver";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@p3tools/provider-core/server/maintenanceResolver";
+import { fromRunner } from "@p3tools/provider-core/server/textGenerationOperations";
+import * as FeatureFlags from "@p3tools/shared/FeatureFlags";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import {
   AuthEnvironmentScope,
   AuthOrchestrationReadScope,
   AuthSettingsWriteScope,
-} from "@t3tools/contracts/auth";
+} from "@p3tools/contracts/auth";
 import {
   AuthSessionId,
   CheckpointId,
@@ -38,14 +38,14 @@ import {
   TurnItemId,
   ProviderSessionId,
   RunId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/baseSchemas";
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
-} from "@t3tools/contracts/environment";
-import { GitManagerError } from "@t3tools/contracts/git";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+} from "@p3tools/contracts/environment";
+import { GitManagerError } from "@p3tools/contracts/git";
+import type { ProviderOptionDescriptor } from "@p3tools/contracts/model";
+import type { OrchestrationProjectShell } from "@p3tools/contracts/orchestrationProject";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationV2ThreadFamily,
@@ -60,16 +60,16 @@ import {
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
-import { CALM_HOST_PRESSURE } from "@t3tools/contracts/resourceTelemetry";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { UsageLimitSourceSnapshot } from "@p3tools/contracts/providerUsageLimits";
+import { CALM_HOST_PRESSURE } from "@p3tools/contracts/resourceTelemetry";
 import {
   WS_METHODS,
   WsRpcGroup,
   WsServerRefreshProvidersRpc,
   WsSubscribeServerConfigRpc,
-} from "@t3tools/contracts/rpc";
+} from "@p3tools/contracts/rpc";
 import {
   ServerConfigStreamEvent,
   applyServerProviderDeltas,
@@ -77,18 +77,18 @@ import {
   expandProviderModelCapabilities,
   serverConfigSnapshotDigest,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@p3tools/contracts/server";
 import {
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   ServerSettingsUpdateResult,
   applyServerSettingsWirePatch,
-} from "@t3tools/contracts/settings";
-import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+} from "@p3tools/contracts/settings";
+import { UsageLimitSourceId } from "@p3tools/contracts/usageLimitSourceId";
 import {
   DEFAULT_RESOLVED_KEYBINDINGS,
   KEYBINDINGS_DEFAULTS_DIGEST,
   mergeWithDefaultKeybindings,
-} from "@t3tools/shared/keybindings";
+} from "@p3tools/shared/keybindings";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -140,7 +140,7 @@ import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as RpcInstrumentation from "./observability/RpcInstrumentation.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as SecretResolver from "./secrets/SecretResolver.ts";
-import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
+import { USAGE_LIMITS_COMMAND } from "@p3tools/shared/usageLimits";
 
 import { CodexProviderCapabilities } from "./orchestration-v2/Adapters/CodexAdapterSupport.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
@@ -422,7 +422,7 @@ const makeServerConfigRpcLayer = (id: string, scopes: ReadonlyArray<AuthEnvironm
 
 const makeLayerConfigSources = () => {
   const base = ServerEnvironment.layerIdentity.pipe(
-    Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-ws-config-" })),
+    Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "p3-ws-config-" })),
   );
   const platform = Layer.mergeAll(
     FeatureFlags.layer,
@@ -508,7 +508,7 @@ const ReplayTestLayer = Layer.mergeAll(
   OrchestrationEventStore.layer,
   ThreadViewers.layer,
   CommandOutputHub.layer,
-).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-ws-replay-" })));
+).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "p3-ws-replay-" })));
 
 const resumeSkipsUnknownTypes = (scope: "thread" | "shell") =>
   Effect.gen(function* () {
@@ -1735,7 +1735,7 @@ it.live.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
 
       yield* Effect.acquireRelease(
         Effect.sync(() => {
-          const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ws-wedge-"));
+          const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "p3-ws-wedge-"));
           const fifos = Array.from({ length: 4 }, (_, index) => NodePath.join(dir, `${index}`));
           NodeChildProcess.execFileSync("mkfifo", fifos);
           for (const fifo of fifos) NodeFS.open(fifo, "r", () => {});
@@ -2792,7 +2792,7 @@ it.effect(
       const t0 = DateTime.makeUnsafe("2026-10-13T00:00:00.000Z");
       const t1 = DateTime.makeUnsafe("2026-10-13T00:00:01.000Z");
       const t2 = DateTime.makeUnsafe("2026-10-13T00:00:02.000Z");
-      const t3 = DateTime.makeUnsafe("2026-10-13T00:00:03.000Z");
+      const p3 = DateTime.makeUnsafe("2026-10-13T00:00:03.000Z");
       const t4 = DateTime.makeUnsafe("2026-10-13T00:00:04.000Z");
       const threadId = ThreadId.make("thread:text-deltas-resume");
       const projectId = ProjectId.make("project:text-deltas-resume");
@@ -2935,18 +2935,18 @@ it.effect(
       });
       yield* persistEvent({
         type: "message.updated",
-        occurredAt: t3,
-        payload: makeReply("Hello, world", true, t3),
+        occurredAt: p3,
+        payload: makeReply("Hello, world", true, p3),
       });
       yield* persistEvent({
         type: "turn-item.updated",
-        occurredAt: t3,
-        payload: makeReplyItem("Hello, world", true, t3),
+        occurredAt: p3,
+        payload: makeReplyItem("Hello, world", true, p3),
       });
       const replayEndSequence = yield* persistEvent({
         type: "turn-item.updated",
-        occurredAt: t3,
-        payload: makeToolItem("item:resume-tool-3", 4, t3),
+        occurredAt: p3,
+        payload: makeToolItem("item:resume-tool-3", 4, p3),
       });
 
       // Live tail events arriving after resume completes the turn.
@@ -3172,11 +3172,11 @@ it.effect.each([
       `;
       const identity = isRepository
         ? ({
-            canonicalKey: "github.com/t3/idle",
+            canonicalKey: "github.com/p3/idle",
             locator: {
               source: "git-remote",
               remoteName: "origin",
-              remoteUrl: "git@github.com:t3/idle",
+              remoteUrl: "git@github.com:p3/idle",
             },
           } as const)
         : null;
@@ -4286,7 +4286,7 @@ it.effect(
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: 1,
-        ref: CheckpointRef.make("refs/t3/1"),
+        ref: CheckpointRef.make("refs/p3/1"),
         status: "ready",
         files: [{ path: "src/index.ts", kind: "modified", additions: 10, deletions: 2 }],
         capturedAt: now,

@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { enabledEnvironmentIds } from "@p3tools/client-runtime/state/connections";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 
 import { environmentCatalog } from "../../connection/catalog";
@@ -11,7 +11,6 @@ import {
   environmentUnreachableAtom,
 } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
-import { expectsPrimaryEnvironment } from "../../state/shell";
 import { environmentStarting } from "./workflowsStartup.logic";
 
 const workflowEnvironmentIdsAtom = Atom.make((get) => {
@@ -39,7 +38,7 @@ const workflowsStartingAtom = Atom.family((asked: EnvironmentId | null) =>
     if (get(workflowEnvironmentIdsAtom).length > 0) return false;
     const catalog = get(environmentCatalog.catalogValueAtom);
     if (!catalog.isReady) return true;
-    if (expectsPrimaryEnvironment() && get(primaryEnvironmentIdAtom) === null) return true;
+    if (get(primaryEnvironmentIdAtom) === null) return true;
     return Array.from(enabledEnvironmentIds(catalog)).some((id) =>
       get(environmentStartingAtom(id)),
     );

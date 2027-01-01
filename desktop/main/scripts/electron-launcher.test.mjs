@@ -8,11 +8,11 @@ import { devAppPattern } from "./dev-app-cleanup.ts";
 import { makeDevelopmentEnvironmentScript } from "./electron-launcher.mjs";
 
 it
-  // oxlint-disable-next-line t3code/no-global-process-runtime -- Native pgrep is unavailable on Windows.
+  // oxlint-disable-next-line p3code/no-global-process-runtime -- Native pgrep is unavailable on Windows.
   .skipIf(NodeOS.platform() === "win32")
   .each([
-    "/tmp/t3-feature.one/desktop/main",
-    "/tmp/t3-feature.one [two](three)+?^${four}|back\\slash*/desktop/main",
+    "/tmp/p3-feature.one/desktop/main",
+    "/tmp/p3-feature.one [two](three)+?^${four}|back\\slash*/desktop/main",
   ])("dev cleanup matches only the literal root argument: %s", async (desktopDir) => {
   const pattern = devAppPattern(desktopDir);
   const flag = `--p3code-dev-root=${desktopDir}`;

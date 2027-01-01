@@ -23,6 +23,5 @@ export function decide(
     rust: boolean;
     release_smoke: boolean;
     ghostty: boolean;
-    mobile_native: boolean;
   };
 };

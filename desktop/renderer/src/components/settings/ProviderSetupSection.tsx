@@ -1,6 +1,6 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { ServerProvider } from "@p3tools/contracts/server";
 import { useGT } from "gt-react";
 import { Fragment, type ReactNode } from "react";
 import { SettingsRow } from "./settingsLayout";
@@ -18,7 +18,7 @@ interface ProviderSetupSectionProps {
   readonly readOnly: boolean;
   // The name the user sees, such as "Antigravity" or "Claude Code".
   readonly displayName: string;
-  // Antigravity can also download a runtime T3 Code manages, next to a CLI on PATH.
+  // Antigravity can also download a runtime P3 Code manages, next to a CLI on PATH.
   readonly managedRuntime?: boolean;
 }
 /**

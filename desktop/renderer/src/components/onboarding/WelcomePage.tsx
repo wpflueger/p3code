@@ -1,23 +1,23 @@
-import { withProviderEnabled } from "@t3tools/client-runtime/provider-instance-settings";
+import { withProviderEnabled } from "@p3tools/client-runtime/provider-instance-settings";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type AgentSessionProjectCandidate,
   AgentSessionSource,
-} from "@t3tools/contracts/agentSessions";
-import { AuthProvidersManageScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { type EnvironmentId, type ProjectId, CommandId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
-import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
+} from "@p3tools/contracts/agentSessions";
+import { AuthProvidersManageScope, AuthOrchestrationOperateScope } from "@p3tools/contracts/auth";
+import { type EnvironmentId, type ProjectId, CommandId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@p3tools/contracts/environment";
+import { isManagedDriverAllowed } from "@p3tools/contracts/managedPolicy";
 import {
   defaultInstanceIdForDriver,
   ProviderDriverKind,
   withProviderUsageAccess,
-} from "@t3tools/contracts/providerInstance";
-import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/providerInstance";
+import type { ServerConfig, ServerProvider } from "@p3tools/contracts/server";
 
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { resolveProviderInstanceDisplayName as agentName } from "@t3tools/client-runtime/state/provider-instance-display";
-import { isAtomCommandInterrupted } from "@t3tools/client-runtime/state/runtime";
+import { scopeProjectRef } from "@p3tools/client-runtime/environment";
+import { resolveProviderInstanceDisplayName as agentName } from "@p3tools/client-runtime/state/provider-instance-display";
+import { isAtomCommandInterrupted } from "@p3tools/client-runtime/state/runtime";
 import { useBlocker } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -75,7 +75,7 @@ import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { cn } from "../../lib/utils";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { formatCompactRelativeTime } from "@p3tools/client-runtime/relative-time";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const SCAN_LIMIT_MESSAGE = msg(
@@ -267,7 +267,7 @@ export function WelcomePage({
     onCancel?.();
   });
   // On window so popups and the sign-in terminal, which handle Escape on document, go first.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for Escape anywhere on the page, including with nothing focused
+  // oxlint-disable-next-line p3code/no-unreasoned-state-sync -- listens for Escape anywhere on the page, including with nothing focused
   useEffect(() => {
     if (!cancelable) return;
     window.addEventListener("keydown", cancel);
@@ -758,7 +758,7 @@ function useProjectImport({
   );
   const importGenerationRef = useRef(0);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- bumps the import generation on mount and unmount so in-flight imports drop stale results
+  // oxlint-disable-next-line p3code/no-unreasoned-state-sync -- bumps the import generation on mount and unmount so in-flight imports drop stale results
   useEffect(() => {
     importGenerationRef.current += 1;
     return () => {

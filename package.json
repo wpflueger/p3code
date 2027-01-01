@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/monorepo",
+  "name": "@p3tools/monorepo",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,7 +7,6 @@
     "dev": "vp run dev:desktop",
     "profile:startup": "node scripts/profile-startup.mjs",
     "dev:desktop": "vp run build:desktop && vp run start:desktop",
-    "migrate-dev-db": "node desktop/backend/scripts/migrate-dev-db.ts",
     "start": "node desktop/main/scripts/start-electron.mjs",
     "start:desktop": "node desktop/main/scripts/start-electron.mjs",
     "icons:export": "node scripts/export-brand-icons.ts",
@@ -16,8 +15,8 @@
     "i18n:check": "node scripts/i18n-check.ts",
     "licenses:sync": "node scripts/sync-third-party-license-notices.ts",
     "build": "vp run build:desktop",
-    "build:desktop": "vp run --filter @t3tools/desktop --filter t3 build",
-    "build:desktop:bundle": "vp run --filter @t3tools/desktop build:bundle",
+    "build:desktop": "vp run --filter @p3tools/desktop --filter p3 build",
+    "build:desktop:bundle": "vp run --filter @p3tools/desktop build:bundle",
     "build:resource-monitor": "cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml",
     "check": "effect-tsgo vp check",
     "check:changed": "node scripts/check-changed.ts",

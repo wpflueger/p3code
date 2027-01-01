@@ -1,5 +1,5 @@
-import type { AuthMcpClientAccess } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AuthMcpClientAccess } from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 
 /** What someone filled in to link a machine. The pairing code is a credential and is not kept here. */
 export interface LinkDraft {

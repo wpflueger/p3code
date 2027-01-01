@@ -7,14 +7,14 @@ import {
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind, type ThreadIssueLink } from "@t3tools/contracts/issue";
-import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { ThreadLinkedPullRequest } from "@t3tools/contracts/threadPullRequest";
+} from "@p3tools/contracts/baseSchemas";
+import { IssueTrackerKind, type ThreadIssueLink } from "@p3tools/contracts/issue";
+import type { OrchestrationV2DomainEvent } from "@p3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { ServerProvider } from "@p3tools/contracts/server";
+import type { ThreadLinkedPullRequest } from "@p3tools/contracts/threadPullRequest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EXACT_PHRASE_GAP } from "@t3tools/shared/paletteSearch";
+import { EXACT_PHRASE_GAP } from "@p3tools/shared/paletteSearch";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -619,7 +619,7 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
             escaped,
             "heron-controls",
             "user",
-            String.raw`See \[kept](https://esc.dev/x), [v1\.2 \#3](https://release.dev/n) and [\[fix\](retention)](t3-thread://v1/t2)`,
+            String.raw`See \[kept](https://esc.dev/x), [v1\.2 \#3](https://release.dev/n) and [\[fix\](retention)](p3-thread://v1/t2)`,
           ),
           message(
             escaped,
@@ -650,7 +650,7 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
             escaped,
             "heron-prose",
             "assistant",
-            "Edit \\_\\_prose\\_\\_.py and foo\\_bar\\_baz from C:\\Users\\me\\.t3\\shot.png per \\d+\\.\\d+ or `raw\\_span`\n\n```\nfenced\\_kept\n```",
+            "Edit \\_\\_prose\\_\\_.py and foo\\_bar\\_baz from C:\\Users\\me\\.p3\\shot.png per \\d+\\.\\d+ or `raw\\_span`\n\n```\nfenced\\_kept\n```",
           ),
         ],
         projections.apply,
@@ -690,7 +690,7 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
         ["multi-kept", "[c](https://x.dev/multi-kept )"],
         [
           "__prose__.py",
-          String.raw`Edit __prose__.py and foo_bar_baz from C:\Users\me\.t3\shot.png per \d+.\d+`,
+          String.raw`Edit __prose__.py and foo_bar_baz from C:\Users\me\.p3\shot.png per \d+.\d+`,
         ],
         [String.raw`raw\_span`, String.raw`raw\_span fenced\_kept`],
         [String.raw`fenced\_kept`, String.raw`fenced\_kept`],
@@ -709,7 +709,7 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
       for (const hidden of [
         "src/pages",
         "src/routes",
-        "t3-thread",
+        "p3-thread",
         "release.dev",
         "badge-artwork",
         "docs.example",
@@ -951,10 +951,10 @@ it.layer(layerTest)("ThreadSearch.searchOlderSettled", (it) => {
               {
                 tracker: IssueTrackerKind.make("github"),
                 host: "github.com",
-                scope: "pingdotgg/t3code",
+                scope: "wpflueger/p3code",
                 key: "41",
                 projectId: project,
-                url: "https://github.com/pingdotgg/t3code/issues/41",
+                url: "https://github.com/wpflueger/p3code/issues/41",
                 source: "manual",
                 linkedAt: DateTime.formatIso(old),
                 displayKey: "#41",
@@ -1399,7 +1399,7 @@ it.effect("searches on the reader worker while the writer is busy", () =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-thread-search-" });
+    const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "p3-thread-search-" });
     const layerFile = Layer.mergeAll(
       ThreadSearch.layer,
       ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layerDigest)),
@@ -1531,7 +1531,7 @@ it.effect(
             getProviders: Effect.succeed(providers),
           }),
         ),
-      ).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "t3-search-skills-" })));
+      ).pipe(Layer.provideMerge(makeMcpTestBaseLayer({ prefix: "p3-search-skills-" })));
 
       yield* Effect.gen(function* () {
         yield* createProject(projectId);

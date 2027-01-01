@@ -1,24 +1,24 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import {
   formatFilePathForClipboard,
   type MediaActionId,
-} from "@t3tools/client-runtime/media-actions";
+} from "@p3tools/client-runtime/media-actions";
 import {
   mediaReferenceFileName,
   type MediaReference,
-} from "@t3tools/client-runtime/media-reference";
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import { previewFileMimeType } from "@t3tools/client-runtime/state/attachments";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { AssetResource } from "@t3tools/contracts/assets";
+} from "@p3tools/client-runtime/media-reference";
+import { resolveAssetUrl } from "@p3tools/client-runtime/state/assets";
+import { previewFileMimeType } from "@p3tools/client-runtime/state/attachments";
+import { settlePromise, squashAtomCommandFailure } from "@p3tools/client-runtime/state/runtime";
+import type { AssetResource } from "@p3tools/contracts/assets";
 import {
   AuthFilesystemReadScope,
   sessionGrantsScope,
   type SessionGrantInput,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
+} from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ContextMenuItem, ContextMenuSource } from "@p3tools/contracts/ipc";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMessages, msg } from "gt-react";
 import { useRef, useState, type ReactElement } from "react";

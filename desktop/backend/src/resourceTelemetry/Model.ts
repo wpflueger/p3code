@@ -1,4 +1,4 @@
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadId } from "@p3tools/contracts/baseSchemas";
 import type {
   HostPressureAgent,
   DesktopElectronProcessMetric,
@@ -9,8 +9,8 @@ import type {
   ResourceTelemetryAggregate,
   ResourceTelemetryProcess,
   ResourceTelemetryProcessCategory,
-} from "@t3tools/contracts/resourceTelemetry";
-import type { AgentProcess } from "@t3tools/shared/AgentScope";
+} from "@p3tools/contracts/resourceTelemetry";
+import type { AgentProcess } from "@p3tools/shared/AgentScope";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 
@@ -29,13 +29,6 @@ const PROVIDER_GROUPS = [
 
 function matchProviderGroup(label: string) {
   return PROVIDER_GROUPS.find(([pattern]) => pattern.test(label))?.[1];
-}
-
-export function providerProcessGroup(name: string, command: string) {
-  const lowerName = name.toLowerCase();
-  // A script provider has a runtime name. For other processes the name alone determines the group.
-  const label = SCRIPT_RUNTIME.test(lowerName) ? command.toLowerCase() : lowerName;
-  return matchProviderGroup(label);
 }
 
 export function macAgentUsage(
@@ -99,7 +92,7 @@ export interface TelemetryCounters {
   readonly backend: GroupCounters;
   readonly electron: GroupCounters;
   readonly monitor: GroupCounters;
-  readonly allT3: GroupCounters;
+  readonly allP3: GroupCounters;
 }
 
 export interface ProcessDelta {
@@ -134,7 +127,7 @@ export interface MergeProcessesResult {
     readonly backend: ResourceTelemetryAggregate;
     readonly electron: ResourceTelemetryAggregate;
     readonly monitor: ResourceTelemetryAggregate;
-    readonly allT3: ResourceTelemetryAggregate;
+    readonly allP3: ResourceTelemetryAggregate;
   };
   readonly deltas: ReadonlyArray<ProcessDelta>;
 }
@@ -151,7 +144,7 @@ export const emptyTelemetryCounters = (): TelemetryCounters => ({
   backend: emptyGroupCounters(),
   electron: emptyGroupCounters(),
   monitor: emptyGroupCounters(),
-  allT3: emptyGroupCounters(),
+  allP3: emptyGroupCounters(),
 });
 
 export function processIdentityKey(pid: number, startTimeMs: number): string {
@@ -381,7 +374,7 @@ function applyLifecycleCounters(input: {
   let backend = input.counters.backend;
   let electron = input.counters.electron;
   let monitor = input.counters.monitor;
-  let allT3 = input.counters.allT3;
+  let allP3 = input.counters.allP3;
   for (const processDelta of input.deltas) {
     const group = categoryGroup(processDelta.category);
     switch (group) {
@@ -395,7 +388,7 @@ function applyLifecycleCounters(input: {
         monitor = incrementCounters(monitor, processDelta);
         break;
     }
-    allT3 = incrementCounters(allT3, processDelta);
+    allP3 = incrementCounters(allP3, processDelta);
   }
 
   for (const [identityKey, current] of input.current) {
@@ -412,7 +405,7 @@ function applyLifecycleCounters(input: {
         monitor = incrementCounters(monitor, { processStarts: 1 });
         break;
     }
-    allT3 = incrementCounters(allT3, { processStarts: 1 });
+    allP3 = incrementCounters(allP3, { processStarts: 1 });
   }
 
   for (const [identityKey, previous] of input.previous) {
@@ -429,10 +422,10 @@ function applyLifecycleCounters(input: {
         monitor = incrementCounters(monitor, { processExits: 1 });
         break;
     }
-    allT3 = incrementCounters(allT3, { processExits: 1 });
+    allP3 = incrementCounters(allP3, { processExits: 1 });
   }
 
-  return { backend, electron, monitor, allT3 };
+  return { backend, electron, monitor, allP3 };
 }
 
 function aggregate(
@@ -795,7 +788,7 @@ export function mergeProcesses(input: MergeProcessesInput): MergeProcessesResult
       backend: aggregate(backendProcesses, counters.backend),
       electron: aggregate(electronProcesses, counters.electron),
       monitor: aggregate(monitorProcesses, counters.monitor),
-      allT3: aggregate(ordered, counters.allT3),
+      allP3: aggregate(ordered, counters.allP3),
     },
     deltas: orderedDeltas,
   };

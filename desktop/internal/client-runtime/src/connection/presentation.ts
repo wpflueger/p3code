@@ -1,4 +1,4 @@
-import type { ServerConfig } from "@t3tools/contracts/server";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import * as Option from "effect/Option";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
@@ -150,7 +150,7 @@ export function connectionStatusTitle(
 }
 
 /**
- * The T3 Connect address wins whenever it is known: it works for agents anywhere, while the
+ * The P3 Connect address wins whenever it is known: it works for agents anywhere, while the
  * connected route is often a LAN or loopback address. SSH routes ride a local forward that
  * disappears with the client, so they have no stable address.
  */

@@ -1,5 +1,5 @@
-import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { AuthFilesystemWriteScope } from "@p3tools/contracts/auth";
+import { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
 import { describe, it } from "@effect/vitest";
 
 import type { EnvironmentProject } from "../src/state/models.ts";

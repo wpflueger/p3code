@@ -1,4 +1,4 @@
-import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
+import { serializeComposerFileLink } from "@p3tools/shared/composerTrigger";
 
 /**
  * The composer text an in-app session opens with. The file link renders as a

@@ -1,22 +1,13 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a synchronous wrapper around one lint run.
-// Counts copy that `t3code/no-untranslated-copy` flags, per directory.
+// Counts copy that `p3code/no-untranslated-copy` flags, per directory.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 import { vitePlusCommand } from "./check-changed-command.ts";
 
-const ROOTS = [
-  "desktop/renderer/src",
-  "apps/mobile/src",
-  "apps/mobile-nitro/src",
-  "desktop/internal/client-runtime/src",
-];
+const ROOTS = ["desktop/renderer/src", "desktop/internal/client-runtime/src"];
 const RULE = "no-untranslated-copy";
 // Split these one level deeper; they hold most of each app.
-const SPLIT = new Set([
-  "desktop/renderer/src/components",
-  "apps/mobile/src/features",
-  "apps/mobile-nitro/src/features",
-]);
+const SPLIT = new Set(["desktop/renderer/src/components"]);
 
 const [command, args] = vitePlusCommand([
   "lint",

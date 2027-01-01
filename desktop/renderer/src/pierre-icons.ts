@@ -3,9 +3,9 @@ import {
   getBuiltInSpriteSheet,
   type FileTreeIcons,
 } from "@pierre/trees";
-import { T3_FILE_ICON_SPRITE, T3_PIERRE_ICONS } from "@t3tools/shared/fileTreeIcons";
-import { fileIconPathForMimeType } from "@t3tools/shared/mediaPreview";
-import { fileBasename } from "@t3tools/shared/path";
+import { P3_FILE_ICON_SPRITE, P3_PIERRE_ICONS } from "@p3tools/shared/fileTreeIcons";
+import { fileIconPathForMimeType } from "@p3tools/shared/mediaPreview";
+import { fileBasename } from "@p3tools/shared/path";
 
 import type { ContextChipAccentKind } from "~/lib/contextChipAccents";
 
@@ -14,11 +14,11 @@ export interface PierreIconResolution {
   token?: string;
 }
 
-const PIERRE_ICON_SPRITE_ID = "t3code-pierre-file-icon-sprite";
+const PIERRE_ICON_SPRITE_ID = "p3code-pierre-file-icon-sprite";
 
-export { T3_PIERRE_ICONS };
+export { P3_PIERRE_ICONS };
 
-const icons: FileTreeIcons = T3_PIERRE_ICONS;
+const icons: FileTreeIcons = P3_PIERRE_ICONS;
 
 const completeIconResolver = createFileTreeIconResolver(icons);
 
@@ -84,11 +84,11 @@ function resolveFileIcon(pathValue: string) {
 }
 
 const DOCUMENT_CHIP_KINDS: Readonly<Record<string, ContextChipAccentKind>> = {
-  "t3-file-icon-pdf": "doc-pdf",
-  "t3-file-icon-word": "doc-word",
-  "t3-file-icon-spreadsheet": "doc-spreadsheet",
-  "t3-file-icon-slides": "doc-slides",
-  "t3-file-icon-epub": "doc-epub",
+  "p3-file-icon-pdf": "doc-pdf",
+  "p3-file-icon-word": "doc-word",
+  "p3-file-icon-spreadsheet": "doc-spreadsheet",
+  "p3-file-icon-slides": "doc-slides",
+  "p3-file-icon-epub": "doc-epub",
 };
 
 export function documentChipKindForFileName(fileName: string) {
@@ -113,6 +113,6 @@ export function ensurePierreIconSprite(
   container.style.height = "0";
   container.style.overflow = "hidden";
   container.style.pointerEvents = "none";
-  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${T3_FILE_ICON_SPRITE}`;
+  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${P3_FILE_ICON_SPRITE}`;
   target.body.append(container);
 }

@@ -1,6 +1,6 @@
-import { excludeOverlappingRanges } from "@t3tools/shared/composerInlineTokens";
-import { foldSearchText } from "@t3tools/shared/path";
-import { composerCodeBlockRanges } from "@t3tools/shared/composerCodeFence";
+import { excludeOverlappingRanges } from "@p3tools/shared/composerInlineTokens";
+import { foldSearchText } from "@p3tools/shared/path";
+import { composerCodeBlockRanges } from "@p3tools/shared/composerCodeFence";
 import { rankModelPickerSearch, type ModelPickerSearchableModel } from "./modelSearch.ts";
 
 const COMPOSER_MODEL_MENTION_LIMIT = 8;

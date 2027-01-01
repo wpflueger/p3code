@@ -1,6 +1,6 @@
 import * as DateTime from "effect/DateTime";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { exhaustedUsageWindow } from "@p3tools/shared/usageLimits";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

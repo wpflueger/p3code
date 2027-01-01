@@ -6,16 +6,16 @@ import {
   workflowReferencePullRequest,
   workflowReferenceThreadId,
   type WorkflowQuestionView,
-} from "@t3tools/client-runtime/workflows";
+} from "@p3tools/client-runtime/workflows";
 import {
   workflowQuestionKey,
   type WorkflowQuestion,
   type WorkflowRun,
   type WorkflowRunSubject,
   type WorkflowRunsSnapshot,
-} from "@t3tools/contracts/workflow";
-import { foldSearchText } from "@t3tools/shared/path";
-import { parseUrl } from "@t3tools/shared/url";
+} from "@p3tools/contracts/workflow";
+import { foldSearchText } from "@p3tools/shared/path";
+import { parseUrl } from "@p3tools/shared/url";
 
 /** A question open on a run: what a row is decided by. */
 export interface WorkflowInboxAsk {

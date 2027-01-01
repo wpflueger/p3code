@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentThreadShell } from "@p3tools/client-runtime/state/models";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT, useMessages } from "gt-react";
 import {
@@ -9,9 +9,8 @@ import {
   guessThreadLinkRef,
   threadLinkCandidates,
   type ThreadLink,
-} from "@t3tools/shared/threadLinks";
-import { unknownThreadLinkLabel } from "@t3tools/shared/threadLinksCopy";
-import { configuredHostedAppUrl } from "../../hostedPairing";
+} from "@p3tools/shared/threadLinks";
+import { unknownThreadLinkLabel } from "@p3tools/shared/threadLinksCopy";
 import { useThreadRefs } from "../../state/entities";
 import { readPreparedConnection } from "../../state/session";
 import { useEnvironmentSaved } from "../../state/environments";
@@ -20,10 +19,9 @@ import { useEnvironmentQuery } from "../../state/query";
 import { environmentThreadShells } from "../../state/threads";
 import { UnresolvedChip } from "../contextChipParts";
 import { ThreadContextChip } from "../ThreadContextChip";
-/** Origins whose thread routes show as chips: this page's, the hosted app's, the message's server's. */
+/** Origins whose thread routes show as chips: this page's and the message's server's. */
 export const threadLinkOrigins = (environmentId: EnvironmentId | null) => [
   window.location.origin,
-  configuredHostedAppUrl(),
   ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
 ];
 const NO_THREAD_SHELL = Atom.make<EnvironmentThreadShell | null>(null);

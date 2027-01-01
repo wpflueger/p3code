@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { AuthSessionState } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { AuthSessionState } from "@p3tools/contracts/auth";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -45,7 +45,7 @@ const SESSION = {
     policy: "remote-reachable",
     bootstrapMethods: [],
     sessionMethods: [],
-    sessionCookieName: "t3_session",
+    sessionCookieName: "p3_session",
   },
   scopes: ["orchestration:read"],
 } satisfies AuthSessionState;

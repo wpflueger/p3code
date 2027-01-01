@@ -5,15 +5,15 @@ import type {
   AcpRegistryListSessionsInput,
   AcpRegistryListSessionsResult,
   AcpRegistrySession,
-} from "@t3tools/contracts/acpRegistry";
-import { AcpRegistryOperationError } from "@t3tools/contracts/acpRegistry";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/acpRegistry";
+import { AcpRegistryOperationError } from "@p3tools/contracts/acpRegistry";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { ServerProvider } from "@p3tools/contracts/server";
 import * as Schema from "effect/Schema";
 import { type AtomCommandResult, squashAtomCommandFailure } from "./state/runtime.ts";
 
-/** Whether an agent that T3 Code can't sign in to can still be signed out of. */
+/** Whether an agent that P3 Code can't sign in to can still be signed out of. */
 export const canSignOutOfAcpAgent = ({
   auth,
   driver,

@@ -3,13 +3,12 @@ import {
   connectionCatalogDisplayUrl,
   hasRelayRoute,
   type EnvironmentPresentation as BaseEnvironmentPresentation,
-} from "@t3tools/client-runtime/connection";
-import { Discovery } from "@t3tools/client-runtime/relay";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+} from "@p3tools/client-runtime/connection";
+import { Discovery } from "@p3tools/client-runtime/relay";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { resolveEnvironmentMachineKind } from "@p3tools/contracts/server";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
-import { useState } from "react";
 
 import { environmentCatalog } from "../connection/catalog";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -79,7 +78,7 @@ export function useProviderUpdateCandidates() {
   return useAtomValue(providerUpdateCandidatesByEnvironmentAtom);
 }
 
-/** Providers T3 Code could update, by environment, whose latest version it could not look up. */
+/** Providers P3 Code could update, by environment, whose latest version it could not look up. */
 export function useUncheckedProviders() {
   return useAtomValue(uncheckedProvidersByEnvironmentAtom);
 }
@@ -180,18 +179,6 @@ export function useEnvironmentHttpBaseUrl(environmentId: EnvironmentId | null): 
 
 export function useRelayEnvironmentDiscovery(): Discovery.RelayEnvironmentDiscoveryState {
   return useAtomValue(relayEnvironmentDiscovery.stateValueAtom);
-}
-
-/**
- * The account's T3 Connect machines for a view that keeps one in front of the user. A refresh
- * empties the list until it answers; the machines last seen stay meanwhile.
- */
-export function useRetainedRelayEnvironments() {
-  const discovery = useRelayEnvironmentDiscovery();
-  const [seen, setSeen] = useState(discovery.environments);
-  const emptied = discovery.refreshing && discovery.environments.size === 0;
-  if (!emptied && seen !== discovery.environments) setSeen(discovery.environments);
-  return emptied ? seen : discovery.environments;
 }
 
 export function useEnvironmentCatalogReady() {

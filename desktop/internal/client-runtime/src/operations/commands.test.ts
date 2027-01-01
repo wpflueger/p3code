@@ -12,17 +12,17 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/baseSchemas";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2Command,
   type OrchestrationV2GetThreadProjectionInput,
   type OrchestrationV2ThreadLaunchInput,
   type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ProjectMutation } from "@t3tools/contracts/project";
-import { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@p3tools/contracts/orchestrationV2";
+import type { ProjectMutation } from "@p3tools/contracts/project";
+import { ProviderInstanceId, ProviderDriverKind } from "@p3tools/contracts/providerInstance";
+import { WS_METHODS } from "@p3tools/contracts/rpc";
 import { assert, describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -213,7 +213,7 @@ describe("V2 environment commands", () => {
             parentCheckpointId: null,
             ordinalWithinScope: 0,
             appRunOrdinal: null,
-            ref: CheckpointRef.make("refs/t3/thread-start"),
+            ref: CheckpointRef.make("refs/p3/thread-start"),
             status: "ready",
             files: [],
             capturedAt: v2Now,
@@ -228,7 +228,7 @@ describe("V2 environment commands", () => {
             parentCheckpointId: null,
             ordinalWithinScope: 0,
             appRunOrdinal: null,
-            ref: CheckpointRef.make("refs/t3/repository-start"),
+            ref: CheckpointRef.make("refs/p3/repository-start"),
             status: "ready",
             files: [],
             capturedAt: v2Now,
@@ -989,8 +989,8 @@ describe("V2 environment commands", () => {
     Effect.gen(function* () {
       const link = {
         host: "github.com",
-        repository: "pingdotgg/t3code",
-        url: "https://github.com/pingdotgg/t3code/pull/7",
+        repository: "wpflueger/p3code",
+        url: "https://github.com/wpflueger/p3code/pull/7",
         source: "agent" as const,
         linkedAt: "2026-10-05T00:00:00.000Z",
         snapshot: null,
@@ -1031,7 +1031,7 @@ describe("V2 environment commands", () => {
           commandId: expect.any(String),
           threadId: v2ThreadId,
           host: "github.com",
-          repository: "pingdotgg/t3code",
+          repository: "wpflueger/p3code",
           number: 7,
           watching: false,
         },
@@ -1399,7 +1399,7 @@ describe("V2 environment commands", () => {
               parentCheckpointId: null,
               ordinalWithinScope: 0,
               appRunOrdinal: null,
-              ref: CheckpointRef.make("refs/t3/start"),
+              ref: CheckpointRef.make("refs/p3/start"),
               status: "ready",
               files: [],
               capturedAt: v2Now,

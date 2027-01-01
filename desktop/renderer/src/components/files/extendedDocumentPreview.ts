@@ -1,6 +1,6 @@
-import { scriptNumber } from "@t3tools/shared/scriptNumber";
+import { scriptNumber } from "@p3tools/shared/scriptNumber";
 import * as Function from "effect/Function";
-import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
+import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@p3tools/shared/imageDimensions";
 import {
   RTF_CHARACTERS,
   RTF_LIST_BULLETS,
@@ -16,10 +16,10 @@ import {
   type RtfCharacterStyle,
   type RtfDecoder,
   type RtfParagraph,
-} from "@t3tools/shared/rtf";
-import { rtfFormFieldChoices } from "@t3tools/shared/rtfFormField";
-import { notebookOutputGroups } from "@t3tools/shared/notebookOutput";
-import { terminalOutputPlainText } from "@t3tools/shared/terminalOutput";
+} from "@p3tools/shared/rtf";
+import { rtfFormFieldChoices } from "@p3tools/shared/rtfFormField";
+import { notebookOutputGroups } from "@p3tools/shared/notebookOutput";
+import { terminalOutputPlainText } from "@p3tools/shared/terminalOutput";
 import { decodeHTMLAttribute } from "entities";
 import type JSZip from "jszip";
 
@@ -33,8 +33,8 @@ import {
   notebookImage,
   notebookJsonText,
   notebookRecord as record,
-} from "@t3tools/client-runtime/notebook-images";
-import { isSignedNumberDisplay } from "@t3tools/client-runtime/signed-number";
+} from "@p3tools/client-runtime/notebook-images";
+import { isSignedNumberDisplay } from "@p3tools/client-runtime/signed-number";
 import {
   archivePath,
   escape,

@@ -6,15 +6,15 @@ import {
   MessageId,
   ProjectId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
@@ -69,7 +69,7 @@ const setup = Effect.gen(function* () {
     commandId: CommandId.make("open-guest-share"),
     threadId,
     shareId,
-    host: "env.t3.test",
+    host: "env.p3.test",
     expiresAt: DateTime.formatIso(DateTime.add(yield* DateTime.now, { hours: 24 })),
   });
   return orchestrator;
@@ -120,7 +120,7 @@ it.effect("redeems a guest link once and sends each guest message once, with its
       commandId: CommandId.make("replace-pending-share"),
       threadId,
       shareId: GuestShareId.make("share:replacement"),
-      host: "env.t3.test",
+      host: "env.p3.test",
       expiresAt: DateTime.formatIso(DateTime.add(now, { hours: 24 })),
     });
     assert.isTrue(Exit.isFailure(yield* Effect.exit(replacement)));
@@ -172,7 +172,7 @@ it.effect("lists a shared thread, used or not, until its link expires or is clos
       commandId: CommandId.make("reopen"),
       threadId,
       shareId: reopened,
-      host: "env.t3.test",
+      host: "env.p3.test",
       expiresAt,
     });
     yield* orchestrator.dispatch({

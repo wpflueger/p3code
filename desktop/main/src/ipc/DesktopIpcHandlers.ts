@@ -6,7 +6,7 @@ import * as DesktopIpc from "./DesktopIpc.ts";
 import { installNotificationBadge } from "./methods/notificationBadge.ts";
 import { getClientSettings, setClientSettings } from "./methods/clientSettings.ts";
 import { getConnectionCatalog } from "./methods/connectionCatalog.ts";
-import { getHostEnvironmentId, getLocalEnvironmentEnabled } from "./methods/localEnvironment.ts";
+import { getHostEnvironmentId } from "./methods/localEnvironment.ts";
 import { getAdvertisedEndpoints, getServerExposureState } from "./methods/serverExposure.ts";
 import {
   checkForUpdate,
@@ -17,8 +17,6 @@ import {
 } from "./methods/updates.ts";
 import {
   getAppBranding,
-  isCustomFrontend,
-  restoreBundledFrontend,
   getDatabaseMigrationProgress,
   getLocalEnvironmentBootstraps,
   getLocalEnvironmentBearerToken,
@@ -70,8 +68,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(AppActivationIpc.complete);
   yield* ipc.handle(WebLinksIpc.setReady);
   yield* ipc.handleSync(getAppBranding);
-  yield* ipc.handleSync(isCustomFrontend);
-  yield* ipc.handle(restoreBundledFrontend);
   yield* ipc.handle(getDatabaseMigrationProgress);
   yield* installRelayTelemetryEnabled();
   yield* ipc.handleSync(getSystemLocale);
@@ -79,7 +75,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handleSync(getPrimaryPasteEnabled);
   yield* ipc.handleSync(getWindowFullscreenState);
   yield* ipc.handleSync(getLocalEnvironmentBootstraps);
-  yield* ipc.handleSync(getLocalEnvironmentEnabled);
   yield* ipc.handle(getHostEnvironmentId);
   yield* ipc.handle(getLocalEnvironmentBearerToken);
   yield* ipc.handle(startFileDrag);

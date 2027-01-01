@@ -1,6 +1,6 @@
 import { parser as markdown, Table, TaskList } from "@lezer/markdown";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type { Nodes } from "mdast";
@@ -12,18 +12,21 @@ import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-import { DEFAULT_HOSTED_APP_URL } from "./connectAuth.ts";
 import { decodeMarkdownString, UNFINISHED_DRIVE_PATH } from "./markdownLinks.ts";
 import { scanRawHtmlAnchors } from "./markdownRawHtmlAnchors.ts";
 import { remarkKeepWindowsPaths } from "./markdownWindowsPaths.ts";
 import { parseUrl } from "./url.ts";
 
-export const THREAD_LINK_PROTOCOL = "t3-thread";
+export const THREAD_LINK_PROTOCOL = "p3-thread";
 const V1_PREFIX = `${THREAD_LINK_PROTOCOL}://v1/`;
 const V2_PREFIX = `${THREAD_LINK_PROTOCOL}://v2/`;
-const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;
+const DESKTOP_THREAD_PREFIX = "p3code://threads/";
+const HOSTED_PREFIX = "https://app.p3.invalid/threads/";
 const HOSTED_SEGMENT = "[A-Za-z0-9_%-]+(?:\\.+[A-Za-z0-9_%-]+)*";
-const HOSTED_LINK = `${HOSTED_PREFIX.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
+const escapedLinkPrefix = (prefix: string) => prefix.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+const ENCODED_THREAD_PATH = `${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
+const HOSTED_LINK = `${escapedLinkPrefix(HOSTED_PREFIX)}${ENCODED_THREAD_PATH}`;
+const DESKTOP_THREAD_LINK = `${escapedLinkPrefix(DESKTOP_THREAD_PREFIX)}${ENCODED_THREAD_PATH}`;
 // GFM autolinks drop these after a URL, so a `?` followed only by them ends a sentence.
 const TRAILING_PUNCTUATION = String.raw`[?!.,:;*_~'")]`;
 // A redirect target belongs to the surrounding URL. Do not shorten an unrecognized URL
@@ -36,10 +39,13 @@ const CUSTOM_LINK = String.raw`${THREAD_LINK_PROTOCOL}://(?:v1/|v2/${CUSTOM_SEGM
 const WHOLE_CUSTOM_LINK = new RegExp(`^${CUSTOM_LINK}$`);
 const HOSTED_AUTOLINK = new RegExp(`^${HOSTED_LINK}${BARE_END}`);
 const BARE_LINK = new RegExp(
-  `${BARE_START.source}(?:${HOSTED_LINK}|${CUSTOM_LINK})${BARE_END}`,
+  `${BARE_START.source}(?:${HOSTED_LINK}|${CUSTOM_LINK}|${DESKTOP_THREAD_LINK})${BARE_END}`,
   "g",
 );
-const BARE_CUSTOM_LINK = new RegExp(`${BARE_START.source}${CUSTOM_LINK}${BARE_END}`, "g");
+const BARE_CUSTOM_LINK = new RegExp(
+  `${BARE_START.source}(?:${CUSTOM_LINK}|${DESKTOP_THREAD_LINK})${BARE_END}`,
+  "g",
+);
 
 /** Plain text nodes only. Markdown source goes through replaceThreadLinks to skip code and links. */
 export function bareThreadLinkMatches(text: string) {
@@ -70,14 +76,16 @@ export interface ThreadLink {
 // Escapes even URL-safe punctuation, so a sentence's closing period never reads as part of an id.
 const hostedSegment = (id: string) =>
   encodeURIComponent(id).replace(
-    /[.!~*'()]/g,
+    /[.!~*'()_]/g,
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself. */
-export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
-  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
-  return new URL(path, origin).toString();
+/** Without a supplied origin, open the thread directly in the desktop app. */
+export function hostedThreadLink(ref: ScopedThreadRef, origin?: string): string {
+  const path = `${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
+  return origin === undefined
+    ? `${DESKTOP_THREAD_PREFIX}${path}`
+    : new URL(`/threads/${path}`, origin).toString();
 }
 
 const HOSTED_PATH = new RegExp(`^(${HOSTED_SEGMENT})/(${HOSTED_SEGMENT})$`);
@@ -124,13 +132,16 @@ function parseAppThreadLink(href: string, appOrigins: ReadonlyArray<string>): Th
 
 /**
  * The ids as written. Thread ids can hold percent escapes of their own, so they are not decoded,
- * except in a hosted link, which escapes them itself. `appOrigins` are origins serving T3 Code
+ * except in a hosted link, which escapes them itself. `appOrigins` are origins serving P3 Code
  * (the page's own, a self-hosted server's), whose thread routes are hosted links too.
  */
 export function parseThreadLinkHref(
   href: string,
   appOrigins: ReadonlyArray<string> = [],
 ): ThreadLink | null {
+  if (href.startsWith(DESKTOP_THREAD_PREFIX)) {
+    return parseHostedThreadLinkPath(href.slice(DESKTOP_THREAD_PREFIX.length));
+  }
   if (href.startsWith(HOSTED_PREFIX)) {
     return parseHostedThreadLinkPath(href.slice(HOSTED_PREFIX.length));
   }
@@ -189,7 +200,7 @@ export function guessThreadLinkRef(
 }
 
 // A Markdown destination cannot hold these verbatim. v2 ids are written unescaped, so those links
-// become hosted links, which escape; v1 ids may be escaped because their readers also try decoding.
+// use the escaped desktop link; v1 ids may be escaped because their readers also try decoding.
 const UNSAFE_HREF = /[\s<>\\\p{Cc}]/u;
 
 function threadLinkHref({ environmentId, threadId }: ThreadLink): string {
@@ -258,7 +269,11 @@ export function formatThreadLink(ref: ThreadLink, label?: string): string {
 }
 
 export function hasThreadLinks(markdown: string): boolean {
-  return markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) || markdown.includes(HOSTED_PREFIX);
+  return (
+    markdown.includes(`${THREAD_LINK_PROTOCOL}://v`) ||
+    markdown.includes(DESKTOP_THREAD_PREFIX) ||
+    markdown.includes(HOSTED_PREFIX)
+  );
 }
 
 /** Every thread the markdown's links can name, so their titles are keyed reads. */

@@ -6,16 +6,16 @@ import {
   type VoiceInputControllerDependencies,
   type VoiceInputFailure,
   type VoiceInputState,
-} from "@t3tools/client-runtime/voice-input";
+} from "@p3tools/client-runtime/voice-input";
 import {
   type AttachmentAddition,
   beginAttachmentAddition,
   endAttachmentAddition,
-} from "@t3tools/client-runtime/state/attachments";
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { EnvironmentInternalError } from "@t3tools/contracts/environmentHttp";
-import { type ClientSettings, DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+} from "@p3tools/client-runtime/state/attachments";
+import type { PreparedConnection } from "@p3tools/client-runtime/connection";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { EnvironmentInternalError } from "@p3tools/contracts/environmentHttp";
+import { type ClientSettings, DEFAULT_CLIENT_SETTINGS } from "@p3tools/contracts/settings";
 import type {
   CloudSpeechModelId,
   CloudSpeechProvider,
@@ -24,8 +24,8 @@ import type {
   SpeechPostProcessingOptions,
   SpeechStreamText,
   SpeechTranscriptionOptions,
-} from "@t3tools/contracts/speech";
-import { encodeSpeechWav, resolveSpeechVocabulary } from "@t3tools/shared/speech";
+} from "@p3tools/contracts/speech";
+import { encodeSpeechWav, resolveSpeechVocabulary } from "@p3tools/shared/speech";
 import * as Schema from "effect/Schema";
 
 import { toastManager } from "../components/ui/toast";
@@ -37,7 +37,7 @@ import {
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 import { bindAudioGrant, readCleanupGrant, readRawAudioChoice } from "./voiceConsent";
 import { getMessages, msg } from "gt-react";
-import { translatableError } from "@t3tools/client-runtime/errors";
+import { translatableError } from "@p3tools/client-runtime/errors";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 

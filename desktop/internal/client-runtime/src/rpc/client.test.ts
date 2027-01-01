@@ -1,7 +1,7 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { GitActionProgressEvent } from "@t3tools/contracts/git";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
-import type { ServerConfig, ServerLifecycleStreamEvent } from "@t3tools/contracts/server";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { GitActionProgressEvent } from "@p3tools/contracts/git";
+import { WS_METHODS } from "@p3tools/contracts/rpc";
+import type { ServerConfig, ServerLifecycleStreamEvent } from "@p3tools/contracts/server";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";

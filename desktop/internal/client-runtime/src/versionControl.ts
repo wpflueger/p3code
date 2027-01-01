@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { VcsDiscoveryItem } from "@t3tools/contracts/sourceControl";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { VcsDiscoveryItem } from "@p3tools/contracts/sourceControl";
 import { type MatrixRow } from "./environmentMatrix.ts";
 
 export interface VersionControlRow extends MatrixRow {

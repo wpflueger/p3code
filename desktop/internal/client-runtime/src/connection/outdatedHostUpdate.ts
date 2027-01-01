@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerSelfUpdateInput } from "@t3tools/contracts/server";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ServerSelfUpdateInput } from "@p3tools/contracts/server";
 import * as Effect from "effect/Effect";
 import { MarkedText } from "../errors/translatable.ts";
 import * as Schema from "effect/Schema";

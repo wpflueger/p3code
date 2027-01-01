@@ -43,7 +43,7 @@ import {
 } from "@tiptap/pm/state";
 import { ReplaceStep } from "@tiptap/pm/transform";
 
-import { isClosingFence, parseOpeningFence } from "@t3tools/shared/composerCodeFence";
+import { isClosingFence, parseOpeningFence } from "@p3tools/shared/composerCodeFence";
 import { splitPromptIntoComposerSegments } from "./mentions.ts";
 import { contentColumn, indentWidth, nextOrderedMarkerText } from "./listContinuation.ts";
 import {
@@ -56,8 +56,8 @@ import {
 import {
   collectComposerContextReferences,
   type ComposerContextReferenceOccurrence,
-} from "@t3tools/shared/composerContextReferences";
-import { composerMathRanges } from "@t3tools/shared/composerInlineTokens";
+} from "@p3tools/shared/composerContextReferences";
+import { composerMathRanges } from "@p3tools/shared/composerInlineTokens";
 import { markdownMathRanges } from "./markdownMath.ts";
 
 export type SkillMeta = { label: string; description: string | null };

@@ -1,9 +1,9 @@
-import { scopedSettingsAreMixed } from "@t3tools/client-runtime/scoped-settings";
+import { scopedSettingsAreMixed } from "@p3tools/client-runtime/scoped-settings";
 import { SETTINGS_ROW_DIVIDERS, SettingsGroup } from "./SettingsGroup";
 import { textDirection } from "../../textDirection";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import { AuthSettingsWriteScope } from "@p3tools/contracts/auth";
+import { isManagedSettingPath } from "@p3tools/contracts/managedPolicy";
+import type { ServerSettings } from "@p3tools/contracts/settings";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
@@ -18,10 +18,6 @@ import {
   useId,
 } from "react";
 
-import {
-  PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
-  usePrimarySettingsAvailable,
-} from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { WorkspacePageContainer, type WorkspacePageWidth } from "../WorkspacePageContainer";
 import { Button } from "../ui/button";
@@ -471,8 +467,8 @@ export function SettingsRow({
     ? { state: "mixed", summary: gt`Mixed across selected environments` }
     : source === "project"
       ? { state: "overridden", summary: gt`Overridden for this project` }
-      : source === "t3.json"
-        ? { state: "inherited", summary: gt`Inherited from the repository's t3.json` }
+      : source === "p3.json"
+        ? { state: "inherited", summary: gt`Inherited from the repository's p3.json` }
         : source === "environment" && scopedKeys.length > 0
           ? {
               state: "inherited",
@@ -584,7 +580,6 @@ export function useSettingsControlLock({
   managed?: string | undefined;
 }) {
   const gt = useGT();
-  const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const primaryEnvironment = usePrimaryEnvironment();
@@ -618,10 +613,8 @@ export function useSettingsControlLock({
   const scopedKeys = settingKeys.filter(isProjectScopedSettingKey);
   const environmentWide = isProjectScope && serverScoped && scopedKeys.length === 0;
   const deviceReadOnly = isProjectScope && devicePreference && !context.deviceOnly;
-  const unavailable =
-    serverScoped &&
-    (!canWriteSettings ||
-      !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable));
+  const scopeHasTargets = context === null || context.connectedEnvironments.length > 0;
+  const unavailable = serverScoped && (!canWriteSettings || !scopeHasTargets);
   const lackingPermissionMessage = () => {
     const environments = context
       ? context.connectedEnvironments
@@ -640,12 +633,10 @@ export function useSettingsControlLock({
     (managedBy !== undefined
       ? gt`Managed by ${{ organization: managedBy }}.`
       : unavailable
-        ? !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable)
+        ? !scopeHasTargets
           ? context?.configPending
             ? gt`Loading…`
-            : context && (context.environments.length > 0 || primarySettingsAvailable)
-              ? gt`Reconnect the selected environment to change this setting.`
-              : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE
+            : gt`Reconnect the selected environment to change this setting.`
           : lackingPermissionMessage()
         : environmentWide
           ? gt`Environment-wide setting. Select All projects to change it.`

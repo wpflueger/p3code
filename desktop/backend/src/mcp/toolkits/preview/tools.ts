@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { OrchestratorMcpFailure } from "@p3tools/contracts/orchestratorMcp";
 import {
   BrowserNavigationTarget,
   PreviewAutomationActInput,
@@ -19,8 +19,8 @@ import {
   PreviewAutomationStatus,
   PreviewAutomationTabTargetInput,
   PreviewAutomationWaitForInput,
-} from "@t3tools/contracts/previewAutomation";
-import { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
+} from "@p3tools/contracts/previewAutomation";
+import { ToolActivityIcon } from "@p3tools/contracts/providerRuntime";
 import * as Schema from "effect/Schema";
 import * as FileSystem from "effect/FileSystem";
 import * as McpSchema from "effect/ai/McpSchema";

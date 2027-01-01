@@ -1,5 +1,5 @@
 packages:
-  - oxlint-plugin-t3code
+  - oxlint-plugin-p3code
   - desktop/*
   - desktop/internal/*
   - scripts
@@ -214,9 +214,6 @@ packageExtensions:
   "@effect/vitest@*":
     dependencies:
       vite-plus: "catalog:"
-    # Our patch makes react-native-image-viewing's Android item import expo-image.
-    peerDependencies:
-      expo-image: "*"
 
 patchedDependencies:
   "@legendapp/list@3.9.0": patches/@legendapp__list@3.9.0.patch
@@ -271,7 +268,7 @@ patchedDependencies:
   # https://github.com/vitest-dev/vitest/issues/10166
   "@vitest/browser@5.1.2": patches/@vitest__browser@5.1.2.patch
   # Windows: stopping the app command killed only its first process, so every scenario run left the
-  # server and Vite running and the next one failed on their locked T3 home. Drop this once e2e ships
+  # server and Vite running and the next one failed on their locked P3 home. Drop this once e2e ships
   # https://github.com/e2e-inc/e2e/pull/4445
   # Hermes cannot parse the computed import for optional external codecs. Built-in ZIP codecs still work.
   "@zip.js/zip.js@2.25.0": patches/@zip.js__zip.js@2.25.0.patch

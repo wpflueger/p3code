@@ -1,4 +1,4 @@
-import type { DesktopBridge } from "@t3tools/contracts/ipc";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID, type DesktopBridge } from "@p3tools/contracts/ipc";
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -20,7 +20,7 @@ describe("primary environment HTTP layer", { concurrent: false }, () => {
     vi.unstubAllGlobals();
   });
 
-  it.effect("uses cookie credentials for browser primary environments", () => {
+  it.effect("rejects a browser origin without the desktop bridge", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     Object.defineProperty(globalThis, "window", {
@@ -34,12 +34,13 @@ describe("primary environment HTTP layer", { concurrent: false }, () => {
     });
 
     return Effect.gen(function* () {
-      yield* HttpClient.get("http://127.0.0.1:3773/api/auth/session");
-
-      const request = new Request(fetchMock.mock.calls[0]?.[0], fetchMock.mock.calls[0]?.[1]);
-      expect(request.credentials).toBe("include");
-      expect(request.headers.get("authorization")).toBeNull();
-    }).pipe(Effect.provide(PrimaryEnvironmentHttpLayer.layerForCurrentOrigin()));
+      const result = yield* HttpClient.get("http://127.0.0.1:3773/api/auth/session").pipe(
+        Effect.provide(PrimaryEnvironmentHttpLayer.layerForCurrentOrigin()),
+        Effect.exit,
+      );
+      expect(result._tag).toBe("Failure");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 
   it.effect("uses bearer auth without cookies for desktop-managed primaries", () => {
@@ -50,14 +51,17 @@ describe("primary environment HTTP layer", { concurrent: false }, () => {
     Object.defineProperty(globalThis, "window", {
       configurable: true,
       value: {
-        location: { origin: "t3code://app" },
+        location: { origin: "p3code://app" },
         desktopBridge: {
-          getLocalEnvironmentBootstrap: () => ({
-            label: "Local environment",
-            httpBaseUrl: "http://127.0.0.1:3773",
-            wsBaseUrl: "ws://127.0.0.1:3773",
-            bootstrapToken: "desktop-bootstrap-token",
-          }),
+          getLocalEnvironmentBootstraps: () => [
+            {
+              id: PRIMARY_LOCAL_ENVIRONMENT_ID,
+              label: "Local environment",
+              httpBaseUrl: "http://127.0.0.1:3773",
+              wsBaseUrl: "ws://127.0.0.1:3773",
+              bootstrapToken: "desktop-bootstrap-token",
+            },
+          ],
           getLocalEnvironmentBearerToken: () => {
             requested.resolve(undefined);
             return bearerToken.promise;
@@ -67,9 +71,14 @@ describe("primary environment HTTP layer", { concurrent: false }, () => {
     });
 
     return Effect.gen(function* () {
-      const requestFiber = yield* HttpClient.get(
-        "http://127.0.0.1:3773/api/connect/link-state",
-      ).pipe(Effect.forkChild);
+      const foreign = yield* HttpClient.get("http://127.0.0.1:3774/api/auth/session").pipe(
+        Effect.exit,
+      );
+      expect(foreign._tag).toBe("Failure");
+      expect(fetchMock).not.toHaveBeenCalled();
+      const requestFiber = yield* HttpClient.get("http://127.0.0.1:3773/api/auth/session").pipe(
+        Effect.forkChild,
+      );
       yield* Effect.promise(() => requested.promise);
       expect(fetchMock).not.toHaveBeenCalled();
       bearerToken.resolve("desktop-bearer-token");

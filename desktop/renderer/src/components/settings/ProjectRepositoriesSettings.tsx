@@ -1,18 +1,18 @@
 import {
   filterFilesystemBrowseEntries,
   getFilesystemBrowsePath,
-} from "@t3tools/client-runtime/state/filesystem";
-import { projectPathWhitespaceMessage } from "@t3tools/client-runtime/operations/projects";
+} from "@p3tools/client-runtime/state/filesystem";
+import { projectPathWhitespaceMessage } from "@p3tools/client-runtime/operations/projects";
 import {
   appendBrowsePathSegment,
   ensureBrowseDirectoryPath,
   getBrowseParentPath,
   suggestedTrackedFolders,
-} from "@t3tools/client-runtime/state/projects";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@t3tools/contracts/project";
-import type { WorkspaceFolderState } from "@t3tools/contracts/workspaceFolders";
+} from "@p3tools/client-runtime/state/projects";
+import { AuthOrchestrationOperateScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@p3tools/contracts/project";
+import type { WorkspaceFolderState } from "@p3tools/contracts/workspaceFolders";
 import { FolderIcon, PlusIcon } from "lucide-react";
 import { msg, Plural, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import { useId, useState } from "react";

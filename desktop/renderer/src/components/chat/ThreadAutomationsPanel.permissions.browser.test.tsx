@@ -1,5 +1,5 @@
-import { EnvironmentId, ThreadId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
-import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { EnvironmentId, ThreadId, ScheduledTaskId } from "@p3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@p3tools/contracts/scheduledTask";
 import { expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({ allowed: true, toggle: vi.fn(), run: vi.fn() }));

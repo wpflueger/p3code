@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -37,9 +37,9 @@ export const ConnectionCatalogDocument = Schema.Struct({
   disabledEnvironmentIds: Schema.Array(EnvironmentId).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
-  // Environments removed on this device. T3 Connect does not add these back by itself.
+  // Environments removed on this device. P3 Connect does not add these back by itself.
   removedEnvironmentIds: Schema.optionalKey(Schema.Array(EnvironmentId)),
-  // Environments the T3 Connect account stopped listing. Their data stays for when it lists them
+  // Environments the P3 Connect account stopped listing. Their data stays for when it lists them
   // again, and goes with a sign-out.
   unlistedEnvironmentIds: Schema.optionalKey(Schema.Array(EnvironmentId)),
   pinnedEnvironmentIds: Schema.Array(EnvironmentId).pipe(
@@ -183,7 +183,7 @@ export function registerConnectionInCatalog(
   }
 }
 
-/** What is left of an environment's routes without T3 Connect. */
+/** What is left of an environment's routes without P3 Connect. */
 export function routesWithoutConnect(
   targets: ReadonlyArray<PersistedConnectionTarget>,
   profileOf: (connectionId: string) => ConnectionProfile | undefined,
@@ -198,7 +198,7 @@ export function routesWithoutConnect(
   return targets.filter((target) => kept.some((route) => route.target === target));
 }
 
-/** Records the removal, so T3 Connect discovery does not add the environment back. */
+/** Records the removal, so P3 Connect discovery does not add the environment back. */
 export function removeConnectionFromCatalog(
   document: ConnectionCatalogDocument,
   environmentId: EnvironmentId,

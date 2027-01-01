@@ -1,8 +1,8 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import { type LinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
+import type { SideThreadOpenIntent } from "@p3tools/client-runtime/side-thread";
+import { type LinkedThreadOpen } from "@p3tools/client-runtime/linked-thread";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
 import { buildThreadRouteParams } from "../threadRoutes";
 /**

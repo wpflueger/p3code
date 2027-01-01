@@ -1,5 +1,5 @@
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { defineProviderClient } from "@t3tools/provider-core/client";
+import { ProviderDriverKind } from "@p3tools/contracts/providerInstance";
+import { defineProviderClient } from "@p3tools/provider-core/client";
 
 import { KiroSettings } from "./settings.ts";
 

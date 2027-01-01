@@ -1,15 +1,15 @@
-import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { DEFAULT_MODEL } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { Project } from "@t3tools/contracts/project";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
+import { CommandId, ProjectId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import { DEFAULT_MODEL } from "@p3tools/contracts/model";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
+import type { Project } from "@p3tools/contracts/project";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@p3tools/contracts/providerPolicy";
 import {
   DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL,
   DEFAULT_SERVER_SETTINGS,
-} from "@t3tools/contracts/settings";
-import { replaceHiddenModel } from "@t3tools/shared/listedModels";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+} from "@p3tools/contracts/settings";
+import { replaceHiddenModel } from "@p3tools/shared/listedModels";
+import { resolveProjectSettings } from "@p3tools/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -70,7 +70,7 @@ export class ServerRuntimeStartup extends Context.Service<
       effect: Effect.Effect<A, E>,
     ) => Effect.Effect<A, E | ServerRuntimeStartupError>;
   }
->()("t3/serverRuntimeStartup") {}
+>()("p3/serverRuntimeStartup") {}
 interface QueuedCommand {
   readonly run: Effect.Effect<void, never>;
 }

@@ -1,4 +1,4 @@
-import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ProviderDriverKind } from "@p3tools/contracts/providerInstance";
 
 /** The provider instance a thread row shows: its driver, custom name, accent and icon. */
 export interface ThreadRowProviderInstance {

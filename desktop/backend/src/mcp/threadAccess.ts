@@ -2,28 +2,28 @@ import type {
   ProjectionRecordField,
   ProjectionRecordFilter,
 } from "../orchestration-v2/ProjectionStore.ts";
-import { CommandId, EnvironmentId, ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, EnvironmentId, ThreadId, type ProjectId } from "@p3tools/contracts/baseSchemas";
 import {
   isProviderNativeSubagentThread,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@p3tools/contracts/orchestrationV2";
 import {
   OrchestratorMcpFailure,
   orchestratorMcpReadOnlySubagentSend,
-} from "@t3tools/contracts/orchestratorMcp";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/orchestratorMcp";
+import type { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import {
   isRuntimeModeAbove,
   type ProviderInteractionMode,
   type RuntimeMode,
-} from "@t3tools/contracts/providerPolicy";
+} from "@p3tools/contracts/providerPolicy";
 import {
   hasThreadLinks,
   parseThreadLinkHref,
   threadLinkCandidates,
   threadLinkRefs,
-} from "@t3tools/shared/threadLinks";
-import { hasPendingBackgroundSubagent } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+} from "@p3tools/shared/threadLinks";
+import { hasPendingBackgroundSubagent } from "@p3tools/shared/orchestrationV2PendingBackgroundWork";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -31,7 +31,6 @@ import * as Hex from "effect/encoding/Hex";
 import type { OrchestratorV2Error } from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
-import { fencingLinkOrigin } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 const delegatedTaskPrefix = "thread:delegated-task:";
 const launchHash = /^[0-9a-f]{64}$/;
@@ -82,7 +81,7 @@ const candidateThreadIds = (threadId: ThreadId, environmentId: EnvironmentId) =>
  * Agents paste bare uuids for `mcp:<uuid>` threads, bare hashes for `mcp:launch:<hash>` threads, unencoded delegated-task ids, `thread_` attached-thread context ids, and thread links.
  * The id is never rewritten, so permission checks keyed on it still hold; the miss
  * only names a live thread the caller could read by its full id. Ids from another
- * machine miss here too. The link hint is static: listing links probes peers.
+ * machine miss here too.
  */
 export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")(function* (
   threads: Pick<ThreadManagement.ThreadManagementService["Service"], "getThreadShell">,
@@ -93,7 +92,7 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
   if ((threadId as string) === (scope.environmentId as string)) {
     return yield* new OrchestratorMcpFailure({
       code: "thread_not_found",
-      message: `\`${threadId}\` is this environment's id, not a thread id. In \`t3-thread://v2/<environmentId>/<threadId>\`, pass the final segment as \`threadId\`.`,
+      message: `\`${threadId}\` is this environment's id, not a thread id. In \`p3-thread://v2/<environmentId>/<threadId>\`, pass the final segment as \`threadId\`.`,
     });
   }
   let suggested: ThreadId | null = null;
@@ -111,20 +110,9 @@ export const threadNotFound = Effect.fn("OrchestratorMcpService.threadNotFound")
     });
   }
   const mcpHint = suggested === null ? "" : ` Did you mean \`${suggested}\`?`;
-  const caller =
-    scope.thread === undefined
-      ? null
-      : yield* threads.getThreadShell(scope.thread.threadId).pipe(Effect.orElseSucceed(() => null));
-  // A peer link's caller would be pointed at this machine's links, and a fenced one may not use them.
-  const linksHint =
-    scope.linkedEnvironments === false ||
-    scope.client?.linked === true ||
-    fencingLinkOrigin({ scope, caller: caller ?? undefined }) !== undefined
-      ? ""
-      : " Thread ids belong to one environment: for a thread on a linked one, find it with `t3_environment_links` and pass its `environmentId` to a tool that takes one.";
   return yield* new OrchestratorMcpFailure({
     code: "thread_not_found",
-    message: `${message}${mcpHint}${linksHint}`,
+    message: `${message}${mcpHint}`,
   });
 });
 export const unavailable = () =>
@@ -304,7 +292,7 @@ export const targetRequired = (
     message:
       scope.client?.linked === true
         ? `Pass ${target} explicitly for calls to a linked environment.`
-        : `Pass ${target}: this MCP client is not running inside a T3 thread.`,
+        : `Pass ${target}: this MCP client is not running inside a P3 thread.`,
   });
 export const resolveProjectId = (context: Caller, projectId: ProjectId | undefined) =>
   projectId !== undefined
@@ -349,7 +337,7 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
     );
   return { ...context, projection };
 });
-// Return recoverable handles before common MCP client timeouts and T3 Connect's ~100 s idle drop.
+// Return recoverable handles before common MCP client timeouts.
 export const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
 export const MAX_WAIT_TIMEOUT_MS = 45_000;
 export const validateThreadWaitTimeoutMs = (
@@ -360,7 +348,7 @@ export const validateThreadWaitTimeoutMs = (
     return Effect.fail(
       new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: `timeoutMs (${timeoutMs}) must be between 1 and ${MAX_WAIT_TIMEOUT_MS} ms for t3_thread_wait (default ${DEFAULT_WAIT_TIMEOUT_MS}).`,
+        message: `timeoutMs (${timeoutMs}) must be between 1 and ${MAX_WAIT_TIMEOUT_MS} ms for p3_thread_wait (default ${DEFAULT_WAIT_TIMEOUT_MS}).`,
       }),
     );
   }
@@ -368,7 +356,7 @@ export const validateThreadWaitTimeoutMs = (
     return Effect.fail(
       new OrchestratorMcpFailure({
         code: "invalid_request",
-        message: `timeoutMs (${timeoutMs}) exceeds the ${MAX_WAIT_TIMEOUT_MS} ms maximum for t3_thread_wait. Pass timeoutMs <= ${MAX_WAIT_TIMEOUT_MS} (default ${DEFAULT_WAIT_TIMEOUT_MS}) and call again on timeout.`,
+        message: `timeoutMs (${timeoutMs}) exceeds the ${MAX_WAIT_TIMEOUT_MS} ms maximum for p3_thread_wait. Pass timeoutMs <= ${MAX_WAIT_TIMEOUT_MS} (default ${DEFAULT_WAIT_TIMEOUT_MS}) and call again on timeout.`,
       }),
     );
   }

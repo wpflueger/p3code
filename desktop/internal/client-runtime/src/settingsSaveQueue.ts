@@ -1,7 +1,7 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
-import { resolveServerBackgroundActivitySettings } from "@t3tools/shared/backgroundActivitySettings";
-import { applyServerSettingsPatch } from "@t3tools/shared/serverSettings";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ServerSettings, ServerSettingsPatch } from "@p3tools/contracts/settings";
+import { resolveServerBackgroundActivitySettings } from "@p3tools/shared/backgroundActivitySettings";
+import { applyServerSettingsPatch } from "@p3tools/shared/serverSettings";
 import * as Equal from "effect/Equal";
 
 const OWN_ECHO_LIMIT = 8;

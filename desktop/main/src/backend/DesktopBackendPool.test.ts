@@ -1,8 +1,8 @@
 import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@t3tools/contracts/desktopBootstrap";
-import * as NetService from "@t3tools/shared/Net";
+import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@p3tools/contracts/desktopBootstrap";
+import * as NetService from "@p3tools/shared/Net";
 import { assert, describe, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -112,7 +112,7 @@ const runningConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3774,
-    t3Home: "/tmp/t3",
+    p3Home: "/tmp/p3",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -304,7 +304,7 @@ const makeUpdateMarkerFixture = () =>
         mode: "desktop",
         noBrowser: true,
         port: 3774,
-        t3Home: "/test-home",
+        p3Home: "/test-home",
         host: "127.0.0.1",
         desktopBootstrapToken: "token",
         tailscaleServeEnabled: false,
@@ -435,7 +435,7 @@ describe("DesktopBackendPool", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const homeDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-desktop-pool-" });
+        const homeDirectory = yield* fs.makeTempDirectoryScoped({ prefix: "p3-desktop-pool-" });
         const stateDir = path.join(homeDirectory, "userdata");
         yield* fs.makeDirectory(stateDir);
         const recordOwner = fs.writeFileString(
@@ -460,8 +460,6 @@ describe("DesktopBackendPool", () => {
           }
           yield* Deferred.await(ended);
           yield* Deferred.await(reported);
-          const settings = yield* (yield* DesktopAppSettings.DesktopAppSettings).get;
-          assert.isTrue(settings.localEnvironmentEnabled);
         }).pipe(
           Effect.provide(
             layerPool(Ref.makeUnsafe("Local"), {

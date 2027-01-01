@@ -5,7 +5,7 @@ import {
   type ProjectId,
   type RunId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/baseSchemas";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -50,7 +50,7 @@ export class LaunchNotices extends Context.Service<
     /** Returns once the notice is stored. Asking again for the same run sends no second message. */
     readonly watch: (notice: LaunchNotice) => Effect.Effect<void>;
   }
->()("t3/mcp/LaunchNotices") {}
+>()("p3/mcp/LaunchNotices") {}
 const noticeKey = (notice: LaunchNotice) =>
   `${notice.environmentId ?? "here"}:${notice.threadId}:${notice.runId}`;
 const make = Effect.gen(function* () {
@@ -102,7 +102,7 @@ const make = Effect.gen(function* () {
       commandId: CommandId.make(`server:launch-notice:${key}`),
       threadId: notice.callerId,
       messageId: MessageId.make(`message:launch-notice:${key}`),
-      text: `The thread you launched, ${notice.link ?? threadId}, ended: ${status}. Read it with t3_thread_read threadId ${threadId}${where}.`,
+      text: `The thread you launched, ${notice.link ?? threadId}, ended: ${status}. Read it with p3_thread_read threadId ${threadId}${where}.`,
       notification: {
         source: { kind: "system", launchedThreadId: threadId },
         threads: [{ threadId, ...(environmentId === null ? {} : { environmentId }) }],

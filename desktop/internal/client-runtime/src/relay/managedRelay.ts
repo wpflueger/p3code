@@ -13,12 +13,12 @@ import {
   type RelayLiveActivityRegistrationRequest,
   type RelayOkResponse,
   type RelayPublicClientId,
-  type RelayT3ChatLinkRequestResponse,
-  type RelayT3ChatLinkResponse,
+  type RelayP3ChatLinkRequestResponse,
+  type RelayP3ChatLinkResponse,
   RelayProtectedError,
   type RelayHostRequest,
   type RelayHostRequestId,
-} from "@t3tools/contracts/relay";
+} from "@p3tools/contracts/relay";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -83,9 +83,9 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "unregister relay mobile device",
   "register relay live activity",
   "read relay agent activity snapshot",
-  "read linked T3 Chat account",
-  "start T3 Chat linking",
-  "unlink T3 Chat account",
+  "read linked P3 Chat account",
+  "start P3 Chat linking",
+  "unlink P3 Chat account",
   "list relay host requests",
   "approve relay host request",
   "reject relay host request",
@@ -105,9 +105,9 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay mobile device unregistration",
   "Relay Live Activity registration",
   "Relay agent activity snapshot",
-  "Relay T3 Chat link lookup",
-  "Relay T3 Chat link request",
-  "Relay T3 Chat unlinking",
+  "Relay P3 Chat link lookup",
+  "Relay P3 Chat link request",
+  "Relay P3 Chat unlinking",
   "Relay host request listing",
   "Relay host request approval",
   "Relay host request rejection",
@@ -127,9 +127,9 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay mobile device unregistration": msg("Relay mobile device unregistration timed out."),
   "Relay Live Activity registration": msg("Relay Live Activity registration timed out."),
   "Relay agent activity snapshot": msg("Relay agent activity snapshot timed out."),
-  "Relay T3 Chat link lookup": msg("Relay T3 Chat link lookup timed out."),
-  "Relay T3 Chat link request": msg("Relay T3 Chat link request timed out."),
-  "Relay T3 Chat unlinking": msg("Relay T3 Chat unlinking timed out."),
+  "Relay P3 Chat link lookup": msg("Relay P3 Chat link lookup timed out."),
+  "Relay P3 Chat link request": msg("Relay P3 Chat link request timed out."),
+  "Relay P3 Chat unlinking": msg("Relay P3 Chat unlinking timed out."),
   "Relay host request listing": msg("Loading machine requests timed out."),
   "Relay host request approval": msg("Adding the machine timed out."),
   "Relay host request rejection": msg("Rejecting the machine timed out."),
@@ -219,17 +219,17 @@ const REQUEST_FAILED_TEXT: Record<
     failed: msg("Could not read relay agent activity snapshot."),
     failedWithDetail: msg("Could not read relay agent activity snapshot:"),
   },
-  "read linked T3 Chat account": {
-    failed: msg("Could not read linked T3 Chat account."),
-    failedWithDetail: msg("Could not read linked T3 Chat account:"),
+  "read linked P3 Chat account": {
+    failed: msg("Could not read linked P3 Chat account."),
+    failedWithDetail: msg("Could not read linked P3 Chat account:"),
   },
-  "start T3 Chat linking": {
-    failed: msg("Could not start T3 Chat linking."),
-    failedWithDetail: msg("Could not start T3 Chat linking:"),
+  "start P3 Chat linking": {
+    failed: msg("Could not start P3 Chat linking."),
+    failedWithDetail: msg("Could not start P3 Chat linking:"),
   },
-  "unlink T3 Chat account": {
-    failed: msg("Could not unlink T3 Chat account."),
-    failedWithDetail: msg("Could not unlink T3 Chat account:"),
+  "unlink P3 Chat account": {
+    failed: msg("Could not unlink P3 Chat account."),
+    failedWithDetail: msg("Could not unlink P3 Chat account:"),
   },
   "list relay host requests": {
     failed: msg("Could not load machine requests."),
@@ -337,7 +337,7 @@ export class ManagedRelayDpopSigner extends Context.Service<
       input: ManagedRelayDpopProofInput,
     ) => Effect.Effect<string, ManagedRelayDpopProofCreationError>;
   }
->()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
+>()("@p3tools/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
 
 export interface ManagedRelayAccessTokenCacheEntry {
   readonly accountId: string;
@@ -391,9 +391,9 @@ export class ManagedRelayClient extends Context.Service<
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
       readonly linkedAt?: string;
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
-    readonly getT3ChatLink: (input: {
+    readonly getP3ChatLink: (input: {
       readonly clerkToken: string;
-    }) => Effect.Effect<RelayT3ChatLinkResponse, ManagedRelayClientError>;
+    }) => Effect.Effect<RelayP3ChatLinkResponse, ManagedRelayClientError>;
     /** Pending and approved requests addressed to the signed-in account. */
     readonly listHostRequests: (input: {
       readonly clerkToken: string;
@@ -408,10 +408,10 @@ export class ManagedRelayClient extends Context.Service<
       readonly clerkToken: string;
       readonly requestId: RelayHostRequestId;
     }) => Effect.Effect<RelayHostRequest, ManagedRelayClientError>;
-    readonly createT3ChatLinkRequest: (input: {
+    readonly createP3ChatLinkRequest: (input: {
       readonly clerkToken: string;
-    }) => Effect.Effect<RelayT3ChatLinkRequestResponse, ManagedRelayClientError>;
-    readonly unlinkT3Chat: (input: {
+    }) => Effect.Effect<RelayP3ChatLinkRequestResponse, ManagedRelayClientError>;
+    readonly unlinkP3Chat: (input: {
       readonly clerkToken: string;
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getEnvironmentStatus: (input: {
@@ -442,7 +442,7 @@ export class ManagedRelayClient extends Context.Service<
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
     readonly resetTokenCache: Effect.Effect<void>;
   }
->()("@t3tools/client-runtime/relay/managedRelay/ManagedRelayClient") {}
+>()("@p3tools/client-runtime/relay/managedRelay/ManagedRelayClient") {}
 
 // Retained client interfaces cannot initiate network requests, including from stale catalogs.
 const unavailable = () => Effect.die(new Error("Remote environments are unavailable in P3"));
@@ -459,9 +459,9 @@ const make = (_options: ManagedRelayClientLayerOptions) =>
       listHostRequests: unavailable,
       approveHostRequest: unavailable,
       rejectHostRequest: unavailable,
-      getT3ChatLink: unavailable,
-      createT3ChatLinkRequest: unavailable,
-      unlinkT3Chat: unavailable,
+      getP3ChatLink: unavailable,
+      createP3ChatLinkRequest: unavailable,
+      unlinkP3Chat: unavailable,
       getEnvironmentStatus: unavailable,
       connectEnvironment: unavailable,
       registerDevice: unavailable,

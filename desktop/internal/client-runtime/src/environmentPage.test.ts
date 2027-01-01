@@ -1,4 +1,4 @@
-import type { ServerConfig } from "@t3tools/contracts/server";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import { expect, it } from "vite-plus/test";
 
 import { environmentUpdateView } from "./environmentPage.ts";

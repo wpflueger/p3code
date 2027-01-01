@@ -34,7 +34,7 @@ export class DesktopApplicationMenu extends Context.Service<
     readonly applySavedLanguage: Effect.Effect<void>;
     readonly configure: Effect.Effect<void>;
   }
->()("@t3tools/desktop/window/DesktopApplicationMenu") {}
+>()("@p3tools/desktop/window/DesktopApplicationMenu") {}
 
 const { logError: logMenuError } = makeComponentLogger("desktop-menu");
 

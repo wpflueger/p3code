@@ -11,7 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as NetService from "@t3tools/shared/Net";
+import * as NetService from "@p3tools/shared/Net";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -31,7 +31,6 @@ vi.mock("./DesktopStartupRecovery.ts", () => ({ listen: Effect.void }));
 import * as DesktopApp from "./DesktopApp.ts";
 import * as DesktopAppActivation from "./DesktopAppActivation.ts";
 import * as DesktopAppIdentity from "./DesktopAppIdentity.ts";
-import * as DesktopCustomFrontend from "./DesktopCustomFrontend.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
@@ -73,7 +72,6 @@ import * as LoopbackTunnel from "../preview/LoopbackTunnel.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 
 interface StubbedDesktop {
-  readonly localEnvironmentEnabled: boolean;
   readonly environment: Partial<DesktopEnvironment.DesktopEnvironment["Service"]>;
   readonly fileSystem: Layer.Layer<FileSystem.FileSystem>;
   readonly record: (event: string) => Effect.Effect<void>;
@@ -124,12 +122,7 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           discoveryFinished: Effect.succeed(true),
           updates: Stream.empty,
         }),
-        Effect.provide(
-          DesktopAppSettings.layerTest({
-            ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
-            localEnvironmentEnabled: stub.localEnvironmentEnabled,
-          }),
-        ),
+        Effect.provide(DesktopAppSettings.layerTest()),
         Effect.provideService(DesktopLifecycle.DesktopLifecycle, {
           register: () => Effect.void,
           relaunch: () => Effect.void,
@@ -193,10 +186,6 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
     return yield* runApp.pipe(
       Effect.provide(
         Layer.mergeAll(
-          Layer.mock(DesktopCustomFrontend.DesktopCustomFrontend, {
-            current: () => undefined,
-            start: Effect.void,
-          }),
           Layer.mock(BrowserImport.BrowserImport, {}),
           Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
           Layer.mock(DesktopBackendConfiguration.DesktopBackendConfiguration, {}),
@@ -258,7 +247,6 @@ it.effect.each([false])(
       const tokenRequested = yield* Deferred.make<void>();
       const events: string[] = [];
       const app = yield* runStubbedDesktop({
-        localEnvironmentEnabled: true,
         environment: {},
         fileSystem: FileSystem.layerNoop({}),
         record: (event) =>
@@ -318,7 +306,7 @@ it.effect("reports a locked profile and quits without starting a second backend"
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-desktop-service-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "p3-desktop-service-" });
     const stateDir = path.join(baseDir, "userdata");
     yield* fs.makeDirectory(stateDir);
     yield* fs.writeFileString(
@@ -332,7 +320,6 @@ it.effect("reports a locked profile and quits without starting a second backend"
     const events: string[] = [];
     const ready = yield* Deferred.make<void>();
     const app = yield* runStubbedDesktop({
-      localEnvironmentEnabled: true,
       reportError: (title, detail) => {
         assert.equal(title, "The P3 Code profile is in use");
         assert.include(detail, baseDir);

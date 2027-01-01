@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { DeviceServiceState } from "@t3tools/contracts/device";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { DeviceServiceState } from "@p3tools/contracts/device";
 const EMPTY_DEVICE_STATE: DeviceServiceState = {
   hosts: [],
   hostStatus: "disabled",

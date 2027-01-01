@@ -1,4 +1,4 @@
-import { EDITORS, EditorId, REMOTE_CAPABLE_EDITOR_IDS } from "@t3tools/contracts/editor";
+import { EDITORS, EditorId, REMOTE_CAPABLE_EDITOR_IDS } from "@p3tools/contracts/editor";
 import {
   DesktopAppBrandingSchema,
   DesktopEnvironmentBootstrapSchema,
@@ -10,12 +10,12 @@ import {
   SystemSettingsPaneSchema,
   type DesktopEnvironmentBootstrap,
   type PickedThemeFile,
-} from "@t3tools/contracts/ipc";
-import { DatabaseMigrationProgress } from "@t3tools/contracts/server";
-import { PROJECT_FAVICON_EXTENSIONS } from "@t3tools/shared/projectFavicon";
-import { resolveEditorCommand } from "@t3tools/shared/editor";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isRelayTracingEnabled } from "@t3tools/shared/otelEnvironment";
+} from "@p3tools/contracts/ipc";
+import { DatabaseMigrationProgress } from "@p3tools/contracts/server";
+import { PROJECT_FAVICON_EXTENSIONS } from "@p3tools/shared/projectFavicon";
+import { resolveEditorCommand } from "@p3tools/shared/editor";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { isRelayTracingEnabled } from "@p3tools/shared/otelEnvironment";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Effect from "effect/Effect";
@@ -28,11 +28,9 @@ import * as DesktopBackendManager from "../../backend/DesktopBackendManager.ts";
 import * as DesktopBackendPool from "../../backend/DesktopBackendPool.ts";
 import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironmentAuth.ts";
 import * as DesktopClockFormat from "../../app/DesktopClockFormat.ts";
-import * as DesktopCustomFrontend from "../../app/DesktopCustomFrontend.ts";
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
 import * as DesktopPrimaryPaste from "../../app/DesktopPrimaryPaste.ts";
-import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
 import * as ElectronApp from "../../electron/ElectronApp.ts";
 import * as ElectronAudio from "../../electron/ElectronAudio.ts";
@@ -61,21 +59,6 @@ export const getDatabaseMigrationProgress = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.window.getDatabaseMigrationProgress")(function* () {
     const state = yield* DesktopState.DesktopState;
     return yield* Ref.get(state.databaseMigrationProgress);
-  }),
-});
-export const isCustomFrontend = DesktopIpc.makeSyncIpcMethod({
-  channel: IpcChannels.IS_CUSTOM_FRONTEND_CHANNEL,
-  result: Schema.Boolean,
-  handler: Effect.fn("desktop.ipc.window.isCustomFrontend")(function* () {
-    return (yield* DesktopCustomFrontend.DesktopCustomFrontend).current() !== undefined;
-  }),
-});
-export const restoreBundledFrontend = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.RESTORE_BUNDLED_FRONTEND_CHANNEL,
-  payload: Schema.Void,
-  result: Schema.Void,
-  handler: Effect.fn("desktop.ipc.window.restoreBundledFrontend")(function* () {
-    yield* (yield* DesktopCustomFrontend.DesktopCustomFrontend).restore;
   }),
 });
 export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
@@ -254,10 +237,6 @@ export const pickProjectFavicon = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.window.pickProjectFavicon")(function* (initialPath) {
     const dialog = yield* ElectronDialog.ElectronDialog;
     const electronWindow = yield* ElectronWindow.ElectronWindow;
-    const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
-    if (!(yield* appSettings.get).localEnvironmentEnabled) {
-      return null;
-    }
     const paths = yield* dialog.pickFiles({
       owner: yield* electronWindow.focusedMainOrFirst,
       defaultPath: Option.fromNullishOr(initialPath),

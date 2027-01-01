@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
-import { acpRegistryAgentConfig } from "@t3tools/client-runtime/acp-agents";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { acpRegistryAgentConfig } from "@p3tools/client-runtime/acp-agents";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
 import {
   acpManualProblems,
   defaultNewProviderName,
@@ -11,23 +11,23 @@ import {
   newProviderInstanceIdProblem,
   newProviderNameProblem,
   takenProviderInstanceIds,
-} from "@t3tools/client-runtime/new-provider";
+} from "@p3tools/client-runtime/new-provider";
 import {
   deriveProviderInstanceRows,
   managedInstanceLocks,
-} from "@t3tools/client-runtime/provider-instance-settings";
-import { deriveProviderSettingsFields } from "@t3tools/client-runtime/provider-settings-form";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { AcpRegistrySearchAgent } from "@t3tools/contracts/acpRegistry";
-import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isManagedDriverAllowed } from "@t3tools/contracts/managedPolicy";
+} from "@p3tools/client-runtime/provider-instance-settings";
+import { deriveProviderSettingsFields } from "@p3tools/client-runtime/provider-settings-form";
+import { squashAtomCommandFailure } from "@p3tools/client-runtime/state/runtime";
+import type { AcpRegistrySearchAgent } from "@p3tools/contracts/acpRegistry";
+import { AuthProvidersManageScope } from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { isManagedDriverAllowed } from "@p3tools/contracts/managedPolicy";
 import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderInstanceEnvironmentVariable,
-} from "@t3tools/contracts/providerInstance";
-import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
+} from "@p3tools/contracts/providerInstance";
+import type { ProviderClientDefinition } from "@p3tools/provider-core/client";
 import * as Schema from "effect/Schema";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";

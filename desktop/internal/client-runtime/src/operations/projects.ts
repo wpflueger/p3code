@@ -1,26 +1,26 @@
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerConfig } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ServerConfig } from "@p3tools/contracts/server";
+import type { ServerSettings } from "@p3tools/contracts/settings";
 import {
   type SourceControlDiscoveryResult,
   type SourceControlRepositoryInfo,
   SourceControlProviderKind,
-} from "@t3tools/contracts/sourceControl";
+} from "@p3tools/contracts/sourceControl";
 import {
   cloneUrlProtocol,
   cloneUrlRepositoryPath,
   isScpLikeCloneUrl,
   withoutScpQuery,
-} from "@t3tools/shared/cloneUrl";
+} from "@p3tools/shared/cloneUrl";
 import {
   isAbsolutePath,
   isExplicitRelativePath,
   isHostPath,
   newProjectFolderName,
-} from "@t3tools/shared/path";
-import { parseUrl } from "@t3tools/shared/url";
-import { parseGitRemoteHost } from "@t3tools/source-control-core/shared/definition";
+} from "@p3tools/shared/path";
+import { parseUrl } from "@p3tools/shared/url";
+import { parseGitRemoteHost } from "@p3tools/source-control-core/shared/definition";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";

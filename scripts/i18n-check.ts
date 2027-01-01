@@ -13,7 +13,7 @@ import * as Command from "effect/cli/Command";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-const APPS = ["desktop/renderer", "apps/mobile", "desktop/main"] as const;
+const APPS = ["desktop/renderer", "desktop/main"] as const;
 
 export const checkCatalogs = Effect.fn("i18nCheck")(function* (apps: ReadonlyArray<string>) {
   const fs = yield* FileSystem.FileSystem;

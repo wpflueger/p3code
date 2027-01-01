@@ -1,10 +1,9 @@
-import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
-import { AuthEnvironmentMaintainScope } from "@t3tools/contracts/auth";
-import { isLocalEnvironmentDisabled } from "~/localEnvironment";
+import { hasFeatureFlag } from "@p3tools/client-runtime/state/server";
+import { AuthEnvironmentMaintainScope } from "@p3tools/contracts/auth";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { getPeerLinkHosts } from "~/state/peerLinks";
 import { useEnvironmentScope } from "~/state/session";
-import { isProviderSettingsEnvironmentAvailable } from "@t3tools/client-runtime/provider-instance-settings";
+import { isProviderSettingsEnvironmentAvailable } from "@p3tools/client-runtime/provider-instance-settings";
 import {
   filterAvailableSettingsSearchItems,
   getThreadAutoSettlementSearchAvailability,
@@ -59,14 +58,11 @@ export function useAvailableSettingsSearchItems() {
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const canMaintain = useEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope);
   const hasPeerLinkHost = getPeerLinkHosts().length > 0;
-  const localEnvironmentDisabled = isLocalEnvironmentDisabled() === true;
-  const canManageLocalBackend = !localEnvironmentDisabled && canMaintain;
   return filterAvailableSettingsSearchItems({
-    localEnvironmentDisabled,
     hasCloudPublicConfig: false,
     hasEnvironment,
     hasProviderSettingsEnvironment,
-    canManageLocalBackend,
+    canManageLocalBackend: canMaintain,
     isWslSettingsRowVisible: false,
     hasThreadAutoSettlement,
     managedTunnelActive: false,

@@ -1,4 +1,4 @@
-import { AssetCreateUrlInput } from "@t3tools/contracts/assets";
+import { AssetCreateUrlInput } from "@p3tools/contracts/assets";
 import {
   authScopeRequiredResponse,
   AuthSettingsWriteScope,
@@ -14,27 +14,27 @@ import {
   AuthTerminalReadScope,
   EnvironmentAuthorizationError,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts/auth";
+} from "@p3tools/contracts/auth";
 import {
   CLIENT_GUARDED_RPC_SCOPES,
   clientRpcRequiredScopes,
-} from "@t3tools/contracts/clientRpcPermissions";
-import type { DeviceListInput } from "@t3tools/contracts/device";
+} from "@p3tools/contracts/clientRpcPermissions";
+import type { DeviceListInput } from "@p3tools/contracts/device";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2Command,
   type OrchestrationV2ThreadLaunchInput,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProjectMutation } from "@t3tools/contracts/project";
-import { ProviderInstanceMutation } from "@t3tools/contracts/providerInstance";
-import { RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
-import { SecretRequestAnswerInput, SecretStorePastedInput } from "@t3tools/contracts/secretRequest";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProjectMutation } from "@p3tools/contracts/project";
+import { ProviderInstanceMutation } from "@p3tools/contracts/providerInstance";
+import { RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@p3tools/contracts/rpc";
+import { SecretRequestAnswerInput, SecretStorePastedInput } from "@p3tools/contracts/secretRequest";
 import {
   ServerSettingsPatch,
   requiredScopesForServerSettingsPatch,
   requiredScopesForProjectMutation,
-} from "@t3tools/contracts/settings";
-import { containsSecretReference } from "@t3tools/contracts/settingsSecretValue";
+} from "@p3tools/contracts/settings";
+import { containsSecretReference } from "@p3tools/contracts/settingsSecretValue";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";

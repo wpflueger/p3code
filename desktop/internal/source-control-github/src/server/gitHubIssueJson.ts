@@ -1,6 +1,6 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import { TrimmedNonEmptyString } from "@p3tools/contracts/baseSchemas";
 import type {
   IssueActor,
   IssueComment,
@@ -10,10 +10,10 @@ import type {
   IssueState,
   IssueTemplate,
   IssueViewerPermissions,
-} from "@t3tools/contracts/issue";
-import type { PullRequestState } from "@t3tools/contracts/pullRequest";
-import { decodeJsonResult } from "@t3tools/shared/schemaJson";
-import type { TrackerIssueSummary } from "@t3tools/source-control-core/server/IssueTracker";
+} from "@p3tools/contracts/issue";
+import type { PullRequestState } from "@p3tools/contracts/pullRequest";
+import { decodeJsonResult } from "@p3tools/shared/schemaJson";
+import type { TrackerIssueSummary } from "@p3tools/source-control-core/server/IssueTracker";
 
 import type * as Issues from "./issues.graphql.ts";
 import { toReactions } from "./gitHubPullRequestJson.ts";

@@ -1,5 +1,5 @@
 import * as NodeModule from "node:module";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { expandHomePath } from "@p3tools/provider-core/server/pathExpansion";
 import * as NodePath from "@effect/platform-node/NodePath";
 import {
   EDITORS,
@@ -15,11 +15,11 @@ import {
   type EditorId,
   type FileManagerRevealKind,
   type LaunchEditorInput,
-} from "@t3tools/contracts/editor";
-import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
-import { resolveEditorCommand } from "@t3tools/shared/editor";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isCommandAvailable, resolveSpawnCommand } from "@t3tools/shared/shell";
+} from "@p3tools/contracts/editor";
+import { stripAppImageRuntimeEnv } from "@p3tools/shared/appImageRuntimeEnv";
+import { resolveEditorCommand } from "@p3tools/shared/editor";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { isCommandAvailable, resolveSpawnCommand } from "@p3tools/shared/shell";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -49,7 +49,7 @@ export {
   ExternalLauncherUnknownEditorError,
   ExternalLauncherUnsupportedEditorError,
   ExternalLauncherUnsupportedTargetError,
-} from "@t3tools/contracts/editor";
+} from "@p3tools/contracts/editor";
 export type { LaunchEditorInput };
 interface EditorLaunch {
   readonly editor: EditorId;
@@ -548,7 +548,7 @@ export class ExternalLauncher extends Context.Service<
     readonly launchBrowser: (target: string) => Effect.Effect<void, ExternalLauncherError>;
     readonly launchEditor: (input: LaunchEditorInput) => Effect.Effect<void, ExternalLauncherError>;
   }
->()("t3/process/externalLauncher") {}
+>()("p3/process/externalLauncher") {}
 
 const resolveEditorLaunch = Effect.fn("resolveEditorLaunch")(function* (
   input: LaunchEditorInput,
@@ -952,7 +952,7 @@ const defaultWindowsNativeProbes = makeWindowsNativeProbes(
 
 /** Native Win32 session and HKCR registry probes via `koffi`; `null` forces subprocess fallbacks. */
 export const WindowsNativeProbes = Context.Reference<WindowsNativeProbesService | null>(
-  "t3/process/externalLauncher/WindowsNativeProbes",
+  "p3/process/externalLauncher/WindowsNativeProbes",
   {
     defaultValue: () => defaultWindowsNativeProbes,
   },
@@ -1245,7 +1245,7 @@ const resolveServiceScopeLaunch = Effect.fn("externalLauncher.resolveServiceScop
     const env = yield* HostProcess.Environment;
     if (
       (yield* HostProcess.Platform) !== "linux" ||
-      !env.T3_BOOT_SERVICE_UNIT?.trim() ||
+      !env.P3_BOOT_SERVICE_UNIT?.trim() ||
       !env.XDG_RUNTIME_DIR ||
       // systemd-run would hide a missing command's spawn error, which callers report or fall back on.
       !(yield* isCommandAvailable(launch.command, { env })) ||

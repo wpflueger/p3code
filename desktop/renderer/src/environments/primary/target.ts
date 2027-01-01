@@ -1,12 +1,11 @@
 import {
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type DesktopEnvironmentBootstrap,
-} from "@t3tools/contracts/ipc";
+} from "@p3tools/contracts/ipc";
 import * as Schema from "effect/Schema";
 
-import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 import { msg } from "gt-react";
-import { markedTextEnglish, type MarkedText } from "@t3tools/client-runtime/errors";
+import { markedTextEnglish, type MarkedText } from "@p3tools/client-runtime/errors";
 
 const PrimaryEnvironmentTargetSource = Schema.Literals([
   "configured",
@@ -64,8 +63,8 @@ export class DesktopEnvironmentBootstrapIncompleteError extends Schema.TaggedErr
   }
 }
 
-export class PrimaryEnvironmentDisabledError extends Schema.TaggedError<PrimaryEnvironmentDisabledError>()(
-  "PrimaryEnvironmentDisabledError",
+export class PrimaryEnvironmentUnavailableError extends Schema.TaggedError<PrimaryEnvironmentUnavailableError>()(
+  "PrimaryEnvironmentUnavailableError",
   {},
 ) {
   override get message(): string {
@@ -73,7 +72,7 @@ export class PrimaryEnvironmentDisabledError extends Schema.TaggedError<PrimaryE
   }
 
   get i18nMessage(): MarkedText {
-    return [msg("The local environment is disabled.")];
+    return [msg("Environment unavailable")];
   }
 }
 
@@ -167,7 +166,7 @@ export function resolvePrimaryEnvironmentHttpUrl(
 ): string {
   const primaryTarget = readPrimaryEnvironmentTarget();
   if (!primaryTarget) {
-    throw new PrimaryEnvironmentDisabledError();
+    throw new PrimaryEnvironmentUnavailableError();
   }
 
   const url = parseTargetUrl({
@@ -186,8 +185,5 @@ export function resolvePrimaryEnvironmentHttpUrl(
 export function readPrimaryEnvironmentTarget(
   desktopBootstrap?: DesktopEnvironmentBootstrap | null,
 ): PrimaryEnvironmentTarget | null {
-  if (isLocalEnvironmentDisabled()) {
-    return null;
-  }
   return resolveDesktopPrimaryTarget(desktopBootstrap);
 }

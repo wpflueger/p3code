@@ -1,5 +1,5 @@
 /**
- * The hosted app's side of an agent sign-in on a T3 Connect environment: it reads the request
+ * The hosted app's side of an agent sign-in on a P3 Connect environment: it reads the request
  * and sends the decision with the owner's own Connect session there, so no code is needed.
  */
 import { msg } from "gt-i18n";
@@ -8,10 +8,10 @@ import type {
   AuthMcpApprovalDecisionRequest,
   AuthMcpApprovalDetails,
   AuthMcpAuthorizationRequest,
-} from "@t3tools/contracts/auth";
+} from "@p3tools/contracts/auth";
 import * as Schema from "effect/Schema";
 
-/** The environment cannot be reached through T3 Connect with this account. */
+/** The environment cannot be reached through P3 Connect with this account. */
 export class ConnectMcpApprovalUnavailableError extends Schema.TaggedError<ConnectMcpApprovalUnavailableError>()(
   "ConnectMcpApprovalUnavailableError",
   { cause: Schema.Defect() },
@@ -21,7 +21,7 @@ export class ConnectMcpApprovalUnavailableError extends Schema.TaggedError<Conne
   }
 
   get i18nMessage(): MarkedText {
-    return [msg("Could not reach that environment through T3 Connect with this account.")];
+    return [msg("Could not reach that environment through P3 Connect with this account.")];
   }
 }
 

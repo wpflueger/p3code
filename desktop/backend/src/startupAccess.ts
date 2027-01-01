@@ -6,7 +6,7 @@ import {
   formatHostForUrl,
   isPrivateNetworkHost,
   isWildcardHost,
-} from "@t3tools/shared/hostClassification";
+} from "@p3tools/shared/hostClassification";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 

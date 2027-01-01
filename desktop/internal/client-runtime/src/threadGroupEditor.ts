@@ -1,10 +1,10 @@
-import { sameThreadGroup, type ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { sameThreadGroup, type ThreadGroup } from "@p3tools/contracts/orchestrationV2";
 import {
   ProjectMonogramText,
   type ProjectIconColor,
   type ProjectIconOverride,
-} from "@t3tools/contracts/project";
-import { countProjectMonogramGraphemes, projectMonogram } from "@t3tools/shared/projectMonogram";
+} from "@p3tools/contracts/project";
+import { countProjectMonogramGraphemes, projectMonogram } from "@p3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import emojiRegex from "emoji-regex";
 import type { EnvironmentThreadShell } from "./state/models.ts";

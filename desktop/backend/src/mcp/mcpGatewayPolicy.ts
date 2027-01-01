@@ -1,6 +1,6 @@
-import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { ThreadToolOverrides } from "@p3tools/contracts/agentTools";
+import type { ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { ServerSettings } from "@p3tools/contracts/settings";
 
 import type { StdioServer } from "./StdioMcp.ts";
 import type { McpGatewayUpstream } from "./McpGateway.ts";

@@ -1,10 +1,10 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { VcsListRefsResult } from "@t3tools/contracts/git";
+import type { EnvironmentId, ThreadId } from "@p3tools/contracts/baseSchemas";
+import type { VcsListRefsResult } from "@p3tools/contracts/git";
 import type {
   OrchestrationV2ShellSnapshot,
   OrchestrationV2ThreadDetailSnapshot,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/orchestrationV2";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -68,7 +68,7 @@ export class ConnectionTargetStore extends Context.Service<
       ConnectionPersistenceError
     >;
   }
->()("@t3tools/client-runtime/platform/persistence/ConnectionTargetStore") {}
+>()("@p3tools/client-runtime/platform/persistence/ConnectionTargetStore") {}
 
 export class ConnectionRegistrationStore extends Context.Service<
   ConnectionRegistrationStore,
@@ -89,7 +89,7 @@ export class ConnectionRegistrationStore extends Context.Service<
       routes: ReadonlyArray<PersistedConnectionTarget>,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
     /**
-     * `connectOnly` drops just the T3 Connect routes. It is decided on the stored routes, so one
+     * `connectOnly` drops just the P3 Connect routes. It is decided on the stored routes, so one
      * that another tab saved stays. Without any left it is recorded in `listUnlisted` instead.
      */
     readonly remove: (
@@ -111,7 +111,7 @@ export class ConnectionRegistrationStore extends Context.Service<
       routeId: string | null,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
   }
->()("@t3tools/client-runtime/platform/persistence/ConnectionRegistrationStore") {}
+>()("@p3tools/client-runtime/platform/persistence/ConnectionRegistrationStore") {}
 
 export class EnvironmentCacheStore extends Context.Service<
   EnvironmentCacheStore,
@@ -185,11 +185,11 @@ export class EnvironmentCacheStore extends Context.Service<
       environmentId: EnvironmentId,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
   }
->()("@t3tools/client-runtime/platform/persistence/EnvironmentCacheStore") {}
+>()("@p3tools/client-runtime/platform/persistence/EnvironmentCacheStore") {}
 
 export class EnvironmentOwnedDataCleanup extends Context.Reference<{
   readonly clear: (environmentId: EnvironmentId) => Effect.Effect<void>;
-}>("@t3tools/client-runtime/platform/persistence/EnvironmentOwnedDataCleanup", {
+}>("@p3tools/client-runtime/platform/persistence/EnvironmentOwnedDataCleanup", {
   defaultValue: () => ({
     clear: () => Effect.void,
   }),

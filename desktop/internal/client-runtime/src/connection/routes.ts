@@ -4,9 +4,9 @@ import {
   isSharedAddressSpaceHost,
   isTailnetHost,
   normalizeHostname,
-} from "@t3tools/shared/hostClassification";
-import { parseUrl } from "@t3tools/shared/url";
-import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
+} from "@p3tools/shared/hostClassification";
+import { parseUrl } from "@p3tools/shared/url";
+import type { DesktopSshEnvironmentTarget } from "@p3tools/contracts/ipc";
 import * as Option from "effect/Option";
 
 import {
@@ -183,14 +183,14 @@ export function isDirectUploadConnection(
 }
 
 /** The kind of route that holds uploads to the usual size cap; null when direct or not connected. */
-export type IndirectUploadRoute = "t3-connect" | "other";
+export type IndirectUploadRoute = "p3-connect" | "other";
 
 export function indirectUploadRoute(
   connection: Pick<PreparedConnection, "target" | "httpBaseUrl"> | null,
   tailscalePeer = false,
 ): IndirectUploadRoute | null {
   if (connection === null || isDirectUploadConnection(connection, tailscalePeer)) return null;
-  return connection.target._tag === "RelayConnectionTarget" ? "t3-connect" : "other";
+  return connection.target._tag === "RelayConnectionTarget" ? "p3-connect" : "other";
 }
 
 /** A loopback or LAN host answers within a few seconds or is not there. */
@@ -261,7 +261,7 @@ function routeAddressKey(route: ConnectionRoute): string | null {
   }
 }
 
-export const T3_CONNECT_NAME = "T3 Connect";
+export const P3_CONNECT_NAME = "P3 Connect";
 
 /** What a direct address is called; a public one by its hostname. */
 export function addressLabelText(
@@ -295,7 +295,7 @@ export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mS
   const kind = connectionRouteKind(route);
   switch (kind) {
     case "relay":
-      return T3_CONNECT_NAME;
+      return P3_CONNECT_NAME;
     case "ssh": {
       const profile = Option.getOrNull(route.profile);
       return profile?._tag === "SshConnectionProfile"
@@ -336,8 +336,8 @@ export function mergeLearnedRoutes(input: {
   const authorization =
     active._tag === "RelayConnectionTarget" ||
     (activeProfile?._tag === "BearerConnectionProfile" &&
-      activeProfile.authorization === "t3-connect")
-      ? ("t3-connect" as const)
+      activeProfile.authorization === "p3-connect")
+      ? ("p3-connect" as const)
       : undefined;
   const sharedCredential =
     authorization === undefined && active._tag === "BearerConnectionTarget"
@@ -454,7 +454,7 @@ export function sendsTokenInClear(
   tailscale?: boolean,
 ): boolean {
   const profile = Option.getOrNull(route.profile);
-  if (profile?._tag !== "BearerConnectionProfile" || profile.authorization === "t3-connect") {
+  if (profile?._tag !== "BearerConnectionProfile" || profile.authorization === "p3-connect") {
     return false;
   }
   if ((tailscale ?? profile.network === "tailscale") || !profile.httpBaseUrl.startsWith("http:")) {
@@ -523,14 +523,14 @@ export function isLearned(route: ConnectionRoute): boolean {
 
 /**
  * The route whose address the user typed, and can change. One found through another route borrows
- * that route's sign-in, and T3 Connect keeps its own routes current.
+ * that route's sign-in, and P3 Connect keeps its own routes current.
  */
 const typedAddressRoute = (entry: ConnectionCatalogEntry): ConnectionRoute | undefined =>
   connectionRoutes(entry).find(
     (route) => route.target._tag === "BearerConnectionTarget" && !isLearned(route),
   );
 
-/** Whether a route's address can be changed here. T3 Connect keeps the ones it knows current. */
+/** Whether a route's address can be changed here. P3 Connect keeps the ones it knows current. */
 export function canEditRouteAddress(entry: ConnectionCatalogEntry, routeId: string): boolean {
   const typed = typedAddressRoute(entry);
   return (
@@ -543,17 +543,17 @@ export function isRelayLearnedRoute(route: ConnectionRoute): boolean {
   return (
     profile?._tag === "BearerConnectionProfile" &&
     profile.learned === true &&
-    profile.authorization === "t3-connect"
+    profile.authorization === "p3-connect"
   );
 }
 
 function isPairedOverConnect(route: ConnectionRoute): boolean {
   const profile = Option.getOrNull(route.profile);
-  return profile?._tag === "BearerConnectionProfile" && profile.pairedOver === "t3-connect";
+  return profile?._tag === "BearerConnectionProfile" && profile.pairedOver === "p3-connect";
 }
 
 /**
- * What a T3 Connect sign-out leaves: no Connect route, nothing learned through it, and no
+ * What a P3 Connect sign-out leaves: no Connect route, nothing learned through it, and no
  * address paired with a code minted over it, so the next account inherits none of them.
  */
 export function routesAfterSignOut(
@@ -569,7 +569,7 @@ export function routesAfterSignOut(
 
 /**
  * A learned route borrows the credential of the route it was learned over, so
- * it cannot outlive that route: removing T3 Connect also removes routes learned
+ * it cannot outlive that route: removing P3 Connect also removes routes learned
  * through it, and removing a paired address removes routes that borrow its
  * token.
  */

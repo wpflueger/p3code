@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/contracts",
+  "name": "@p3tools/contracts",
   "version": "0.1.18",
   "private": true,
   "files": [
@@ -66,7 +66,6 @@
     "./pullRequestReviewGuide": "./src/pullRequestReviewGuide.ts",
     "./readAloud": "./src/readAloud.ts",
     "./relay": "./src/relay.ts",
-    "./relayClient": "./src/relayClient.ts",
     "./remoteAccess": "./src/remoteAccess.ts",
     "./resourceTelemetry": "./src/resourceTelemetry.ts",
     "./review": "./src/review.ts",
@@ -79,7 +78,7 @@
     "./settingsSecretValue": "./src/settingsSecretValue.ts",
     "./sourceControl": "./src/sourceControl.ts",
     "./speech": "./src/speech.ts",
-    "./t3ProjectFile": "./src/t3ProjectFile.ts",
+    "./p3ProjectFile": "./src/p3ProjectFile.ts",
     "./terminal": "./src/terminal.ts",
     "./threadMetadataMcp": "./src/threadMetadataMcp.ts",
     "./threadPullRequest": "./src/threadPullRequest.ts",

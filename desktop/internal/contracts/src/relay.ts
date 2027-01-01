@@ -170,7 +170,7 @@ export type RelayAgentActivityAggregateState = typeof RelayAgentActivityAggregat
 export const RelayManagedEndpointProviderKind = Schema.Literals([
   "manual",
   "cloudflare_tunnel",
-  "t3_relay",
+  "p3_relay",
 ]);
 export type RelayManagedEndpointProviderKind = typeof RelayManagedEndpointProviderKind.Type;
 
@@ -359,7 +359,7 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
         "Set by a host that links itself again on restart. The relay refuses when the account no longer has the link, so a restart cannot undo a removal.",
     }),
   ),
-}).annotate({ description: "Links an authenticated cloud user to a T3 environment." });
+}).annotate({ description: "Links an authenticated cloud user to a P3 environment." });
 export type RelayEnvironmentLinkRequest = typeof RelayEnvironmentLinkRequest.Type;
 
 export const RelayEnvironmentLinkResponse = Schema.Struct({
@@ -412,7 +412,7 @@ export type RelayEnvironmentEndpointUnavailableReason =
 /**
  * Which part of the path from the relay to the environment failed. `tunnel_down`
  * means Cloudflare has no live connector for the tunnel; `origin_unreachable`
- * means the tunnel answered but T3 Code behind it did not. Optional on the wire
+ * means the tunnel answered but P3 Code behind it did not. Optional on the wire
  * so old relays and old clients keep working.
  */
 export const RelayEnvironmentEndpointFailure = Schema.Literals([
@@ -730,7 +730,7 @@ class RelayClientPrincipal extends Context.Service<
     readonly proofKeyThumbprint?: string;
     readonly dpopScopes?: ReadonlyArray<RelayDpopAccessTokenScope>;
   }
->()("@t3tools/contracts/relay/RelayClientPrincipal") {}
+>()("@p3tools/contracts/relay/RelayClientPrincipal") {}
 
 class RelayEnvironmentPrincipal extends Context.Service<
   RelayEnvironmentPrincipal,
@@ -738,12 +738,12 @@ class RelayEnvironmentPrincipal extends Context.Service<
     readonly environmentId: string;
     readonly environmentPublicKey: string;
   }
->()("@t3tools/contracts/relay/RelayEnvironmentPrincipal") {}
+>()("@p3tools/contracts/relay/RelayEnvironmentPrincipal") {}
 
 const RelayClientBearerAuthorization = HttpApiSecurity.http({ scheme: "bearer" }).pipe(
   HttpApiSecurity.annotate(
     OpenApi.Description,
-    "Clerk session or OAuth bearer token for the signed-in T3 Connect user.",
+    "Clerk session or OAuth bearer token for the signed-in P3 Connect user.",
   ),
 );
 
@@ -830,10 +830,10 @@ export type RelayDpopAccessTokenScope = typeof RelayDpopAccessTokenScope.Type;
 const RelayDpopTokenExchangeGrantType = "urn:ietf:params:oauth:grant-type:token-exchange" as const;
 const RelayJwtSubjectTokenType = "urn:ietf:params:oauth:token-type:jwt" as const;
 export const RelayAccessTokenType = "urn:ietf:params:oauth:token-type:access_token" as const;
-export const RelayPublicClientId = Schema.Literals(["t3-mobile", "t3-web"]);
+export const RelayPublicClientId = Schema.Literals(["p3-mobile", "p3-web"]);
 export type RelayPublicClientId = typeof RelayPublicClientId.Type;
-export const RelayMobileClientId = "t3-mobile" as const;
-export const RelayWebClientId = "t3-web" as const;
+export const RelayMobileClientId = "p3-mobile" as const;
+export const RelayWebClientId = "p3-web" as const;
 
 export const RelayDpopAccessTokenRequest = Schema.Struct({
   grant_type: Schema.Literal(RelayDpopTokenExchangeGrantType),
@@ -965,7 +965,7 @@ export const RelayCloudEnvironmentHealthProofPayload = Schema.Struct({
 export type RelayCloudEnvironmentHealthProofPayload =
   typeof RelayCloudEnvironmentHealthProofPayload.Type;
 
-/** Verify x-t3-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
+/** Verify x-p3-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
 export const RelayHookDeliveryProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
@@ -1044,31 +1044,31 @@ export const RelayOkResponse = Schema.Struct({
 });
 export type RelayOkResponse = typeof RelayOkResponse.Type;
 
-export const RelayT3ChatPlan = Schema.Literals(["free", "pro", "premier"]);
-export type RelayT3ChatPlan = typeof RelayT3ChatPlan.Type;
+export const RelayP3ChatPlan = Schema.Literals(["free", "pro", "premier"]);
+export type RelayP3ChatPlan = typeof RelayP3ChatPlan.Type;
 
-// A linked paid T3 Chat plan raises the default managed tunnel cap.
-export const T3CHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
+// A linked paid P3 Chat plan raises the default managed tunnel cap.
+export const P3CHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
 
-export const RelayT3ChatLink = Schema.Struct({
+export const RelayP3ChatLink = Schema.Struct({
   email: Schema.String,
-  plan: RelayT3ChatPlan,
+  plan: RelayP3ChatPlan,
 });
-export type RelayT3ChatLink = typeof RelayT3ChatLink.Type;
+export type RelayP3ChatLink = typeof RelayP3ChatLink.Type;
 
-export const RelayT3ChatLinkResponse = Schema.Struct({
-  // False when this relay has no T3 Chat secret, so clients hide the feature.
+export const RelayP3ChatLinkResponse = Schema.Struct({
+  // False when this relay has no P3 Chat secret, so clients hide the feature.
   available: Schema.Boolean,
-  link: Schema.NullOr(RelayT3ChatLink),
-  // A manual cap that replaces the plan's; T3 Chat upgrades do not raise it.
+  link: Schema.NullOr(RelayP3ChatLink),
+  // A manual cap that replaces the plan's; P3 Chat upgrades do not raise it.
   maxTunnelsOverride: Schema.optionalKey(Schema.Number),
 });
-export type RelayT3ChatLinkResponse = typeof RelayT3ChatLinkResponse.Type;
+export type RelayP3ChatLinkResponse = typeof RelayP3ChatLinkResponse.Type;
 
-export const RelayT3ChatLinkRequestResponse = Schema.Struct({
+export const RelayP3ChatLinkRequestResponse = Schema.Struct({
   url: TrimmedNonEmptyString,
 });
-export type RelayT3ChatLinkRequestResponse = typeof RelayT3ChatLinkRequestResponse.Type;
+export type RelayP3ChatLinkRequestResponse = typeof RelayP3ChatLinkRequestResponse.Type;
 
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
@@ -1092,7 +1092,7 @@ const RelayHealthGroup = HttpApiGroup.make("health")
   .annotate(OpenApi.Description, "Service health and readiness.");
 
 /**
- * The relay's signed mint key manifests (`t3-relay-key-manifest+jwt`), oldest generation first.
+ * The relay's signed mint key manifests (`p3-relay-key-manifest+jwt`), oldest generation first.
  * Each is signed by a key of the generation before it; environments advance through them from the
  * key they pinned at link time, and keys a manifest omits are retired. Environments skip entries
  * that are not compact JWS strings, so later formats can be added beside them.
@@ -1276,21 +1276,21 @@ const RelayClientGroup = HttpApiGroup.make("client")
       success: RelayHostRequest,
       error: RelayHostRequestErrors,
     }).annotate(OpenApi.Summary, "Reject a host request"),
-    HttpApiEndpoint.get("getT3ChatLink", "/v1/client/t3chat-link", {
+    HttpApiEndpoint.get("getP3ChatLink", "/v1/client/p3chat-link", {
       headers: RelayBearerRequestHeaders,
-      success: RelayT3ChatLinkResponse,
+      success: RelayP3ChatLinkResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Get the linked T3 Chat account"),
-    HttpApiEndpoint.post("createT3ChatLinkRequest", "/v1/client/t3chat-link-requests", {
+    }).annotate(OpenApi.Summary, "Get the linked P3 Chat account"),
+    HttpApiEndpoint.post("createP3ChatLinkRequest", "/v1/client/p3chat-link-requests", {
       headers: RelayBearerRequestHeaders,
-      success: RelayT3ChatLinkRequestResponse,
+      success: RelayP3ChatLinkRequestResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Start linking a T3 Chat account"),
-    HttpApiEndpoint.delete("unlinkT3Chat", "/v1/client/t3chat-link", {
+    }).annotate(OpenApi.Summary, "Start linking a P3 Chat account"),
+    HttpApiEndpoint.delete("unlinkP3Chat", "/v1/client/p3chat-link", {
       headers: RelayBearerRequestHeaders,
       success: RelayOkResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Unlink the T3 Chat account"),
+    }).annotate(OpenApi.Summary, "Unlink the P3 Chat account"),
   )
   .annotate(OpenApi.Description, "Cloud-user environment links and registered devices.")
   .middleware(RelayClientAuth);
@@ -1523,10 +1523,10 @@ const RelayApi = HttpApi.make("RelayApi")
     RelayMobileTelemetryGroup,
     RelayAccountWebhooksGroup,
   )
-  .annotate(OpenApi.Title, "T3 Code Relay API")
+  .annotate(OpenApi.Title, "P3 Code Relay API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(
     OpenApi.Description,
-    "Control-plane API for linking T3 environments, connecting authorized clients, and publishing agent activity.",
+    "Control-plane API for linking P3 environments, connecting authorized clients, and publishing agent activity.",
   );
 type RelayApi = typeof RelayApi;

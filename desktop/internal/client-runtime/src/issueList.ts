@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
 import type {
   IssueListCursors,
   IssueListEntry,
@@ -7,11 +7,11 @@ import type {
   IssueListSort,
   IssueScopeRef,
   IssueTrackerSummary,
-} from "@t3tools/contracts/issue";
-import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@p3tools/contracts/issue";
+import type { SourceControlProviderKind } from "@p3tools/contracts/sourceControl";
 
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { foldSearchText } from "@t3tools/shared/path";
+import { splitsSurrogatePair } from "@p3tools/shared/assistantCitations";
+import { foldSearchText } from "@p3tools/shared/path";
 import { pullRequestFilterProjects } from "./pullRequestProjectFilter.ts";
 import { mergeIssueListPage } from "./state/issues.ts";
 import { sourceControlClients } from "./sourceControlClients.ts";

@@ -1,6 +1,6 @@
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { PullRequestDetailView } from "@t3tools/contracts/pullRequest";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { PullRequestDetailView } from "@p3tools/contracts/pullRequest";
+import { SourceControlProviderKind } from "@p3tools/contracts/sourceControl";
 import { expect, it, vi } from "vite-plus/test";
 
 const linkState = vi.hoisted(() => ({

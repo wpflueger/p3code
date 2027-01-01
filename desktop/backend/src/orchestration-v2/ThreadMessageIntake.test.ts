@@ -13,12 +13,12 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
+} from "@p3tools/contracts/baseSchemas";
+import { ChatAttachmentId } from "@p3tools/contracts/chatAttachment";
 import type {
   OrchestrationV2Command,
   OrchestrationV2ServerCommand,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@p3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -53,7 +53,7 @@ const dispatchCommand = (command: OrchestrationV2Command, sender = { managesProv
   ThreadMessageIntake.dispatchCommand(command, sender);
 
 const layerIntakeTest = ServerConfig.layerTest(process.cwd(), {
-  prefix: "t3-question-intake-",
+  prefix: "p3-question-intake-",
 }).pipe(
   Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
   Layer.provideMerge(ServerSettings.layerTest()),

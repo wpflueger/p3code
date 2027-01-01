@@ -1,10 +1,10 @@
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
 import type {
   PullRequestActivity,
   PullRequestDetail,
   PullRequestRef,
-} from "@t3tools/contracts/pullRequest";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+} from "@p3tools/contracts/pullRequest";
+import { SourceControlProviderKind } from "@p3tools/contracts/sourceControl";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";

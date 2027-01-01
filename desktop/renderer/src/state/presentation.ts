@@ -2,15 +2,15 @@ import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentConnectionPresentation,
   EnvironmentPresentation,
-} from "@t3tools/client-runtime/connection";
+} from "@p3tools/client-runtime/connection";
 import {
   createEnvironmentPresentationAtoms,
   createEnvironmentSummaryAtoms,
-} from "@t3tools/client-runtime/state/presentation";
-import { createMcpFailuresAtom } from "@t3tools/client-runtime/tools-settings";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { HostPressure } from "@t3tools/contracts/resourceTelemetry";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@p3tools/client-runtime/state/presentation";
+import { createMcpFailuresAtom } from "@p3tools/client-runtime/tools-settings";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { HostPressure } from "@p3tools/contracts/resourceTelemetry";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import { shallow } from "zustand/shallow";
@@ -21,7 +21,6 @@ import {
   providersByEnvironmentIgnoringCheckedAtAtom,
   serverEnvironment,
 } from "./server";
-import { expectsPrimaryEnvironment } from "./shell";
 
 const presentationConfigAtom = Atom.family((environmentId: EnvironmentId) =>
   Atom.make((get) => {
@@ -73,7 +72,6 @@ export const environmentUnreachableAtom = Atom.family((environmentId: Environmen
     if (!catalog.isReady) return false;
     // The catalog is ready before primary discovery lands; until then it cannot prove absence.
     if (
-      expectsPrimaryEnvironment() &&
       !Array.from(catalog.entries.values()).some(
         (entry) => entry.target._tag === "PrimaryConnectionTarget",
       )

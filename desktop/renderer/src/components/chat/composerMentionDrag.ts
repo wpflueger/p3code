@@ -1,11 +1,11 @@
-import { PullRequestContextMetadata } from "@t3tools/contracts/composerContext";
-import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
+import { PullRequestContextMetadata } from "@p3tools/contracts/composerContext";
+import { serializeComposerFileLink } from "@p3tools/shared/composerTrigger";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export const COMPOSER_MENTION_DRAG_TYPE = "application/x-t3code-composer-mention";
+export const COMPOSER_MENTION_DRAG_TYPE = "application/x-p3code-composer-mention";
 
-export const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-t3code-pull-request";
+export const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-p3code-pull-request";
 
 const PullRequestDragPayload = Schema.fromJsonString(PullRequestContextMetadata);
 const decodePullRequestPayload = Schema.decodeUnknownOption(PullRequestDragPayload);

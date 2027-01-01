@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import type { ContextMenuItem } from "@p3tools/contracts/ipc";
 
 import {
   buildSidebarThreadMenuItems,
@@ -85,14 +85,13 @@ describe("buildThreadActionMenuItems", () => {
 });
 
 describe("buildSidebarThreadMenuItems", () => {
-  it("keeps guest sharing, copying and triage open to read-only clients", () => {
+  it("keeps copying and triage open to read-only clients", () => {
     const items = buildSidebarThreadMenuItems({
       ...baseState,
       canOperate: false,
       canTriage: true,
       grouped: false,
       branch: "main",
-      canShareWithGuest: true,
       canContinueElsewhere: true,
       canMoveWorkspace: true,
       confirmsDelete: true,

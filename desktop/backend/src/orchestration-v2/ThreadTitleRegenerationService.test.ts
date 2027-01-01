@@ -9,16 +9,16 @@ import {
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
-import { TextGenerationError } from "@t3tools/contracts/git";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/baseSchemas";
+import type { ChatAttachment } from "@p3tools/contracts/chatAttachment";
+import type { OrchestrationMessageContext } from "@p3tools/contracts/composerContext";
+import { TextGenerationError } from "@p3tools/contracts/git";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import {
   formatComposerContextHref,
   threadContextRecord,
-} from "@t3tools/shared/composerContextReferences";
-import { hostedThreadLink } from "@t3tools/shared/threadLinks";
+} from "@p3tools/shared/composerContextReferences";
+import { hostedThreadLink } from "@p3tools/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -44,7 +44,7 @@ import {
   runEvent,
 } from "../../testkit/PersistenceFixtures.ts";
 import { placeholderThreadTitle } from "./placeholderThreadTitle.ts";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@p3tools/provider-core/server/ProviderAdapter";
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 
 const projectId = ProjectId.make("project:title-regeneration");

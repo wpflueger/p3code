@@ -3,11 +3,11 @@ import {
   globalIdleCompaction,
   readsIdleCompactionModes,
   type ServerSettings,
-} from "@t3tools/contracts/settings";
+} from "@p3tools/contracts/settings";
 import {
   getBackgroundActivityBaseProfile,
   resolveServerBackgroundActivitySettings,
-} from "@t3tools/shared/backgroundActivitySettings";
+} from "@p3tools/shared/backgroundActivitySettings";
 
 type BackgroundActivityOverridePatch = Partial<{
   [K in keyof BackgroundActivitySettings["overrides"]]:

@@ -1,14 +1,14 @@
-import type { ProviderOptionDescriptor, ProviderOptionSelection } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderOptionDescriptor, ProviderOptionSelection } from "@p3tools/contracts/model";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
 import {
   OrchestratorMcpFailure,
   type OrchestratorMcpDelegateTaskInput,
   type OrchestratorMcpInteractionMode,
   type OrchestratorMcpRuntimeMode,
-} from "@t3tools/contracts/orchestratorMcp";
-import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { ACP_SESSION_MODE_OPTION_ID } from "@t3tools/provider-acp/server/sessionConfig";
-import { SLASH_COMMAND_PATTERN } from "@t3tools/shared/model";
+} from "@p3tools/contracts/orchestratorMcp";
+import type { ProviderInteractionMode, RuntimeMode } from "@p3tools/contracts/providerPolicy";
+import { ACP_SESSION_MODE_OPTION_ID } from "@p3tools/provider-acp/server/sessionConfig";
+import { SLASH_COMMAND_PATTERN } from "@p3tools/shared/model";
 import * as Effect from "effect/Effect";
 
 /** How much a runtime mode allows, narrowest first. */
@@ -99,7 +99,7 @@ const isAgentModePick = (
   descriptors.some((descriptor) => descriptor.id === selection.id && descriptor.role === "mode");
 
 /**
- * An agent's own session mode can skip the approvals a runtime mode asks for, and T3 cannot rank
+ * An agent's own session mode can skip the approvals a runtime mode asks for, and P3 cannot rank
  * it against one. So only a full-access caller may pick one. `held` is the selection the caller
  * already runs with or the thread already has; repeating it grants nothing new.
  */
@@ -120,7 +120,7 @@ export function refuseAgentModePick(input: {
     : Effect.fail(
         new OrchestratorMcpFailure({
           code: "runtime_mode_escalation_denied",
-          message: `Option ${pick.id} sets the agent's own mode, which T3 cannot hold to ${input.callerRuntimeMode}. Only a full-access caller may set it; leave it out.`,
+          message: `Option ${pick.id} sets the agent's own mode, which P3 cannot hold to ${input.callerRuntimeMode}. Only a full-access caller may set it; leave it out.`,
         }),
       );
 }

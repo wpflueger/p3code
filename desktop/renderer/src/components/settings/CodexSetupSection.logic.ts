@@ -1,5 +1,5 @@
-import { isProviderInstallActive } from "@t3tools/client-runtime/provider-install";
-import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
+import { isProviderInstallActive } from "@p3tools/client-runtime/provider-install";
+import type { ProviderAuthState, ProviderInstallState } from "@p3tools/contracts/providerSetup";
 
 /**
  * Whether the `started` install left a usable runtime; `undefined` until settled.

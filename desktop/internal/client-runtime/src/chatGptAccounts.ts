@@ -1,4 +1,4 @@
-import type { ProviderAuthMethod } from "@t3tools/contracts/providerSetup";
+import type { ProviderAuthMethod } from "@p3tools/contracts/providerSetup";
 
 const CHATGPT_METHOD = "chatgpt";
 const OTHER_CHATGPT_ACCOUNT_METHOD = "chatgpt-change-account";

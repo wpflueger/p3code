@@ -1,5 +1,5 @@
-import type { AttachmentAddition } from "@t3tools/client-runtime/state/attachments";
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
+import type { AttachmentAddition } from "@p3tools/client-runtime/state/attachments";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@p3tools/contracts/chatAttachment";
 import {
   composerTargetKey,
   resolveLiveComposerDraftTarget,

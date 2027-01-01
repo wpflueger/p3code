@@ -1,10 +1,10 @@
-import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, ThreadId } from "@p3tools/contracts/baseSchemas";
 import type {
   PullRequestChecksState,
   PullRequestUnavailableError,
-} from "@t3tools/contracts/pullRequest";
-import type { PullRequestWatchUntil } from "@t3tools/contracts/threadPullRequest";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
+} from "@p3tools/contracts/pullRequest";
+import type { PullRequestWatchUntil } from "@p3tools/contracts/threadPullRequest";
+import * as KeyedLock from "@p3tools/shared/KeyedLock";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -86,7 +86,7 @@ export class PullRequestWatchService extends Context.Service<
       | PullRequestUnavailableError
     >;
   }
->()("t3/pullRequest/PullRequestWatchService") {}
+>()("p3/pullRequest/PullRequestWatchService") {}
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;

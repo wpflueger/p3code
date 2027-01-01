@@ -1,13 +1,13 @@
-import type { ComposerContextId, ComposerContextKind } from "@t3tools/contracts/composerContext";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
+import type { ComposerContextId, ComposerContextKind } from "@p3tools/contracts/composerContext";
+import { assistantCitationsToPlainText } from "@p3tools/shared/assistantCitations";
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
   isInsideMarkdownCode,
   replaceComposerContextReferences,
   toKindScopedComposerContextId,
-} from "@t3tools/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineTokens";
+} from "@p3tools/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@p3tools/shared/composerInlineTokens";
 import { flanksPunctuation, inlineMarkdownUnitMarks, RULE_LINE } from "./richText.ts";
 
 export interface ComposerContextReference {

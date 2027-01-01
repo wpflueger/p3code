@@ -1,7 +1,7 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import { projectSearchPathTerm } from "@t3tools/shared/paletteSearch";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@p3tools/contracts/environment";
+import { groupIconFallbacks } from "@p3tools/client-runtime/state/project-grouping";
+import { projectSearchPathTerm } from "@p3tools/shared/paletteSearch";
 import { mSource, T, useGT } from "gt-react";
 import { MessageSquareDashedIcon } from "lucide-react";
 import { Fragment } from "react";

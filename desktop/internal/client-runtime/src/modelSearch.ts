@@ -1,5 +1,5 @@
-import { foldSearchText } from "@t3tools/shared/path";
-import { scoreQueryMatch, scoreSubsequenceMatch } from "@t3tools/shared/searchRanking";
+import { foldSearchText } from "@p3tools/shared/path";
+import { scoreQueryMatch, scoreSubsequenceMatch } from "@p3tools/shared/searchRanking";
 
 const normalizeModelSearchText = (value: string) => foldSearchText(value.trim());
 

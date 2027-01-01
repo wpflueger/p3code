@@ -1,19 +1,19 @@
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { type VcsError, VcsProcessSpawnError } from "@t3tools/contracts/vcs";
+import { SourceControlProviderKind } from "@p3tools/contracts/sourceControl";
+import { type VcsError, VcsProcessSpawnError } from "@p3tools/contracts/vcs";
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { providerAuth } from "@t3tools/source-control-core/server/discovery";
-import type * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import { providerAuth } from "@p3tools/source-control-core/server/discovery";
+import type * as SourceControlHost from "@p3tools/source-control-core/server/SourceControlHost";
 import {
   fakeDiscovery,
   fakeSourceControlProvider,
-} from "@t3tools/source-control-testing/fakeSourceControlDriver";
-import { SpawnExecutableResolution } from "@t3tools/shared/shell";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+} from "@p3tools/source-control-testing/fakeSourceControlDriver";
+import { SpawnExecutableResolution } from "@p3tools/shared/shell";
+import * as TestSourceControlHost from "@p3tools/source-control-testing/TestSourceControlHost";
 
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -85,7 +85,7 @@ const layerDiscovery = Layer.effect(
   Layer.provideMerge(VcsDriverRegistry.layer),
   Layer.provideMerge(Layer.succeed(VcsProcess.VcsProcess, VcsProcess.VcsProcess.of({ run }))),
   Layer.provideMerge(
-    ServerConfig.layerTest(process.cwd(), { prefix: "t3-source-control-discovery-" }),
+    ServerConfig.layerTest(process.cwd(), { prefix: "p3-source-control-discovery-" }),
   ),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );

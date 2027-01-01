@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
+import { ThreadId, TurnItemId } from "@p3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@p3tools/contracts/orchestrationV2";
+import { compactDynamicToolOutput } from "@p3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import { mSource, type M } from "gt-i18n";
 
@@ -169,7 +169,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       id: "clone",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "T3-code.t3_project_clone",
+      label: "P3-code.p3_project_clone",
       toolLifecycleStatus: "inProgress",
       itemType: "dynamic_tool",
       toolData: { output: { isError: true } },
@@ -180,18 +180,18 @@ describe("resolveWorkEntryToolPresentation", () => {
     expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(true);
     const childFailure = {
       ...entry,
-      label: "T3-code.task_status",
+      label: "P3-code.task_status",
       toolLifecycleStatus: "completed" as const,
       toolData: { output: { taskId: "child", status: "failed", summary: "command not found" } },
     };
     expect(workEntryDisplayIndicatesToolFailure(childFailure)).toBe(false);
   });
   it.each(["merged", "closed"])("does not claim a watch on a pull request already %s", (state) => {
-    const input = { url: "https://github.com/pingdotgg/t3code/pull/12" };
+    const input = { url: "https://github.com/wpflueger/p3code/pull/12" };
     // Clients only receive the compact form of a tool's output.
     const watchCall = (output: Record<string, unknown>) =>
       resolveWorkEntryToolPresentation({
-        label: "mcp__t3-code__watch_pull_request",
+        label: "mcp__p3-code__watch_pull_request",
         toolLifecycleStatus: "completed",
         toolData: { input, output: compactDynamicToolOutput(output) },
       })?.displayName;
@@ -201,7 +201,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       {
         id: "watch",
         createdAt: "2026-01-01T00:00:00.000Z",
-        label: "mcp__t3-code__watch_pull_request",
+        label: "mcp__p3-code__watch_pull_request",
         tone: "tool",
         toolLifecycleStatus: "completed",
         toolData: { input, output: compactDynamicToolOutput({ watching: false, state }) },
@@ -209,7 +209,7 @@ describe("resolveWorkEntryToolPresentation", () => {
     ]);
     expect(group.summary).toBe("Did not watch 1 pull request");
   });
-  it.each(["mcp__t3-code__preview_click", "T3-code.preview_click"])(
+  it.each(["mcp__p3-code__preview_click", "P3-code.preview_click"])(
     "recognizes browser tool names across providers: %s",
     (label) => {
       expect(resolveWorkEntryToolPresentation({ label })).toEqual({

@@ -1,10 +1,10 @@
-import type { SecretReference } from "@t3tools/contracts/secretReference";
-import { secretSettingsFields, type ServerSettings } from "@t3tools/contracts/settings";
+import type { SecretReference } from "@p3tools/contracts/secretReference";
+import { secretSettingsFields, type ServerSettings } from "@p3tools/contracts/settings";
 import {
   isSecretReference,
   secretReferencesInSettings,
-} from "@t3tools/contracts/settingsSecretValue";
-import type * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+} from "@p3tools/contracts/settingsSecretValue";
+import type * as SecretResolver from "@p3tools/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
 
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";

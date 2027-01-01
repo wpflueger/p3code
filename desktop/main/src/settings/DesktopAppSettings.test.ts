@@ -56,7 +56,7 @@ function layerEnvironment(baseDir: string, appVersion = "0.0.17") {
       Layer.mergeAll(
         NodeServices.layer,
         NodeCrypto.layer,
-        DesktopConfig.layerTest({ T3CODE_HOME: baseDir }),
+        DesktopConfig.layerTest({ P3CODE_HOME: baseDir }),
       ),
     ),
   );
@@ -73,7 +73,7 @@ const withSettings = <A, E, R>(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-desktop-settings-test-",
+      prefix: "p3-desktop-settings-test-",
     });
     return yield* effect.pipe(
       Effect.provide(
@@ -96,38 +96,6 @@ function writeSettingsPatch(patch: typeof DesktopSettingsPatch.Type) {
 }
 
 describe("DesktopSettings", () => {
-  it.effect(
-    "persists disabling and re-enabling local execution without clearing backend settings",
-    () =>
-      withSettings(
-        Effect.gen(function* () {
-          const settings = yield* DesktopAppSettings.DesktopAppSettings;
-          const before = yield* settings.get;
-          assert.isTrue((yield* settings.setLocalEnvironmentEnabled(false)).changed);
-          assert.deepEqual(yield* settings.load, { ...before, localEnvironmentEnabled: false });
-          assert.isFalse((yield* settings.setLocalEnvironmentEnabled(false)).changed);
-          yield* settings.setLocalEnvironmentEnabled(true);
-          assert.deepEqual(yield* settings.load, before);
-        }),
-      ),
-  );
-
-  it.effect("restores only the selected frontend and forgets its trust when reset", () =>
-    withSettings(
-      Effect.gen(function* () {
-        const settings = yield* DesktopAppSettings.DesktopAppSettings;
-        const server = { server: "https://dev.example.ts.net", publicKey: "pinned" };
-        yield* settings.setCustomFrontend(server);
-        assert.deepEqual((yield* settings.load).customFrontend, null);
-        const folder = { directory: "/path/with spaces" };
-        yield* settings.setCustomFrontend(folder);
-        assert.deepEqual((yield* settings.load).customFrontend, null);
-        yield* settings.setCustomFrontend(null);
-        assert.isNull((yield* settings.load).customFrontend);
-      }),
-    ),
-  );
-
   it.effect("falls back to defaults when the settings file is malformed", () =>
     withSettings(
       Effect.gen(function* () {
@@ -185,26 +153,37 @@ describe("DesktopSettings", () => {
     ),
   );
 
-  it.effect("keeps Local environment off when another value in the file is unreadable", () =>
-    withSettings(
-      Effect.gen(function* () {
-        const environment = yield* DesktopEnvironment.DesktopEnvironment;
-        const fileSystem = yield* FileSystem.FileSystem;
-        const settings = yield* DesktopAppSettings.DesktopAppSettings;
-        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
-        yield* fileSystem.writeFileString(
-          environment.desktopSettingsPath,
-          `{ "localEnvironmentEnabled": false, "serverExposureMode": "tailnet" }\n`,
-        );
+  it.effect(
+    "ignores retired frontend and local execution settings while preserving window preferences",
+    () =>
+      withSettings(
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const settings = yield* DesktopAppSettings.DesktopAppSettings;
+          yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+          yield* fileSystem.writeFileString(
+            environment.desktopSettingsPath,
+            JSON.stringify({
+              localEnvironmentEnabled: false,
+              customFrontend: { directory: "/retired/frontend" },
+              mainWindowBounds: { x: 10, y: 20, width: 800, height: 600 },
+            }),
+          );
 
-        assert.isFalse((yield* settings.load).localEnvironmentEnabled);
-        yield* settings.setMainWindowBounds({ x: 10, y: 20, width: 800, height: 600 }, false);
-        assert.include(
-          yield* fileSystem.readFileString(environment.desktopSettingsPath),
-          `"localEnvironmentEnabled":false`,
-        );
-      }),
-    ),
+          assert.deepEqual(yield* settings.load, {
+            ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+            mainWindowBounds: { x: 10, y: 20, width: 800, height: 600 },
+          });
+          yield* settings.setMainWindowBounds({ x: 20, y: 30, width: 900, height: 700 }, false);
+          assert.deepEqual(
+            JSON.parse(yield* fileSystem.readFileString(environment.desktopSettingsPath)),
+            {
+              mainWindowBounds: { x: 20, y: 30, width: 900, height: 700 },
+            },
+          );
+        }),
+      ),
   );
 
   it.effect("persists sparse desktop settings documents", () =>
@@ -246,8 +225,6 @@ describe("DesktopSettings", () => {
         });
 
         assert.deepEqual(yield* settings.load, {
-          customFrontend: null,
-          localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -270,8 +247,6 @@ describe("DesktopSettings", () => {
         });
 
         assert.deepEqual(yield* settings.load, {
-          customFrontend: null,
-          localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",

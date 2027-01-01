@@ -1,8 +1,8 @@
-import { modelProviderNote } from "@t3tools/client-runtime/settings-models";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { UnifiedSettings } from "@t3tools/contracts/settings";
+import { modelProviderNote } from "@p3tools/client-runtime/settings-models";
+import type { ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@p3tools/contracts/modelSelection";
+import type { ServerProvider } from "@p3tools/contracts/server";
+import type { UnifiedSettings } from "@p3tools/contracts/settings";
 import { mSource } from "gt-react";
 
 import { resolveEffectiveDefaultModelSelection } from "../../modelSelection";

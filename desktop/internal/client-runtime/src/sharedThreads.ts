@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { GuestShareListResult } from "@t3tools/contracts/guestShare";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { GuestShareListResult } from "@p3tools/contracts/guestShare";
 
 type GuestShare = GuestShareListResult["shares"][number];
 

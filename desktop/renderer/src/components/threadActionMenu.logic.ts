@@ -1,7 +1,7 @@
-import type { ContextMenuItem } from "@t3tools/contracts/ipc";
-import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
+import type { ContextMenuItem } from "@p3tools/contracts/ipc";
+import type { KeybindingCommand } from "@p3tools/contracts/keybindings";
+import type { ThreadGroup } from "@p3tools/contracts/orchestrationV2";
+import type { SnoozePreset } from "@p3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
 import type { MessageResolver } from "../i18n/messages";
@@ -28,7 +28,6 @@ export type ThreadActionMenuId =
   | "mark-unread"
   | "organize"
   | "hand-off"
-  | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
   | "copy"
@@ -135,8 +134,6 @@ export interface ThreadActionMenuState {
     readonly titleRegeneration: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
-  /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
-  readonly canShareWithGuest?: boolean;
   /** The thread's machine offers links, this client may move threads, and no move is under way. */
   readonly canContinueElsewhere?: boolean;
   readonly canMoveWorkspace?: boolean;
@@ -172,7 +169,6 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "new-thread-on-branch",
     "project-settings",
     "mark-unread",
-    "share-guest",
     "copy",
     "copy-path",
     "copy-branch",
@@ -452,21 +448,16 @@ export function buildSidebarThreadMenuItems(
         ]
       : []),
   ];
-  const handOff: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
-    ...(state.canContinueElsewhere
-      ? [
-          {
-            id: "continue-elsewhere" as const,
-            label: resolve(msg("Continue on another machine…")),
-            // A move waits for nothing: the server refuses one while a turn runs.
-            disabled: state.isRunning,
-          },
-        ]
-      : []),
-    ...(state.canShareWithGuest
-      ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest…")) }]
-      : []),
-  ];
+  const handOff: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = state.canContinueElsewhere
+    ? [
+        {
+          id: "continue-elsewhere",
+          label: resolve(msg("Continue on another machine…")),
+          // A move waits for nothing: the server refuses one while a turn runs.
+          disabled: state.isRunning,
+        },
+      ]
+    : [];
   const groupedItems = joinMenuGroups([
     status,
     [
@@ -624,9 +615,6 @@ export function buildThreadActionMenuItems(
       : []),
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
-      : []),
-    ...(state.canShareWithGuest
-      ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
       : []),
     ...(state.canMoveWorkspace
       ? [

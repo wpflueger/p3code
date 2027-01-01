@@ -3,10 +3,10 @@ import {
   type ComposerContextReference,
   formatInlineContextReference,
   removeInlineContextReference,
-} from "@t3tools/client-runtime/composer-editor/inline-context-references";
-import { isSameAttachmentFile } from "@t3tools/client-runtime/state/attachments";
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@t3tools/contracts/chatAttachment";
-import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+} from "@p3tools/client-runtime/composer-editor/inline-context-references";
+import { isSameAttachmentFile } from "@p3tools/client-runtime/state/attachments";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@p3tools/contracts/chatAttachment";
+import { replaceComposerContextReferences } from "@p3tools/shared/composerContextReferences";
 import { msg, type Msg, useMessages } from "gt-react";
 
 import {

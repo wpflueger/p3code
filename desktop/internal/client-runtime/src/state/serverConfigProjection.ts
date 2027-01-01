@@ -1,4 +1,4 @@
-import { worstHostPressureLevel } from "@t3tools/contracts/resourceTelemetry";
+import { worstHostPressureLevel } from "@p3tools/contracts/resourceTelemetry";
 import {
   applyServerProviderCheckStamps,
   applyServerProviderDeltas,
@@ -7,9 +7,9 @@ import {
   expandProviderModelCapabilities,
   type ServerConfig,
   type ServerConfigStreamEvent,
-} from "@t3tools/contracts/server";
-import { applyServerSettingsWirePatch } from "@t3tools/contracts/settings";
-import { mergeWithDefaultKeybindings } from "@t3tools/shared/keybindings";
+} from "@p3tools/contracts/server";
+import { applyServerSettingsWirePatch } from "@p3tools/contracts/settings";
+import { mergeWithDefaultKeybindings } from "@p3tools/shared/keybindings";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 

@@ -2,16 +2,16 @@ import {
   AuthDiagnosticsReadScope,
   sessionGrantsScope,
   type SessionGrantInput,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@p3tools/contracts/auth";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import {
   type ProviderDriverKind,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
   withProviderUsageAccess,
-} from "@t3tools/contracts/providerInstance";
-import type { ServerConfig } from "@t3tools/contracts/server";
-import type { UsageAccessRequest, UsageSummary } from "@t3tools/contracts/usage";
+} from "@p3tools/contracts/providerInstance";
+import type { ServerConfig } from "@p3tools/contracts/server";
+import type { UsageAccessRequest, UsageSummary } from "@p3tools/contracts/usage";
 
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import { mSource, msg } from "gt-i18n";
@@ -83,7 +83,7 @@ export function unansweredUsageAccessRequests(input: {
   );
 }
 
-/** What usage access lets T3 Code read for an agent, as the short note beside its switch. */
+/** What usage access lets P3 Code read for an agent, as the short note beside its switch. */
 export function usageAccessReadsLabel(driver: string, resolve: M = mSource): string {
   switch (driver) {
     case "claudeAgent":

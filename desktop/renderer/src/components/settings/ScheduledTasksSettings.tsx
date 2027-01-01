@@ -1,10 +1,10 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import { thrownErrorMessage } from "@p3tools/client-runtime/errors";
+import { managedCapabilityDenial } from "@p3tools/client-runtime/contract-labels";
 import { useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
-import { isServerConfigPending } from "@t3tools/client-runtime/state/shared-settings";
-import { scheduledTaskDestinationRows } from "@t3tools/client-runtime/scheduled-task-destination";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { connectionStatusTitle } from "@p3tools/client-runtime/connection";
+import { isServerConfigPending } from "@p3tools/client-runtime/state/shared-settings";
+import { scheduledTaskDestinationRows } from "@p3tools/client-runtime/scheduled-task-destination";
+import type { EnvironmentThreadShell } from "@p3tools/client-runtime/state/shell";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   AlarmClockIcon,
@@ -24,20 +24,20 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { AuthOrchestrationOperateScope } from "@p3tools/contracts/auth";
 import {
   type EnvironmentId,
   type ProjectId,
   type ScheduledTaskId,
   type ThreadId,
   trimAsciiWhitespace,
-} from "@t3tools/contracts/baseSchemas";
-import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
+} from "@p3tools/contracts/baseSchemas";
+import { clampManagedRuntimeMode } from "@p3tools/contracts/managedPolicy";
 import type {
   OrchestrationV2ThreadLaunchWorkspaceStrategy,
   OrchestrationV2ThreadReference,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@p3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@p3tools/contracts/providerInstance";
 import {
   type ScheduledTask,
   type ScheduledTaskThreadMode,
@@ -46,35 +46,35 @@ import {
   MIN_SCHEDULED_TASK_INTERVAL_MS,
   reportedScheduledRunStatus,
   scheduledTaskThreadMode,
-} from "@t3tools/contracts/scheduledTask";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/scheduledTask";
+import { resolveEnvironmentMachineKind } from "@p3tools/contracts/server";
 import {
   DEFAULT_WEBHOOK_PROMPT,
   parseWebhookFilterDrafts,
   webhookFilterDraftsChanged,
   cannotInheritWebhookSettings,
-} from "@t3tools/client-runtime/scheduled-task-webhook";
+} from "@p3tools/client-runtime/scheduled-task-webhook";
 import {
   nextLocalHour,
   scheduledRunAtDraft,
   scheduleTimeZoneLabel,
-} from "@t3tools/client-runtime/scheduled-task-time-zone";
-import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
+} from "@p3tools/client-runtime/scheduled-task-time-zone";
+import { scheduledTaskDefaultModel } from "@p3tools/client-runtime/scheduled-task-model";
 import {
   SCHEDULED_TASK_TEMPLATES,
   scheduledTaskGateScriptExample,
   type ScheduledTaskTemplate,
-} from "@t3tools/client-runtime/scheduled-task-templates";
-import { scheduledTaskWorktreeBaseRef } from "@t3tools/client-runtime/scheduled-task-worktree";
+} from "@p3tools/client-runtime/scheduled-task-templates";
+import { scheduledTaskWorktreeBaseRef } from "@p3tools/client-runtime/scheduled-task-worktree";
 import {
   SCHEDULED_TASK_SEND_MODE_COPY,
   SCHEDULED_TASK_SEND_MODES,
-} from "@t3tools/client-runtime/scheduled-task-send-mode";
+} from "@p3tools/client-runtime/scheduled-task-send-mode";
 import {
   isAtomCommandInterrupted,
   atomCommandFailureMessage,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@p3tools/client-runtime/state/runtime";
 import {
   getMessages,
   msg,
@@ -102,8 +102,8 @@ import {
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { getLinkedThreadOpen } from "../../state/linkedThreadView";
 import { useThreadTitle } from "../../state/threadTitles";
-import { threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { threadReferenceRef } from "@p3tools/client-runtime/thread-origin";
+import { scopeThreadRef } from "@p3tools/client-runtime/environment";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { usePaginatedBranches, useThreadSearch } from "../../state/queries";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
@@ -114,7 +114,7 @@ import { WorktreeBaseBranchPicker } from "../WorktreeBaseBranchPicker";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState";
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "../ConnectionStatusDot";
-import { resolvePastedPath } from "@t3tools/shared/path";
+import { resolvePastedPath } from "@p3tools/shared/path";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { readEnvironmentScope } from "~/state/session";
@@ -145,7 +145,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyMedia } from "..
 import { Skeleton } from "../ui/skeleton";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
-import { createModelSelection } from "@t3tools/shared/model";
+import { createModelSelection } from "@p3tools/shared/model";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import {
@@ -1406,7 +1406,7 @@ function ScheduledTaskEditorForm({
     if (schedule.type === "once" && !offersOnce) {
       reportFailure(
         gt`Once is not available here`,
-        gt`This environment runs an older T3 Code. Update it to schedule a one-time task, or pick another schedule.`,
+        gt`This environment runs an older P3 Code. Update it to schedule a one-time task, or pick another schedule.`,
       );
       return;
     }

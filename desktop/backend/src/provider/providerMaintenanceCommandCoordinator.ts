@@ -27,7 +27,7 @@ class MachineLockError extends Schema.TaggedError<MachineLockError>()("MachineLo
   cause: Schema.Defect(),
 }) {}
 
-const lockDirectory = () => NodePath.join(NodeOS.tmpdir(), "t3code-provider-updates");
+const lockDirectory = () => NodePath.join(NodeOS.tmpdir(), "p3code-provider-updates");
 
 const hash = (value: string) =>
   NodeCrypto.createHash("sha256").update(value).digest("hex").slice(0, 32);
@@ -83,7 +83,7 @@ export const runUnlessUpdating = <E, R>(
 
 const INSTALLING_STALE_MS = 20_000;
 
-/** Tells other T3 servers on this machine, through lock files, that an installation is replaced. */
+/** Tells other P3 servers on this machine, through lock files, that an installation is replaced. */
 export const fileInstallingMarker = (directory = lockDirectory()): InstallingMarker => {
   const prefix = (installation: Installation) => `installing-${hash(installation.provider)}-`;
   const file = (installation: LocatedInstallation) =>

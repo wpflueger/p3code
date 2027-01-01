@@ -1,6 +1,6 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isWildcardHost } from "@t3tools/shared/hostClassification";
-import { isLoopbackHost } from "@t3tools/shared/preview";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { isWildcardHost } from "@p3tools/shared/hostClassification";
+import { isLoopbackHost } from "@p3tools/shared/preview";
 import { msg, useMessages } from "gt-react";
 import { readLocalApi } from "~/localApi";
 /** The port of an http(s) URL on a loopback or wildcard host; null for any other URL. */

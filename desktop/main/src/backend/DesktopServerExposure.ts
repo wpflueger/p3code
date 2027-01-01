@@ -1,5 +1,5 @@
-import type { DesktopServerExposureState } from "@t3tools/contracts/ipc";
-import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
+import type { DesktopServerExposureState } from "@p3tools/contracts/ipc";
+import type { AdvertisedEndpoint } from "@p3tools/contracts/remoteAccess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -22,7 +22,7 @@ export class DesktopServerExposure extends Context.Service<
     }) => Effect.Effect<DesktopServerExposureState>;
     readonly getAdvertisedEndpoints: Effect.Effect<readonly AdvertisedEndpoint[]>;
   }
->()("@t3tools/desktop/backend/DesktopServerExposure") {}
+>()("@p3tools/desktop/backend/DesktopServerExposure") {}
 
 const state: DesktopServerExposureState = {
   mode: "local-only",

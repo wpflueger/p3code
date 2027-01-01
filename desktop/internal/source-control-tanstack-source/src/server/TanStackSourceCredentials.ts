@@ -1,12 +1,12 @@
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { ServerSettings } from "@p3tools/contracts/settings";
 import {
   requireSettingsSecretLiteral,
   type SettingsSecretUnresolvedError,
-} from "@t3tools/contracts/settingsSecretValue";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { normalizeHost } from "@t3tools/source-control-core/server/pullRequestUtils";
-import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
-import { readSourceControlHostSettings } from "@t3tools/source-control-core/shared/definition";
+} from "@p3tools/contracts/settingsSecretValue";
+import * as HostProcess from "@p3tools/shared/HostProcess";
+import { normalizeHost } from "@p3tools/source-control-core/server/pullRequestUtils";
+import * as SourceControlHost from "@p3tools/source-control-core/server/SourceControlHost";
+import { readSourceControlHostSettings } from "@p3tools/source-control-core/shared/definition";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -98,9 +98,9 @@ export class TanStackSourceCredentials extends Context.Service<
     ) => Effect.Effect<TanStackSourceCredential, TanStackSourceCredentialUnavailableError>;
     readonly invalidate: (credential: TanStackSourceCredential) => Effect.Effect<void>;
   }
->()("@t3tools/source-control-tanstack-source/server/TanStackSourceCredentials") {}
+>()("@p3tools/source-control-tanstack-source/server/TanStackSourceCredentials") {}
 
-/** `src` sends SRC_TOKEN only to SRC_HOST (default source.tanstack.com); so does T3. */
+/** `src` sends SRC_TOKEN only to SRC_HOST (default source.tanstack.com); so does P3. */
 export function environmentToken(
   host: string,
   env: Readonly<Record<string, string | undefined>>,

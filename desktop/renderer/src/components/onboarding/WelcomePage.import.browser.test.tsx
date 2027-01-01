@@ -1,16 +1,16 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { AgentSessionProjectCandidate } from "@t3tools/contracts/agentSessions";
+import type { AgentSessionProjectCandidate } from "@p3tools/contracts/agentSessions";
 import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
   type AuthSessionState,
-} from "@t3tools/contracts/auth";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentCloudLinkStateResult } from "@t3tools/contracts/environmentHttp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/auth";
+import { EnvironmentId, ProjectId } from "@p3tools/contracts/baseSchemas";
+import type { EnvironmentCloudLinkStateResult } from "@p3tools/contracts/environmentHttp";
+import { ProviderDriverKind, ProviderInstanceId } from "@p3tools/contracts/providerInstance";
+import type { ServerProvider } from "@p3tools/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
@@ -52,7 +52,7 @@ const state = vi.hoisted(() => ({
   writeTerminal: vi.fn(),
   closeTerminal: vi.fn(),
 }));
-vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+vi.mock(import("@p3tools/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -182,7 +182,7 @@ function session(scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState 
       policy: "remote-reachable",
       bootstrapMethods: ["one-time-token"],
       sessionMethods: ["bearer-access-token"],
-      sessionCookieName: "t3_session",
+      sessionCookieName: "p3_session",
     },
   };
 }

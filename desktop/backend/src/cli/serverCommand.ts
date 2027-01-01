@@ -1,5 +1,5 @@
-import { SERVER_EXIT_CODE_INCOMPATIBLE_DATABASE } from "@t3tools/contracts/desktopBootstrap";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import { SERVER_EXIT_CODE_INCOMPATIBLE_DATABASE } from "@p3tools/contracts/desktopBootstrap";
+import * as HostProcess from "@p3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as References from "effect/References";
 import * as Runtime from "effect/Runtime";

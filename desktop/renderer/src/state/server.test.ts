@@ -3,36 +3,31 @@ import {
   PrimaryConnectionTarget,
   RelayConnectionTarget,
   type EnvironmentConnectionPhase,
-} from "@t3tools/client-runtime/connection";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { KeybindingRule } from "@t3tools/contracts/keybindings";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@p3tools/client-runtime/connection";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { KeybindingRule } from "@p3tools/contracts/keybindings";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import {
   DEFAULT_KEYBINDINGS,
   DEFAULT_RESOLVED_KEYBINDINGS,
   compileResolvedKeybindingsConfig,
   extractKeybindingOverrides,
-} from "@t3tools/shared/keybindings";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+} from "@p3tools/shared/keybindings";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   shouldSubscribeEnvironmentThemes,
   WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS,
 } from "../connection/runtime";
 import { resolveShortcutCommand } from "../keybindings";
-import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import {
   createProviderLastCheckedAtAtom,
   createShortcutKeybindingsAtom,
   latestProviderCheckedAt,
-  primaryRelayTracingAllowedAtom,
   providerManualRefreshStampAtom,
-  serverEnvironment,
 } from "./server";
-import { environmentSession } from "./session";
 
 const PRIMARY = EnvironmentId.make("primary");
 const A = EnvironmentId.make("a");
@@ -42,11 +37,10 @@ const B = EnvironmentId.make("b");
 const SWAPPED: KeybindingRule[] = [{ key: "mod+n", command: "chat.newLocal" }];
 const STALE: KeybindingRule[] = [{ key: "mod+n", command: "chat.newWithoutProject" }];
 
-function config(rules: readonly KeybindingRule[], relayTracingAllowed?: boolean) {
+function config(rules: readonly KeybindingRule[]) {
   return {
     keybindings: compileResolvedKeybindingsConfig(rules),
     providers: [],
-    observability: { relayTracingAllowed },
   } as unknown as ServerConfig;
 }
 
@@ -303,60 +297,6 @@ describe("createShortcutKeybindingsAtom", () => {
   });
 });
 
-it("clears relay tracing permission when the primary session ends", () => {
-  const allowed = config([], true);
-  const sessionConfig = Atom.make<ServerConfig | null>(allowed);
-  using _session = vi
-    .spyOn(environmentSession, "initialConfigValueAtom")
-    .mockReturnValue(sessionConfig);
-  // The previous session's config stream can retain its last live value across disconnect.
-  const lastProjection = serverEnvironment.configProjection({ environmentId: PRIMARY, input: {} });
-  const registry = AtomRegistry.make({
-    initialValues: [
-      [primaryEnvironmentIdAtom, PRIMARY],
-      [
-        lastProjection,
-        AsyncResult.success({
-          config: allowed,
-          latestEvent: { type: "snapshot", config: allowed },
-          source: "live",
-        }),
-      ],
-    ],
-  });
-  registries.push(registry);
-  const answers: Array<boolean | null> = [];
-  registry.subscribe(primaryRelayTracingAllowedAtom, (answer) => answers.push(answer), {
-    immediate: true,
-  });
-
-  registry.set(sessionConfig, null);
-  registry.set(sessionConfig, config([], false));
-
-  expect(answers).toEqual([true, null, false]);
-});
-
-it("resumes relay tracing when the session's server goes from Off to Minimal", () => {
-  const off = config([], false);
-  using _session = vi
-    .spyOn(environmentSession, "initialConfigValueAtom")
-    .mockReturnValue(Atom.make<ServerConfig | null>(off));
-  const liveConfig = Atom.make<ServerConfig | null>(off);
-  using _live = vi.spyOn(serverEnvironment, "configValueAtom").mockReturnValue(liveConfig);
-  const registry = AtomRegistry.make({ initialValues: [[primaryEnvironmentIdAtom, PRIMARY]] });
-  registries.push(registry);
-  const answers: Array<boolean | null> = [];
-  registry.subscribe(primaryRelayTracingAllowedAtom, (answer) => answers.push(answer), {
-    immediate: true,
-  });
-
-  // The server's status push allows tracing, and a later opt-out withdraws it again.
-  registry.set(liveConfig, config([], true));
-  registry.set(liveConfig, config([], false));
-
-  expect(answers).toEqual([false, true, false]);
-});
-
 describe("web server config subscription options", () => {
   it("enables on-demand provider catalogs, digests, and status deltas for web and desktop", () => {
     expect(WEB_SERVER_CONFIG_SUBSCRIPTION_OPTIONS).toMatchObject({
@@ -369,7 +309,7 @@ describe("web server config subscription options", () => {
     });
   });
 
-  it("subscribes to environmentThemes only for the primary target unless desktop local env is disabled", () => {
+  it("subscribes to environmentThemes only for the primary target", () => {
     const primaryTarget = new PrimaryConnectionTarget({
       environmentId: PRIMARY,
       label: "Local",
@@ -389,17 +329,6 @@ describe("web server config subscription options", () => {
     expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
     expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(false);
     expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(false);
-
-    vi.stubGlobal("window", {
-      desktopBridge: { getLocalEnvironmentEnabled: () => false },
-    });
-    try {
-      expect(shouldSubscribeEnvironmentThemes(primaryTarget)).toBe(true);
-      expect(shouldSubscribeEnvironmentThemes(bearerTarget)).toBe(true);
-      expect(shouldSubscribeEnvironmentThemes(relayTarget)).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 });
 

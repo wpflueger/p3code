@@ -1,5 +1,5 @@
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
-import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
+import type { ServerProviderSkill } from "@p3tools/contracts/server";
+import { compareEntryNames, resolveEntryType } from "@p3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

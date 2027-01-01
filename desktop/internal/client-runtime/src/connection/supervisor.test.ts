@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import { expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -40,7 +40,7 @@ const LEARNED_THEN_RELAY_ENTRY: ConnectionCatalogEntry = {
       httpBaseUrl: "https://old.example.test/",
       wsBaseUrl: "wss://old.example.test/",
       learned: true,
-      authorization: "t3-connect",
+      authorization: "p3-connect",
     }),
   ),
   alternateRoutes: [{ target: RELAY, profile: Option.none() }],

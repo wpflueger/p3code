@@ -39,10 +39,10 @@ const buildVersion =
 const cliBuildChannel = /^[^-+]+-(?:nightly|preview)\./.test(buildVersion) ? "nightly" : "latest";
 // Official release workflows set the telemetry channel; local builds and forks use "dev".
 const TELEMETRY_CHANNELS = ["stable", "nightly", "preview", "dev"];
-const telemetryChannel = process.env.T3CODE_TELEMETRY_CHANNEL?.trim() || "dev";
+const telemetryChannel = process.env.P3CODE_TELEMETRY_CHANNEL?.trim() || "dev";
 if (!TELEMETRY_CHANNELS.includes(telemetryChannel)) {
   throw new Error(
-    `T3CODE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
+    `P3CODE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
   );
 }
 
@@ -61,7 +61,7 @@ export default mergeConfig(
       tasks: {
         build: {
           command: "node scripts/cli.ts build",
-          dependsOn: ["@t3tools/web#build"],
+          dependsOn: ["@p3tools/web#build"],
           cache: false,
         },
       },
@@ -70,7 +70,7 @@ export default mergeConfig(
       plugins: [
         {
           // Every server module reads its version from this manifest import.
-          name: "t3code:build-version",
+          name: "p3code:build-version",
           load(id) {
             if (NodePath.resolve(id) !== serverManifestPath) return;
             return {
@@ -80,9 +80,9 @@ export default mergeConfig(
           },
         },
         {
-          // T3 always launches the user's Copilot CLI. The SDK's in-process runtime is unused, and
+          // P3 always launches the user's Copilot CLI. The SDK's in-process runtime is unused, and
           // it imports koffi, which a single executable cannot load.
-          name: "t3code:copilot-in-process-runtime",
+          name: "p3code:copilot-in-process-runtime",
           load: {
             filter: { id: /copilot-sdk[\\/]dist[\\/]ffiRuntimeHost\.js$/ },
             handler: () => ({ code: "export const FfiRuntimeHost = undefined;", moduleType: "js" }),
@@ -90,7 +90,7 @@ export default mergeConfig(
         },
         {
           // The web client beside the bundle already ships these engines.
-          name: "t3code:office-engines",
+          name: "p3code:office-engines",
           transform: {
             filter: { id: /@betteroffice/, code: /_bg\.wasm/ },
             handler: (source) => ({
@@ -134,10 +134,10 @@ export default mergeConfig(
         js: "#!/usr/bin/env node\n",
       },
       define: {
-        get __T3CODE_SERVER_ASSETS__() {
+        get __P3CODE_SERVER_ASSETS__() {
           return JSON.stringify(readServerAssets());
         },
-        get __T3CODE_PI_MCP_EXTENSION__() {
+        get __P3CODE_PI_MCP_EXTENSION__() {
           return JSON.stringify(
             NodeFS.readFileSync(
               new URL(
@@ -148,14 +148,14 @@ export default mergeConfig(
             ),
           );
         },
-        __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
-        __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
-        __T3CODE_BUILD_RELAY_URL__: JSON.stringify(""),
-        __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(""),
-        __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(""),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(""),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: JSON.stringify(""),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: JSON.stringify(""),
+        __P3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
+        __P3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
+        __P3CODE_BUILD_RELAY_URL__: JSON.stringify(""),
+        __P3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(""),
+        __P3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(""),
+        __P3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(""),
+        __P3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: JSON.stringify(""),
+        __P3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: JSON.stringify(""),
       },
     },
     test: {

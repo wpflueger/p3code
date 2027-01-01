@@ -1,12 +1,12 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { isManagedSettingPath, type ManagedPolicySummary } from "@t3tools/contracts/managedPolicy";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { isManagedSettingPath, type ManagedPolicySummary } from "@p3tools/contracts/managedPolicy";
 import type {
   ProviderInstanceConfig,
   ProviderInstanceId,
-} from "@t3tools/contracts/providerInstance";
-import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
-import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
+} from "@p3tools/contracts/providerInstance";
+import { isProviderAvailable, type ServerProvider } from "@p3tools/contracts/server";
+import type { ServerSettings } from "@p3tools/contracts/settings";
+import { usesChatGptSharing } from "@p3tools/shared/usageLimits";
 import * as Schema from "effect/Schema";
 
 import {
@@ -16,7 +16,7 @@ import {
 } from "./providerInstanceSettings.ts";
 
 /**
- * Moving a Codex instance from its ChatGPT connection, where T3 Code runs its own Codex, to the
+ * Moving a Codex instance from its ChatGPT connection, where P3 Code runs its own Codex, to the
  * Codex CLI and that CLI's sign-in, and back.
  */
 

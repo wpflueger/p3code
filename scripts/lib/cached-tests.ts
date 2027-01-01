@@ -27,7 +27,7 @@ interface TaskRunSummary {
 // Vite Task records every directory Vitest's `include` globs list as an input, so a new file anywhere
 // would miss every cached task; generated commands set this marker to include only the named files.
 // Inspect with `vp run -vv` (each cached run's inputs) or `vp run --dry-run --json` (would it hit).
-const includeMarker = "T3_CACHED_TEST_INCLUDE";
+const includeMarker = "P3_CACHED_TEST_INCLUDE";
 
 /** The literal `test.include` for a generated cached test command, or undefined for any other run. */
 export async function cachedTestInclude(
@@ -78,10 +78,7 @@ export function matchesTestPath(file: string, filters: Array<string>) {
 
 // Their `test` task is in their vite.config.ts, not package.json, and runs with the root config.
 const rootConfigTestPackages = new Set([
-  "evals",
-  "infra/relay",
-  "infra/task-cache",
-  "oxlint-plugin-t3code",
+  "oxlint-plugin-p3code",
   "desktop/internal/contracts",
   "desktop/internal/effect-acp",
   "desktop/internal/effect-codex-app-server",
@@ -110,8 +107,6 @@ const rootConfigTestPackages = new Set([
   "desktop/internal/source-control-github",
   "desktop/internal/source-control-gitlab",
   "desktop/internal/source-control-tanstack-source",
-  "desktop/internal/ssh",
-  "desktop/internal/tailscale",
 ]);
 
 // The request arrives as a file because Linux caps one environment string at 128 KiB, which the

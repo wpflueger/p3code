@@ -17,27 +17,8 @@ vi.mock("electron", () => ({
 }));
 
 import * as ElectronProtocol from "./ElectronProtocol.ts";
-import * as DesktopCustomFrontend from "../app/DesktopCustomFrontend.ts";
-import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
-import * as DesktopWindow from "../window/DesktopWindow.ts";
-import * as ElectronDialog from "./ElectronDialog.ts";
 
 const layerProtocol = ElectronProtocol.layer.pipe(Layer.provide(NodeServices.layer));
-
-const frontendLayer = (settings = DesktopAppSettings.layerTest()) =>
-  DesktopCustomFrontend.layer.pipe(
-    Layer.provideMerge(settings),
-    Layer.provideMerge(
-      Layer.mock(DesktopWindow.DesktopWindow, { runMainContentsCommand: () => Effect.void }),
-    ),
-    Layer.provideMerge(
-      Layer.mock(ElectronDialog.ElectronDialog, {
-        showMessageBox: () => Effect.succeed({ response: 0, checkboxChecked: false }),
-      }),
-    ),
-    Layer.provideMerge(NodeServices.layer),
-    Layer.merge(layerProtocol),
-  );
 
 describe("ElectronProtocol", () => {
   beforeEach(() => {
@@ -59,7 +40,6 @@ describe("ElectronProtocol", () => {
       const protocol = yield* ElectronProtocol.ElectronProtocol;
       yield* protocol.registerDesktopProtocol({
         scheme: "p3code",
-        custom: () => undefined,
         assetDirectory: directory,
         clerkFrontendApiHostname: undefined,
       });
@@ -86,64 +66,6 @@ describe("ElectronProtocol", () => {
     }).pipe(Effect.provide(Layer.merge(layerProtocol, NodeServices.layer))),
   );
 
-  it.effect("ignores saved and requested custom frontends", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const directory = yield* fs.makeTempDirectoryScoped();
-      const custom = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
-      yield* fs.writeFileString(`${directory}/index.html`, "bundled");
-      yield* fs.writeFileString(`${custom}/index.html`, "custom");
-      const settings = Layer.mock(DesktopAppSettings.DesktopAppSettings, {
-        get: Effect.succeed({
-          ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
-          customFrontend: { directory: custom },
-        }),
-        setCustomFrontend: () =>
-          Effect.fail(
-            new DesktopAppSettings.DesktopSettingsWriteError({
-              operation: "replace-settings-file",
-              path: directory,
-              cause: new Error("read-only"),
-            }),
-          ),
-      });
-      yield* Effect.gen(function* () {
-        const frontend = yield* DesktopCustomFrontend.DesktopCustomFrontend;
-        yield* frontend.start;
-        let handler: ((request: Request) => Promise<Response>) | undefined;
-        handleMock.mockImplementation((_scheme, next) => {
-          handler = next;
-        });
-        yield* (yield* ElectronProtocol.ElectronProtocol).registerDesktopProtocol({
-          scheme: "p3code",
-          assetDirectory: directory,
-          custom: frontend.current,
-          clerkFrontendApiHostname: undefined,
-        });
-        const document = () =>
-          Effect.promise(() =>
-            handler!(
-              new Request("p3code://app/", {
-                headers: { accept: "text/html" },
-              }),
-            ).then((response) => response.text()),
-          );
-        assert.equal(yield* document(), "bundled");
-        assert.isUndefined(
-          yield* frontend.choose({ directory: custom }, () => Effect.succeed(true)),
-        );
-        assert.isUndefined(frontend.current());
-        assert.equal(yield* document(), "bundled");
-        const missing = yield* Effect.promise(() =>
-          handler!(new Request("p3code://app/missing.js")),
-        );
-        assert.equal(missing.status, 404);
-        yield* frontend.restore;
-        assert.equal(yield* document(), "bundled");
-      }).pipe(Effect.provide(frontendLayer(settings)));
-    }).pipe(Effect.provide(NodeServices.layer)),
-  );
-
   it.effect("proxies the stable renderer origin to the current app server", () =>
     Effect.gen(function* () {
       let handler: ((request: Request) => Promise<Response>) | undefined;
@@ -157,9 +79,8 @@ describe("ElectronProtocol", () => {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
             scheme: "p3code-dev",
-            custom: () => undefined,
             targetOrigin: new URL("http://127.0.0.1:3773/"),
-            clerkFrontendApiHostname: "clerk.t3.codes",
+            clerkFrontendApiHostname: "clerk.p3.invalid",
           });
           assert.isDefined(handler);
 
@@ -178,7 +99,7 @@ describe("ElectronProtocol", () => {
           assert.equal(yield* Effect.promise(() => response.text()), "ok");
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://clerk.t3.codes https://challenges.cloudflare.com",
+            "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://clerk.p3.invalid https://challenges.cloudflare.com",
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",

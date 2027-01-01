@@ -34,7 +34,7 @@ export class DesktopAssets extends Context.Service<
       fileName: string,
     ) => Effect.Effect<Option.Option<string>, DesktopAssetProbeError>;
   }
->()("@t3tools/desktop/app/DesktopAssets") {}
+>()("@p3tools/desktop/app/DesktopAssets") {}
 
 const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(function* (
   fileName: string,
@@ -66,7 +66,7 @@ const sourceTreeIconFileNames = {
     ico: "blueprint-windows.ico",
   },
   prod: {
-    ico: "t3-black-windows.ico",
+    ico: "p3-black-windows.ico",
   },
 } as const;
 

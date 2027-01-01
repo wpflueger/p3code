@@ -1,9 +1,9 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import {
   IssueTrackerAccountId,
   type IssueTrackerConnectionList,
   IssueTrackerKind,
-} from "@t3tools/contracts/issue";
+} from "@p3tools/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";

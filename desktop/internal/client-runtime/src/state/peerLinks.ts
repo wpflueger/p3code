@@ -1,12 +1,12 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@p3tools/contracts/environment";
 import {
   isMovedThreadId,
   linkOriginIsFenced,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
-import type { ServerConfig } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/orchestrationV2";
+import type { PeerLinkSummary } from "@p3tools/contracts/peerLink";
+import type { ServerConfig } from "@p3tools/contracts/server";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Atom from "effect/reactivity/Atom";

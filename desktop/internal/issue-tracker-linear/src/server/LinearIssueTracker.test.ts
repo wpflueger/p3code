@@ -6,9 +6,9 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { IssueTrackerKind } from "@t3tools/contracts/issue";
-import type { StandaloneIssueTrackerApi } from "@t3tools/source-control-core/server/IssueTracker";
-import * as IssueTrackerHost from "@t3tools/source-control-core/server/IssueTrackerHost";
+import { IssueTrackerKind } from "@p3tools/contracts/issue";
+import type { StandaloneIssueTrackerApi } from "@p3tools/source-control-core/server/IssueTracker";
+import * as IssueTrackerHost from "@p3tools/source-control-core/server/IssueTrackerHost";
 
 import * as LinearApi from "./LinearApi.ts";
 import * as LinearIssueTracker from "./LinearIssueTracker.ts";
@@ -181,12 +181,12 @@ describe("LinearIssueTracker", () => {
   it.effect("lists a team's issues as summaries keyed by identifier", () =>
     Effect.gen(function* () {
       const { tracker, requests } = fakeLinear({
-        T3Viewer: () => ({
+        P3Viewer: () => ({
           viewer: JULIUS,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issues: (variables) => {
+        P3Issues: (variables) => {
           expect(variables.filter).toMatchObject({
             team: { key: { eq: "ENG" } },
             state: { type: { nin: ["completed", "canceled", "duplicate"] } },
@@ -247,7 +247,7 @@ describe("LinearIssueTracker", () => {
       // Linear's reset header is an absolute time in epoch milliseconds.
       const resetAt = 4_102_444_800_000;
       const limited = fakeLinear({
-        T3Issues: () =>
+        P3Issues: () =>
           new Response(JSON.stringify({ errors: [{ message: "Rate limited" }] }), {
             status: 429,
             headers: {
@@ -272,12 +272,12 @@ describe("LinearIssueTracker", () => {
   it.effect("reads an issue with its comments, reactions, history and linked pull requests", () =>
     Effect.gen(function* () {
       const { tracker } = fakeLinear({
-        T3Viewer: () => ({
+        P3Viewer: () => ({
           viewer: JULIUS,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issue: () => ({
+        P3Issue: () => ({
           issue: issue("ENG-7", {
             comments: {
               nodes: [
@@ -376,8 +376,8 @@ describe("LinearIssueTracker", () => {
       let limited = true;
       const deleted: unknown[] = [];
       const { tracker } = fakeLinear({
-        T3Issue: () => ({ issue: bareDetail("ENG-7") }),
-        T3IssueReactions: () => ({
+        P3Issue: () => ({ issue: bareDetail("ENG-7") }),
+        P3IssueReactions: () => ({
           issue: {
             reactions: [
               { id: "theirs", emoji: "rocket", user: THEO },
@@ -385,11 +385,11 @@ describe("LinearIssueTracker", () => {
             ],
           },
         }),
-        T3Viewer: () =>
+        P3Viewer: () =>
           limited
             ? new Response(null, { status: 429 })
             : { viewer: JULIUS, organization: { urlKey: "acme" }, teams: { nodes: [] } },
-        T3ReactionDelete: ({ id }) => {
+        P3ReactionDelete: ({ id }) => {
           deleted.push(id);
           return { reactionDelete: { success: true } };
         },
@@ -424,19 +424,19 @@ describe("LinearIssueTracker", () => {
       const pageInfo = { hasNextPage: false, endCursor: null };
       const updates: Array<unknown> = [];
       const { tracker } = fakeLinear({
-        T3Viewer: () => ({
+        P3Viewer: () => ({
           viewer: JULIUS,
           organization: { urlKey: "acme" },
           teams: { nodes: [] },
         }),
-        T3Issue: () => ({
+        P3Issue: () => ({
           issue: {
             ...bareDetail("ENG-7"),
             labels: { nodes: labels.slice(0, 50) },
             allLabels: { nodes: labels },
           },
         }),
-        T3Team: () => ({
+        P3Team: () => ({
           teams: {
             nodes: [
               {
@@ -455,7 +455,7 @@ describe("LinearIssueTracker", () => {
           },
           issueLabels: { nodes: [], pageInfo },
         }),
-        T3IssueUpdate: (variables) => {
+        P3IssueUpdate: (variables) => {
           updates.push(variables.input);
           return { issueUpdate: { success: true } };
         },
@@ -483,8 +483,8 @@ describe("LinearIssueTracker", () => {
       const updates: Array<unknown> = [];
       const { tracker, requests } = fakeLinear(
         {
-          T3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
-          T3Team: () => ({
+          P3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
+          P3Team: () => ({
             teams: {
               nodes: [
                 {
@@ -503,7 +503,7 @@ describe("LinearIssueTracker", () => {
             },
             issueLabels: { nodes: [], pageInfo },
           }),
-          T3IssueUpdate: (variables) => {
+          P3IssueUpdate: (variables) => {
             updates.push(variables.input);
             return { issueUpdate: { success: true } };
           },
@@ -511,9 +511,9 @@ describe("LinearIssueTracker", () => {
         "lin_api_stored",
         (operation) => {
           const started =
-            operation === "T3Issue"
+            operation === "P3Issue"
               ? issueStarted
-              : operation === "T3Team"
+              : operation === "P3Team"
                 ? teamStarted
                 : undefined;
           return started === undefined
@@ -547,7 +547,7 @@ describe("LinearIssueTracker", () => {
       const updates: Array<Record<string, unknown>> = [];
       const { tracker } = fakeLinear(
         {
-          T3IssueUpdate: (variables) => {
+          P3IssueUpdate: (variables) => {
             updates.push(variables);
             return { issueUpdate: { success: true } };
           },
@@ -561,8 +561,8 @@ describe("LinearIssueTracker", () => {
       expect(unauthenticated.reason).toBe("unauthenticated");
 
       const connected = fakeLinear({
-        T3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
-        T3IssueUpdate: (variables) => {
+        P3Issue: (variables) => ({ issue: bareDetail(String(variables.id)) }),
+        P3IssueUpdate: (variables) => {
           updates.push(variables);
           return { issueUpdate: { success: true } };
         },
@@ -582,7 +582,7 @@ describe("LinearIssueTracker", () => {
         { stateId: "st_canceled" },
         { stateId: "st_todo" },
       ]);
-      expect(connected.requests.map((request) => request.operation)).not.toContain("T3Team");
+      expect(connected.requests.map((request) => request.operation)).not.toContain("P3Team");
     }),
   );
 });

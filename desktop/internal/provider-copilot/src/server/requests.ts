@@ -1,11 +1,11 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
+import type { OrchestrationV2TurnItem } from "@p3tools/contracts/orchestrationV2";
 import type {
   ProviderApprovalDecision,
   ProviderInteractionMode,
   ProviderRequestKind,
   ProviderUserInputAnswers,
   RuntimeMode,
-} from "@t3tools/contracts/providerPolicy";
+} from "@p3tools/contracts/providerPolicy";
 
 import type {
   CopilotPermissionInvocation,
@@ -15,7 +15,7 @@ import type {
   CopilotUserInputRequest,
 } from "./sdk.ts";
 
-export const T3_MCP_SERVER = "t3-code";
+export const P3_MCP_SERVER = "p3-code";
 
 type PromptRequest = NonNullable<CopilotPermissionInvocation["promptRequest"]>;
 type SessionGrant = Extract<

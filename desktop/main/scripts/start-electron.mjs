@@ -2,16 +2,16 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-// A P3 launch from a T3 terminal must not inherit its server, profile, credentials or exporter.
+// A P3 launch from a P3 terminal must not inherit its server, profile, credentials or exporter.
 for (const key of Object.keys(process.env)) {
-  if (/^(T3CODE_|T3_|OTEL_|VITE_|ELECTRON_RUN_AS_NODE$)/i.test(key)) delete process.env[key];
+  if (/^(P3CODE_|P3_|OTEL_|VITE_|ELECTRON_RUN_AS_NODE$)/i.test(key)) delete process.env[key];
 }
 Object.assign(process.env, {
   DO_NOT_TRACK: "1",
-  T3CODE_TELEMETRY_ENABLED: "false",
-  T3CODE_TELEMETRY_TIER: "off",
-  T3CODE_OTEL_SDK_DISABLED: "true",
-  T3CODE_DISABLE_AUTO_UPDATE: "true",
+  P3CODE_TELEMETRY_ENABLED: "false",
+  P3CODE_TELEMETRY_TIER: "off",
+  P3CODE_OTEL_SDK_DISABLED: "true",
+  P3CODE_DISABLE_AUTO_UPDATE: "true",
 });
 
 // The macOS launcher resolves its URL scheme at import time.

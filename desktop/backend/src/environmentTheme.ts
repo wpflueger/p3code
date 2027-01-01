@@ -9,16 +9,16 @@ import {
   EnvironmentThemeId,
   environmentThemeFileHasColors,
   THEME_CSS_MAX_LENGTH,
-} from "@t3tools/contracts/server";
-import type { DefaultAppearancePreference, ServerSettingsError } from "@t3tools/contracts/settings";
-import { fromJsonStringPretty } from "@t3tools/shared/schemaJson";
-import type { StoredSidebarRowLayout } from "@t3tools/shared/sidebarRowLayout";
-import { themeCssLoadsRemoteFiles } from "@t3tools/shared/themeCss";
+} from "@p3tools/contracts/server";
+import type { DefaultAppearancePreference, ServerSettingsError } from "@p3tools/contracts/settings";
+import { fromJsonStringPretty } from "@p3tools/shared/schemaJson";
+import type { StoredSidebarRowLayout } from "@p3tools/shared/sidebarRowLayout";
+import { themeCssLoadsRemoteFiles } from "@p3tools/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
-} from "@t3tools/shared/themePalettes";
+} from "@p3tools/shared/themePalettes";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -113,7 +113,7 @@ const acquireThemePublishLock = Effect.fn("EnvironmentTheme.acquirePublishLock")
     Effect.tryPromise({
       try: () =>
         lock(themesDir, {
-          lockfilePath: NodePath.join(themesDir, ".t3-theme-publish.lock"),
+          lockfilePath: NodePath.join(themesDir, ".p3-theme-publish.lock"),
           stale: 60_000,
           onCompromised: () => {
             compromised = true;
@@ -189,7 +189,7 @@ export class EnvironmentThemeService extends Context.Service<
     /** Subscribes before reading to retain changes during connection. */
     readonly streamChanges: Stream.Stream<ReadonlyArray<EnvironmentTheme>>;
   }
->()("t3/environmentTheme/EnvironmentThemeService") {}
+>()("p3/environmentTheme/EnvironmentThemeService") {}
 
 /** True when anything, a dangling symlink included, is at the path. */
 const pathIsTaken = (filePath: string): boolean => {

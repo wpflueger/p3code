@@ -14,9 +14,9 @@ const defaultInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "0.0.22",
-  appPath: "/Applications/T3 Code.app/Contents/Resources/app.asar",
+  appPath: "/Applications/P3 Code.app/Contents/Resources/app.asar",
   isPackaged: false,
-  resourcesPath: "/Applications/T3 Code.app/Contents/Resources",
+  resourcesPath: "/Applications/P3 Code.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -77,15 +77,15 @@ describe("DesktopEnvironment", () => {
   // regression: #67749
   it.effect("expands a home-relative P3CODE_HOME the way the server does", () =>
     Effect.gen(function* () {
-      const inherited = yield* makeEnvironment({}, { T3CODE_HOME: "/tmp/other-product" });
+      const inherited = yield* makeEnvironment({}, { P3CODE_HOME: "/tmp/other-product" });
       assert.equal(inherited.stateDir, "/Users/alice/.p3/userdata");
-      const nested = yield* makeEnvironment({}, { P3CODE_HOME: "~/t3-data" });
+      const nested = yield* makeEnvironment({}, { P3CODE_HOME: "~/p3-data" });
       const bare = yield* makeEnvironment({}, { P3CODE_HOME: "~" });
 
-      assert.equal(nested.stateDir, "/Users/alice/t3-data/userdata");
+      assert.equal(nested.stateDir, "/Users/alice/p3-data/userdata");
       assert.equal(bare.stateDir, "/Users/alice/userdata");
       // The AppImage link handler starts the app with this one.
-      assert.deepEqual(nested.configuredT3Home, Option.some("/Users/alice/t3-data"));
+      assert.deepEqual(nested.configuredP3Home, Option.some("/Users/alice/p3-data"));
     }),
   );
 

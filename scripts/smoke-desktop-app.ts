@@ -31,16 +31,16 @@ if (!executable)
     "Usage: smoke-desktop-app.ts --executable <app> [--app <dir>] [--artifacts-dir <dir>]",
   );
 const artifactsDir = NodePath.resolve(values["artifacts-dir"] ?? "desktop-launch-check");
-// oxlint-disable-next-line t3code/no-global-process-runtime -- This standalone launcher has no Effect runtime.
+// oxlint-disable-next-line p3code/no-global-process-runtime -- This standalone launcher has no Effect runtime.
 const platform = NodeOS.platform();
 
-const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
+const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "p3-desktop-launch-"));
 const profile = NodePath.join(home, "p3");
 NodeFS.mkdirSync(NodePath.join(profile, "userdata"), { recursive: true });
 NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(profile, "userdata/statev2.sqlite"));
 const launchEnv = Object.fromEntries(
   Object.entries(process.env).filter(
-    ([key]) => !/^(P3CODE_|T3CODE_|VITE_DEV_SERVER_URL$|ELECTRON_RUN_AS_NODE$)/i.test(key),
+    ([key]) => !/^(P3CODE_|P3CODE_|VITE_DEV_SERVER_URL$|ELECTRON_RUN_AS_NODE$)/i.test(key),
   ),
 );
 

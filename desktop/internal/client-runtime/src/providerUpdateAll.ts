@@ -1,11 +1,11 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
+import type { EnvironmentId } from "@p3tools/contracts/baseSchemas";
+import { PROVIDER_DISPLAY_NAMES } from "@p3tools/contracts/model";
 import {
   defaultInstanceIdForDriver,
   type ProviderDriverKind,
   type ProviderInstanceId,
-} from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@p3tools/contracts/providerInstance";
+import type { ServerProvider } from "@p3tools/contracts/server";
 import { type M, msg } from "gt-i18n";
 import { isProviderUpdateActive, providerUpdateCheckFailed } from "./providerUpdate.ts";
 import { type AtomCommandResult } from "./state/runtime.ts";
@@ -80,7 +80,7 @@ function hasOneClickUpdateProviderCandidate(
     return false;
   }
 
-  // A null command is an installer T3 Code runs itself, such as a managed runtime.
+  // A null command is an installer P3 Code runs itself, such as a managed runtime.
   const updateCommands = new Set<string | null>();
   for (const provider of driverProviders) {
     if (!isProviderUpdateCandidate(provider)) {
@@ -105,7 +105,7 @@ export function canOneClickUpdateProviderCandidate(
   );
 }
 
-/** What "Update all" updates on one environment: each driver once, where T3 Code can do it itself. */
+/** What "Update all" updates on one environment: each driver once, where P3 Code can do it itself. */
 export const providerUpdateTargets = (
   providers: ReadonlyArray<ServerProvider>,
 ): ReadonlyArray<ProviderUpdateCandidate> =>
@@ -145,7 +145,7 @@ export interface ProviderUpdateMachine {
   readonly candidates: ReadonlyArray<Pick<ServerProvider, "driver" | "instanceId">>;
 }
 
-/** Names the providers T3 Code could update here, but whose latest version it could not look up. */
+/** Names the providers P3 Code could update here, but whose latest version it could not look up. */
 export const uncheckedProviderNames = (providers: ReadonlyArray<ServerProvider>): string => {
   const names = providers
     .filter(

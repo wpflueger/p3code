@@ -1,10 +1,10 @@
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ThreadId } from "@p3tools/contracts/baseSchemas";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationV2ShellStreamItem,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@p3tools/contracts/orchestrationV2";
+import type { ThreadPullRequestLink } from "@p3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -39,9 +39,9 @@ const {
 
 const TEST_PR_LINK: ThreadPullRequestLink = {
   host: "github.com",
-  repository: "t3tools/t3code",
+  repository: "p3tools/p3code",
   number: 42,
-  url: "https://github.com/t3tools/t3code/pull/42",
+  url: "https://github.com/p3tools/p3code/pull/42",
   source: "manual",
   linkedAt: "2026-06-20T00:00:00.000Z",
   snapshot: null,
@@ -51,7 +51,7 @@ const TEST_PR_LINK: ThreadPullRequestLink = {
 const STALE_PR_LINK: ThreadPullRequestLink = {
   ...TEST_PR_LINK,
   number: 99,
-  url: "https://github.com/t3tools/t3code/pull/99",
+  url: "https://github.com/p3tools/p3code/pull/99",
 };
 
 describe("Spec: Environment Shell Synchronization", () => {

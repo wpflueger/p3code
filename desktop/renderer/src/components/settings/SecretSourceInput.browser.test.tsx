@@ -1,5 +1,5 @@
-import { SecretProviderId } from "@t3tools/contracts/secretReference";
-import { SecretProviderKind } from "@t3tools/contracts/settings";
+import { SecretProviderId } from "@p3tools/contracts/secretReference";
+import { SecretProviderKind } from "@p3tools/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
