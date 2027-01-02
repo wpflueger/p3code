@@ -974,26 +974,31 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         traceId: "trace-approval-pending",
       }),
       Story.Client.registerRelay(approvalBox),
-      Connection.stepUntil(approvalBox, {
-        step: "200 millis",
-        maxSteps: 6,
-        phase: ["backoff", "blocked"],
-      }),
+      Story.Client.awaitPhase(approvalBox, "backoff"),
       Connection.expectState(approvalBox, {
         phase: "backoff",
         failure: { reason: "approval-pending" },
       }),
+      // Count requests at each deadline. The supervisor's attempt counts
+      // consecutive failures and can reset independently of approval polling.
+      ...[1, 2].flatMap((count) => [
+        Story.advance("3999 millis"),
+        Connection.expectTransport(approvalBox, {
+          httpRequests: { pathname: "/oauth/token", count },
+        }),
+        Story.advance("1 millis"),
+        Story.Client.awaitPhase(approvalBox, "backoff"),
+        Connection.expectTransport(approvalBox, {
+          httpRequests: { pathname: "/oauth/token", count: count + 1 },
+        }),
+      ]),
       Connection.remember(approvalBox),
       Story.advance("4 seconds"),
       Story.Client.awaitPhase(approvalBox, "backoff"),
-      Story.advance("4 seconds"),
-      Story.Client.awaitPhase(approvalBox, "backoff"),
-      Story.advance("4 seconds"),
-      Story.Client.awaitPhase(approvalBox, "backoff"),
       Connection.expectTransport(approvalBox, {
-        httpRequests: { pathname: "/oauth/token", minIncrease: 3 },
+        httpRequests: { pathname: "/oauth/token", minIncrease: 1 },
       }),
-      Connection.expectState(approvalBox, { minAttempt: 4 }),
+      Connection.expectState(approvalBox, { failure: { reason: "approval-pending" } }),
     );
   });
 

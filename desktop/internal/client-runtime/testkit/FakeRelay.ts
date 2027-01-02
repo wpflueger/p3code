@@ -2,10 +2,11 @@ import { EnvironmentId } from "@p3tools/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@p3tools/contracts/environment";
 import {
   RelayAccessTokenType,
-  RelayMobileClientId,
   type RelayClientEnvironmentRecord,
-  type RelayEnvironmentConnectResponse,
-  type RelayEnvironmentStatusResponse,
+  RelayEnvironmentConnectResponse,
+  RelayEnvironmentStatusResponse,
+  RelayListEnvironmentsResponse,
+  RelayProtectedError,
   type RelayManagedEndpoint,
 } from "@p3tools/contracts/relay";
 import * as Clock from "effect/Clock";
@@ -16,12 +17,21 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 
 import * as ManagedRelay from "../src/relay/managedRelay.ts";
 import type { FakeHost } from "./FakeHost.ts";
 
+const decodeRelayProtectedError = Schema.decodeUnknownOption(RelayProtectedError);
+const decodeRelayListEnvironmentsResponse = Schema.decodeUnknownSync(RelayListEnvironmentsResponse);
+const decodeRelayEnvironmentStatusResponse = Schema.decodeUnknownSync(
+  RelayEnvironmentStatusResponse,
+);
+const decodeRelayEnvironmentConnectResponse = Schema.decodeUnknownSync(
+  RelayEnvironmentConnectResponse,
+);
 const decodeUnknownJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 const readFetchBody = (body: BodyInit | null | undefined): string | null => {
@@ -115,11 +125,7 @@ export interface FakeRelay {
   /** Answers list requests with a server error while true. */
   listFails: boolean;
   handleFetch: (url: URL, init: RequestInit) => Promise<Response>;
-  readonly layerClient: Layer.Layer<
-    ManagedRelay.ManagedRelayClient,
-    never,
-    ManagedRelay.ManagedRelayDpopSigner | import("effect/http/HttpClient").HttpClient
-  >;
+  readonly layerClient: Layer.Layer<ManagedRelay.ManagedRelayClient>;
 }
 
 const runAbortable = <A>(
@@ -327,6 +333,33 @@ export const makeFakeRelay = Effect.fn("ClientTestkit.makeFakeRelay")(function* 
   const handleFetch = (url: URL, init: RequestInit): Promise<Response> =>
     runAbortable(services, scope, handleEffect(url, init), init.signal ?? undefined);
 
+  const request = <A>(
+    path: string,
+    action: ManagedRelay.ManagedRelayRequestAction,
+    decode: (input: unknown) => A,
+  ) =>
+    Effect.gen(function* () {
+      const response = yield* handleEffect(new URL(path, relayUrl), {});
+      const body: unknown = yield* Effect.promise(() =>
+        response.headers.get("content-type")?.includes("application/json")
+          ? response.json()
+          : response.text(),
+      );
+      if (!response.ok) {
+        const relayError = Option.getOrUndefined(decodeRelayProtectedError(body));
+        return yield* new ManagedRelay.ManagedRelayRequestFailedError({
+          action,
+          cause: body,
+          status: response.status,
+          relayError,
+          traceId: relayError?.traceId,
+        });
+      }
+      return decode(body);
+    });
+
+  const unsupported = () => Effect.die(new Error("Operation not supported by the fake relay"));
+
   const relay: FakeRelay = {
     relayUrl,
     origin,
@@ -341,9 +374,41 @@ export const makeFakeRelay = Effect.fn("ClientTestkit.makeFakeRelay")(function* 
     },
     listFails: false,
     handleFetch,
-    layerClient: ManagedRelay.layer({
+    layerClient: Layer.succeed(ManagedRelay.ManagedRelayClient, {
       relayUrl,
-      clientId: RelayMobileClientId,
+      listEnvironments: () =>
+        request(
+          "/v1/environments",
+          "list relay-managed environments",
+          (body) => decodeRelayListEnvironmentsResponse(body).environments,
+        ),
+      getEnvironmentStatus: ({ environmentId }) =>
+        request(
+          `/v1/environments/${encodeURIComponent(environmentId)}/status`,
+          "get relay environment status",
+          decodeRelayEnvironmentStatusResponse,
+        ),
+      connectEnvironment: ({ environmentId }) =>
+        request(
+          `/v1/environments/${encodeURIComponent(environmentId)}/connect`,
+          "connect relay environment",
+          decodeRelayEnvironmentConnectResponse,
+        ),
+      resetTokenCache: Effect.void,
+      listDevices: unsupported,
+      createEnvironmentLinkChallenge: unsupported,
+      linkEnvironment: unsupported,
+      unlinkEnvironment: unsupported,
+      listHostRequests: unsupported,
+      approveHostRequest: unsupported,
+      rejectHostRequest: unsupported,
+      getP3ChatLink: unsupported,
+      createP3ChatLinkRequest: unsupported,
+      unlinkP3Chat: unsupported,
+      registerDevice: unsupported,
+      unregisterDevice: unsupported,
+      registerLiveActivity: unsupported,
+      getAgentActivitySnapshot: unsupported,
     }),
   };
 

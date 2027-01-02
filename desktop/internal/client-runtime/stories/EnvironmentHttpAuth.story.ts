@@ -186,7 +186,7 @@ describe("Spec: Authenticated Environment HTTP Requests", () => {
       Story.Relay.linkHost(relayHost, { httpBaseUrl: CURRENT_ORIGIN }),
       HttpAuth.respond(relayHost, "shell", { kind: "ok" }),
       HttpAuth.fetch(relayHost, "shell"),
-      Story.Client.pair(directHost),
+      Story.Client.registerBearer(directHost, { dpopToken: "direct-token-1" }),
       Story.Client.awaitConnected(directHost, { minGeneration: 1 }),
 
       ...dpop401Matrix.flatMap(({ direct, failure, retry }) => {
@@ -485,7 +485,7 @@ describe("Spec: Authenticated Environment HTTP Requests", () => {
         Story.Relay.linkHost(relayHost, { httpBaseUrl: RELAYED_ORIGIN }),
         Story.Client.registerRelay(relayHost),
         Story.Client.awaitConnected(relayHost, { minGeneration: 1 }),
-        Story.Client.pair(directHost),
+        Story.Client.registerBearer(directHost, { dpopToken: "direct-token-1" }),
         Story.Client.awaitConnected(directHost, { minGeneration: 1 }),
 
         // Stalled relay DPoP renewal times out without origin check, reconnect, or host session call.

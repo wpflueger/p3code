@@ -47,7 +47,7 @@ export function seedPreparedCache(prepared: string, active: string, runtime: str
         typeof entry?.module !== "string" ||
         typeof entry?.file !== "string" ||
         !/^[a-f0-9]{8}$/.test(entry.file) ||
-        !/^(app|server)\.asar\/apps\/server\/dist\/[^/\\]+\.mjs$/.test(entry.module)
+        !/^(app|server)\.asar\/desktop\/backend\/dist\/[^/\\]+\.mjs$/.test(entry.module)
       )
         return false;
       const source = NodePath.join(prepared, entry.file);

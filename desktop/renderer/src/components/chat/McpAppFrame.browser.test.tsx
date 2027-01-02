@@ -242,7 +242,7 @@ parent.postMessage({ jsonrpc: "2.0", id: "init", method: "ui/initialize", params
     }
   });
 
-  it("refuses unreachable loopback links and reports open failures instead of resolving", async () => {
+  it("rejects non-web links and reports browser open failures to the app", async () => {
     setup(
       injectMcpAppDocumentBootstrap(
         `<script>
@@ -297,9 +297,14 @@ parent.postMessage({ jsonrpc: "2.0", id: "init", method: "ui/initialize", params
       value: { isActive: true, hasBeenActive: true },
     });
     try {
-      const loopbackReply = await tap("loopback", "http://127.0.0.1:4978/#/f/123");
+      const refusedReply = await tap("refused", "file:///tmp/example.html");
       expect(open).not.toHaveBeenCalled();
-      expect(loopbackReply.error?.message).toContain("localhost:4978");
+      expect(refusedReply.error?.message).toBe("Only http(s) links can be opened.");
+
+      const loopbackReply = await tap("loopback", "http://127.0.0.1:4978/#/f/123");
+      expect(open).toHaveBeenCalledExactlyOnceWith("", "_blank");
+      expect(loopbackReply.error?.message).toBe("Unable to open link.");
+      open.mockClear();
 
       const blockedReply = await tap("blocked", "https://example.com/docs");
       expect(open).toHaveBeenCalledWith("", "_blank");

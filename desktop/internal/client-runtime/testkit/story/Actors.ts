@@ -9,6 +9,7 @@ import { expect } from "@effect/vitest";
 
 import {
   BearerConnectionCredential,
+  DpopConnectionCredential,
   BearerConnectionProfile,
   BearerConnectionRegistration,
   PrimaryConnectionRegistration,
@@ -253,6 +254,7 @@ export const Client = {
       readonly httpBaseUrl?: string;
       readonly wsBaseUrl?: string;
       readonly bearerToken?: string;
+      readonly dpopToken?: string;
       readonly label?: string;
     },
   ): StoryStep {
@@ -280,9 +282,15 @@ export const Client = {
               httpBaseUrl,
               wsBaseUrl,
             }),
-            credential: new BearerConnectionCredential({
-              token: options?.bearerToken ?? "bearer-token-1",
-            }),
+            credential:
+              options?.dpopToken !== undefined
+                ? new DpopConnectionCredential({
+                    accessToken: options.dpopToken,
+                    expiresAtEpochMs: Number.MAX_SAFE_INTEGER,
+                  })
+                : new BearerConnectionCredential({
+                    token: options?.bearerToken ?? "bearer-token-1",
+                  }),
           }),
         );
       }),

@@ -2953,7 +2953,7 @@ describe("AcpAdapter", () => {
           id,
         );
       }
-      assert.equal(items.find((i) => i.type === "file_search")?.title, "Searched TODO in web");
+      assert.equal(items.find((i) => i.type === "file_search")?.title, "Searched TODO in renderer");
       for (const [id, , expected] of searchCases) {
         const i = items.find(
           (c) => c.type === "file_search" && c.nativeItemRef?.nativeId?.endsWith(id),

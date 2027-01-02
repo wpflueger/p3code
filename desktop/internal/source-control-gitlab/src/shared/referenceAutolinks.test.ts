@@ -15,16 +15,16 @@ describe("gitLabReferenceAutolinks", () => {
     ).toEqual([
       ["#123", "https://gitlab.com/team/desktop/renderer/-/issues/123", "reference"],
       ["!45", "https://gitlab.com/team/desktop/renderer/-/merge_requests/45", "reference"],
-      ["api!9", "https://gitlab.com/team/apps/api/-/merge_requests/9", "reference"],
+      ["api!9", "https://gitlab.com/team/desktop/api/-/merge_requests/9", "reference"],
       ["other/group/lib#2", "https://gitlab.com/other/group/lib/-/issues/2", "reference"],
       ["@julius.dev", "https://gitlab.com/julius.dev", "mention"],
       ["@team/mobile", "https://gitlab.com/team/mobile", "mention"],
       ["abc1234", "https://gitlab.com/team/desktop/renderer/-/commit/abc1234", "commit"],
-      ["api@abcdef1", "https://gitlab.com/team/apps/api/-/commit/abcdef1", "commit"],
-      ["deadbeef@cafebab", "https://gitlab.com/team/apps/deadbeef/-/commit/cafebabe", "commit"],
+      ["api@abcdef1", "https://gitlab.com/team/desktop/api/-/commit/abcdef1", "commit"],
+      ["deadbeef@cafebab", "https://gitlab.com/team/desktop/deadbeef/-/commit/cafebabe", "commit"],
       ["GL-7", "https://gitlab.com/team/desktop/renderer/-/issues/7", "reference"],
       ["[issue:8]", "https://gitlab.com/team/desktop/renderer/-/issues/8", "reference"],
-      ["[issue:api/9]", "https://gitlab.com/team/apps/api/-/issues/9", "reference"],
+      ["[issue:api/9]", "https://gitlab.com/team/desktop/api/-/issues/9", "reference"],
       ["[issue:other/lib/3]", "https://gitlab.com/other/lib/-/issues/3", "reference"],
     ]);
   });
@@ -42,7 +42,7 @@ describe("gitLabReferenceAutolinks", () => {
       ["abcdef1", "https://gitlab.com/team/desktop/renderer/-/commit/abcdef1", "commit"],
       ["abcdef2", "https://gitlab.com/team/desktop/renderer/-/commit/abcdef2", "commit"],
       ["abcdef3", "https://gitlab.com/team/desktop/renderer/-/commit/abcdef3", "commit"],
-      ["api@abcdef7", "https://gitlab.com/team/apps/api/-/commit/abcdef7", "commit"],
+      ["api@abcdef7", "https://gitlab.com/team/desktop/api/-/commit/abcdef7", "commit"],
     ]);
   });
 });

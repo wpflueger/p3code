@@ -930,7 +930,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           yield* TestClock.setTime(nowMs);
           const claudeHomePath = yield* makeTempDir("p3code-claude-home-");
           const codexHomePath = yield* makeTempDir("p3code-codex-home-");
-          const repo = yield* makeTempDir("p3code-workspace-repo-");
+          const fs = yield* FileSystem.FileSystem;
+          const repo = yield* makeTempDir("p3code-workspace-repo-").pipe(
+            Effect.flatMap(fs.realPath),
+          );
           const worktree = path.join(repo, ".claude", "worktrees", "feature");
           yield* Effect.sync(() => {
             const git = (...args: string[]) =>

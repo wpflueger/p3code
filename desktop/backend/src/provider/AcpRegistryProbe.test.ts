@@ -13,7 +13,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Schema from "effect/Schema";
 import * as EffectAcpErrors from "effect-acp/errors";
 
@@ -526,15 +525,19 @@ describe("ACP Registry probe", () => {
           },
         });
         const terminal = { cwd: directory, threadId: "thread", terminalId: "terminal" };
+        const registryCache = NodePath.join(directory, "acp-registry");
+        yield* fs.makeDirectory(registryCache);
+        yield* fs.writeFileString(
+          NodePath.join(registryCache, "registry.json"),
+          JSON.stringify(npmAgentRegistry),
+        );
         const catalog = yield* AcpRegistrySupport.makeAcpRegistryCatalog({
           cacheDir: directory,
           toolsDir,
         }).pipe(
           Effect.provideService(
             HttpClient.HttpClient,
-            HttpClient.make((request) =>
-              Effect.succeed(HttpClientResponse.fromWeb(request, Response.json(npmAgentRegistry))),
-            ),
+            HttpClient.make(() => Effect.die("The cached registry must be used offline.")),
           ),
         );
         const settings = decodeSettings({ agentId: "example-agent" });

@@ -415,7 +415,7 @@ describe("MessagesTimeline work rows", () => {
     { targetEnvironment: ENVIRONMENT_ID, href: `/${ENVIRONMENT_ID}/older-thread`, refresh: true },
     {
       targetEnvironment: "linked-machine",
-      href: `/linked/${ENVIRONMENT_ID}/linked-machine/older-thread`,
+      href: "/linked-machine/older-thread",
       refresh: false,
     },
   ])(
@@ -788,12 +788,18 @@ describe("MessagesTimeline work rows", () => {
     await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(4));
     await screen.getByRole("button", { name: "Show less" }).click();
     await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(3));
-    await work.click();
+    work.element().focus();
+    await userEvent.keyboard("{Enter}");
     await expect.element(work).toHaveAttribute("aria-expanded", "false");
     await vi.waitFor(() => {
       expect(screen.text()).toContain("4 active agents");
       expect(screen.buttons("Open Subagent")).toHaveLength(0);
     });
+
+    await userEvent.keyboard(" ");
+    await expect.element(work).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(work).toHaveAttribute("aria-expanded", "false");
 
     await screen.rerender(timeline(fork));
     await expect.element(work).toHaveAttribute("aria-expanded", "true");
@@ -1019,11 +1025,12 @@ describe("MessagesTimeline work rows", () => {
     expect(screen.text()).not.toContain("Retrying in 30s");
   });
 
-  it("toggles an answered feedback report from the keyboard", async () => {
+  it("keeps retired feedback reports out of the conversation", async () => {
     setup();
     using consoleError = vi.spyOn(console, "error");
-    await using screen = await renderTimeline(
-      deriveTimelineEntriesFromVisibleTurnItems({
+    await using screen = await renderTimeline([
+      message("A visible conversation message"),
+      ...deriveTimelineEntriesFromVisibleTurnItems({
         visibleTurnItems: [
           v2Item("feedback_request", {
             feedbackStatus: "sent",
@@ -1040,13 +1047,10 @@ describe("MessagesTimeline work rows", () => {
         ],
         optimisticMessages: [],
       }),
-    );
-    const toggle = screen.getByRole("button", { name: /Feedback for the P3 team/ });
-    toggle.element().focus();
-    await userEvent.keyboard("{Enter}");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-    await userEvent.keyboard(" ");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    ]);
+    await expect.element(screen.getByText("A visible conversation message")).toBeVisible();
+    expect(screen.container.querySelector('[data-v2-item-type="feedback_request"]')).toBeNull();
+    expect(screen.text()).not.toMatch(/Feedback for the P3 team|Sample subject/);
     expect(consoleError).not.toHaveBeenCalled();
   });
 

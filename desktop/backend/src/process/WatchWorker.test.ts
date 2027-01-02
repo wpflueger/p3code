@@ -29,13 +29,19 @@ it.live("reports a file's creation, update and removal in a folder that can then
     const next = (tag: string, change: Effect.Effect<void, PlatformError.PlatformError>) =>
       Effect.gen(function* () {
         const ready = yield* Deferred.make<void>();
-        const seen = yield* fs
-          .watch(folder, { onReady: () => Deferred.doneUnsafe(ready, Exit.void) })
-          .pipe(
-            Stream.filter((event) => event._tag === tag && event.path === "settings.json"),
-            Stream.runHead,
-            Effect.forkChild,
-          );
+        const seen = yield* (
+          fs
+            // macOS can report directory changes as a rename even for in-place writes.
+            .watch(
+              tag === "Update" && HostProcess.Platform.defaultValue() === "darwin" ? file : folder,
+              { onReady: () => Deferred.doneUnsafe(ready, Exit.void) },
+            )
+            .pipe(
+              Stream.filter((event) => event._tag === tag && event.path === "settings.json"),
+              Stream.runHead,
+              Effect.forkChild,
+            )
+        );
         yield* Deferred.await(ready);
         yield* change;
         return yield* Fiber.join(seen);

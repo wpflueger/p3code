@@ -35,8 +35,10 @@ import { render } from "../../../test/render";
 import { backgroundWorkNowItems } from "./ThreadActivityBanners";
 import { ThreadNow } from "./ThreadNow";
 
-it("offers to open a subagent running in a linked environment", async () => {
-  const remoteItemId = TurnItemId.make("subagent-item-1");
+it.each(["local", "linked"] as const)("shows a %s subagent's running status", async (location) => {
+  const itemId = TurnItemId.make("subagent-item-1");
+  const childThreadId = ThreadId.make("child");
+  const onOpenThread = vi.fn();
   await using screen = await render(
     <ThreadNow
       attention={null}
@@ -49,14 +51,14 @@ it("offers to open a subagent running in a linked environment", async () => {
           tasks: [
             {
               taskId: "remote-task",
-              itemId: remoteItemId,
+              itemId,
               kind: "subagent",
               description: "Implement Anzen",
             },
           ],
           turnItems: [
             {
-              id: remoteItemId,
+              id: itemId,
               threadId: ThreadId.make("parent"),
               runId: null,
               nodeId: null,
@@ -75,12 +77,16 @@ it("offers to open a subagent running in a linked environment", async () => {
               origin: "app_owned",
               driver: ProviderDriverKind.make("remote"),
               providerInstanceId: ProviderInstanceId.make("remote"),
-              childThreadId: null,
-              remoteChild: {
-                environmentId: EnvironmentId.make("boat"),
-                threadId: ThreadId.make("remote-child"),
-                label: "Boat",
-              },
+              childThreadId: location === "local" ? childThreadId : null,
+              ...(location === "linked"
+                ? {
+                    remoteChild: {
+                      environmentId: EnvironmentId.make("boat"),
+                      threadId: childThreadId,
+                      label: "Boat",
+                    },
+                  }
+                : {}),
               prompt: "",
               result: null,
             },
@@ -88,7 +94,7 @@ it("offers to open a subagent running in a linked environment", async () => {
           stopDisabled: false,
           stopping: false,
           onStop: async () => undefined,
-          onOpenThread: () => undefined,
+          onOpenThread,
         }).background
       }
     />,
@@ -97,7 +103,19 @@ it("offers to open a subagent running in a linked environment", async () => {
   const details = page.getByRole("region", { name: "Background work" });
   await expect.element(details.getByRole("heading", { name: "Subagents" })).toBeVisible();
   const agent = details.getByRole("button", { name: "Open subagent: Implement Anzen" });
-  await expect.element(agent.getByText("Running")).toBeVisible();
+  await expect.element(details.getByText("Running")).toBeVisible();
+  if (location === "local") {
+    await agent.click();
+    expect(onOpenThread).toHaveBeenCalledExactlyOnceWith(
+      childThreadId,
+      undefined,
+      expect.anything(),
+    );
+  } else {
+    await expect.element(details.getByText("Implement Anzen")).toBeVisible();
+    await expect.element(agent).not.toBeInTheDocument();
+    expect(onOpenThread).not.toHaveBeenCalled();
+  }
   await screen.getByRole("button", { name: "Hide", exact: true }).click();
   await expect.element(details).not.toBeInTheDocument();
 });

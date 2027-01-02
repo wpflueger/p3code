@@ -832,7 +832,6 @@ const RelayJwtSubjectTokenType = "urn:ietf:params:oauth:token-type:jwt" as const
 export const RelayAccessTokenType = "urn:ietf:params:oauth:token-type:access_token" as const;
 export const RelayPublicClientId = Schema.Literals(["p3-mobile", "p3-web"]);
 export type RelayPublicClientId = typeof RelayPublicClientId.Type;
-export const RelayMobileClientId = "p3-mobile" as const;
 export const RelayWebClientId = "p3-web" as const;
 
 export const RelayDpopAccessTokenRequest = Schema.Struct({

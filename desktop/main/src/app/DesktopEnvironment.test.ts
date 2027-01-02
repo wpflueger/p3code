@@ -77,7 +77,7 @@ describe("DesktopEnvironment", () => {
   // regression: #67749
   it.effect("expands a home-relative P3CODE_HOME the way the server does", () =>
     Effect.gen(function* () {
-      const inherited = yield* makeEnvironment({}, { P3CODE_HOME: "/tmp/other-product" });
+      const inherited = yield* makeEnvironment({}, { T3CODE_HOME: "/tmp/other-product" });
       assert.equal(inherited.stateDir, "/Users/alice/.p3/userdata");
       const nested = yield* makeEnvironment({}, { P3CODE_HOME: "~/p3-data" });
       const bare = yield* makeEnvironment({}, { P3CODE_HOME: "~" });

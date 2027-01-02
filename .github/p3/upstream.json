@@ -152,7 +152,6 @@
     "apps/server/src/cli/install.ts",
     "apps/server/src/cli/invocation.test.ts",
     "apps/server/src/cli/invocation.ts",
-    "apps/server/src/cli/managedChatGptToken.ts",
     "apps/server/src/cli/pair.test.ts",
     "apps/server/src/cli/pair.ts",
     "apps/server/src/cli/policy.test.ts",

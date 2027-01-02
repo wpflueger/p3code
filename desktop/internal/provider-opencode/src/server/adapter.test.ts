@@ -2256,7 +2256,7 @@ it.layer(testLayer)("OpenCodeAdapter", (it) => {
       const fsItems = aItems.filter((i) => i.type === "file_search");
       const wsItems = aItems.filter((i) => i.type === "web_search");
       assert.deepInclude(fsItems[0], {
-        title: "Searched TODO in web",
+        title: "Searched TODO in renderer",
         pattern: "TODO",
         results: [{ fileName: "desktop/renderer", preview: "---\nfile body" }],
       });

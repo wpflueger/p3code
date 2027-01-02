@@ -232,16 +232,13 @@ describe("sourceControlClients project hosts", () => {
 });
 
 describe("appSignInTargetForRemote", () => {
-  it("names the repository a GitHub remote points at, in the remote's casing", () => {
+  it("does not offer hosted app sign-in for a GitHub remote", () => {
     for (const remote of [
       "https://github.com/octocat/Hello-World.git",
       "git@github.com:octocat/Hello-World.git",
     ]) {
-      expect(appSignInTargetForRemote(remote)?.input).toEqual({
-        provider: "github",
-        host: "github.com",
-        repository: "octocat/Hello-World",
-      });
+      expect(sourceControlClients.recognizeRemote(remote)?.kind).toBe("github");
+      expect(appSignInTargetForRemote(remote)).toBeNull();
     }
   });
 });

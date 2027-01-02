@@ -211,7 +211,7 @@ describe("browse entry filtering", () => {
   it("matches substrings and subsequences, best match first", () => {
     expect(names("code")).toEqual(["p3code", "P3Code-old", "my-p3code"]);
     expect(names("p3c")).toEqual(["p3code", "P3Code-old", "my-p3code"]);
-    expect(names("tcd")).toEqual(["p3code", "P3Code-old", "my-p3code"]);
+    expect(names("p3d")).toEqual(["p3code", "P3Code-old", "my-p3code"]);
     expect(names("xyz")).toEqual([]);
   });
 

@@ -7,16 +7,17 @@ import * as Path from "effect/Path";
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
 it.effect.each(["darwin", "win32"] as const)(
-  "leaves existing P3 profiles untouched on %s",
+  "keeps P3 profiles isolated from legacy profiles on %s",
   (platform) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
-      for (const name of ["P3 Code (Alpha)", "p3code", "p3code-v2", "P3 Code (Dev)"]) {
+      const legacyProfiles = ["T3 Code (Alpha)", "t3code", "t3code-v2", "T3 Code (Dev)"];
+      for (const name of legacyProfiles) {
         const source = path.join(directory, name);
         yield* fs.makeDirectory(source);
-        yield* fs.writeFileString(path.join(source, "Local State"), "P3-only");
+        yield* fs.writeFileString(path.join(source, "Local State"), "legacy profile");
       }
       for (const isDevelopment of [true, false]) {
         const profile = yield* resolveUserDataPath({
@@ -26,6 +27,12 @@ it.effect.each(["darwin", "win32"] as const)(
         });
         assert.equal(profile, path.join(directory, isDevelopment ? "p3code-dev" : "p3code"));
         assert.isFalse(yield* fs.exists(profile));
+      }
+      for (const name of legacyProfiles) {
+        assert.equal(
+          yield* fs.readFileString(path.join(directory, name, "Local State")),
+          "legacy profile",
+        );
       }
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );

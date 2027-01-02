@@ -101,6 +101,11 @@ export function WelcomePage({
   const [saving, setSaving] = useState(false);
   const enable = async (provider: ServerProvider) => {
     if (!serverConfig || saving) return;
+    const reportFailure = () =>
+      toastManager.add({
+        type: "error",
+        title: gt`Could not turn on ${{ agent: agentName(provider) }}`,
+      });
     setSaving(true);
     try {
       const instance = serverConfig.settings.providerInstances[provider.instanceId] ?? {
@@ -112,14 +117,12 @@ export function WelcomePage({
         instance: withProviderEnabled(instance, true),
       });
       if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        toastManager.add({
-          type: "error",
-          title: gt`Could not turn on ${{ agent: agentName(provider) }}`,
-        });
+        reportFailure();
       }
-    } finally {
-      setSaving(false);
+    } catch {
+      reportFailure();
     }
+    setSaving(false);
   };
   const installed = (providers ?? []).filter(
     (provider) =>
